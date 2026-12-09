@@ -536,9 +536,10 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
     ]);
 
     DKSettingsPage *videoShowcase = DKPage(@"视频特色交互", @"ic_magic_outlined_20", @[
-        DKSection(@"顶栏帧率与互动玻璃", @[
+        DKSection(@"顶栏帧率、三段底栏与互动玻璃", @[
             DKRow(DKKeyTopBarFPSBadge, @"ic_playertime_outlined_20"),
             DKRow(DKKeyTopBarFPSColorMode, @"ic_magic_outlined_20"),
+            DKRow(DKKeyGlassTabBarTriPod, @"ic_module_outlined_20"),
             DKRow(DKKeyInteractionGlass, @"ic_collection_outlined_20"),
         ]),
         DKSection(@"音乐唱片交互盘与弧形菜单", @[
@@ -696,7 +697,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             playbackUIExt, parseAndFilterExt,
             interface, appearance, glass, enhance, media, filter
         ]),
-        [[DKSettingsSection alloc] initWithHeader:@"DYKiller" footer:kDKDisclaimer
+        [[DKSettingsSection alloc] initWithHeader:@"抖音助手" footer:kDKDisclaimer
                                              rows:@[ tools, backup, author ]],
     ];
 }
@@ -739,7 +740,7 @@ static NSArray<DKSettingsLayoutEntry *> *DKLayoutEntries(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         NSMutableArray<DKSettingsLayoutEntry *> *list = [NSMutableArray array];
-        DKCollectEntries(DKSettingsLayoutMain(), @"DYKiller", list);
+        DKCollectEntries(DKSettingsLayoutMain(), @"抖音助手", list);
         entries = [list copy];
     });
     return entries;
@@ -791,6 +792,7 @@ NSArray<NSString *> *DKSettingsLayoutRequires(NSString *key) {
             DKKeyGlassTabBarPlusSize:    @[ DKKeyGlassTabBar ],
             DKKeyGlassTabBarCollapse:    @[ DKKeyGlassTabBar ],
             DKKeyGlassTabBarCollapseHideDot: @[ DKKeyGlassTabBarCollapse ],
+            DKKeyGlassTabBarTriPod:      @[ DKKeyGlassTabBar ],
             DKKeyAudioVizStyle:          @[ DKKeyAudioVizPosition ],
             DKKeyInnerNotiCorner:        @[ DKKeyInnerNotiGlass ],
             DKKeyChatTopCustomPage:      @[ DKKeyChatInputGlass ],

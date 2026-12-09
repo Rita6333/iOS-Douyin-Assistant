@@ -632,4 +632,7 @@ static NSString *const DKKeyDY778ListClear           = @"DYKillerDY778ListClear"
 static NSString *const DKKeyDY778SuspectedAds        = @"DYKillerDY778SuspectedAds";
 static NSString *const DKKeyDY778Cache               = @"DYKillerDY778Cache";
 
+// 三段式液态玻璃底栏（iOS 26+）：主三图标胶囊 + 中间「⚡ ✈」快捷双胶囊 + 右侧个人头像圆钮。
+static NSString *const DKKeyGlassTabBarTriPod        = @"DYKillerGlassTabBarTriPod";
+
 #endif /* DKKeys_h */

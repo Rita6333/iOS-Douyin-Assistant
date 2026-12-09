@@ -1,15 +1,13 @@
 // DKSettingsPopup.m — 设置页弹层：ⓘ 说明气泡与作者信息卡片。
 
 #import "DKSettingsInternal.h"
+#import "DKBrandIcon.h"
 
-static NSString *const kDKAuthorName   = @"Hierarch";
-static NSString *const kDKAuthorRole   = @"DYKiller 作者";
-static NSString *const kDKAuthorHandle = @"@Hierarch";
-static NSString *const kDKRepoTitle    = @"GitHub · DYKiller";
-static NSString *const kDKRepoURL      = @"https://github.com/HierarchThurs/DYKiller";
-static NSString *const kDKTelegramName  = @"Telegram";
-static NSString *const kDKTelegramTitle = @"t.me/DYKiller";
-static NSString *const kDKTelegramURL   = @"https://t.me/DYKiller";
+static NSString *const kDKAuthorName   = @"RITA";
+static NSString *const kDKAuthorRole   = @"抖音助手 作者";
+static NSString *const kDKAuthorHandle = @"@Rita6333";
+static NSString *const kDKRepoTitle    = @"GitHub · 抖音助手";
+static NSString *const kDKRepoURL      = @"https://github.com/Rita6333/iOS---Douyin";
 
 static UIColor *DKDynamicColor(UIColor *light, UIColor *dark) {
     return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *trait) {
@@ -278,13 +276,17 @@ static UIImageView *DKSymbol(NSString *name, NSString *fallback, CGFloat size, U
     self.layer.masksToBounds = YES;
     self.translatesAutoresizingMaskIntoConstraints = NO;
 
+    UIImageView *avatar = [[UIImageView alloc] initWithImage:DKBrandIconImage(CGSizeMake(64.0, 64.0), 15.0)];
+    avatar.contentMode = UIViewContentModeScaleAspectFill;
+    avatar.layer.cornerRadius = 15.0;
+    avatar.layer.masksToBounds = YES;
+    avatar.translatesAutoresizingMaskIntoConstraints = NO;
+
     UILabel *name = DKLabel(kDKAuthorName, [UIFont systemFontOfSize:19.0 weight:UIFontWeightSemibold], text);
     UILabel *role = DKLabel(kDKAuthorRole, [UIFont systemFontOfSize:13.0], sub);
 
     DKSettingsPressRow *repo = [self dk_linkRowWithSymbol:@"chevron.left.forwardslash.chevron.right" fallback:@"link"
                                                     title:kDKAuthorHandle subtitle:kDKRepoTitle url:kDKRepoURL];
-    DKSettingsPressRow *telegram = [self dk_linkRowWithSymbol:@"paperplane" fallback:@"link"
-                                                        title:kDKTelegramName subtitle:kDKTelegramTitle url:kDKTelegramURL];
 
     UIView *separator = [[UIView alloc] init];
     separator.backgroundColor = line;
@@ -297,23 +299,24 @@ static UIImageView *DKSymbol(NSString *name, NSString *fallback, CGFloat size, U
     close.translatesAutoresizingMaskIntoConstraints = NO;
     [close addTarget:self action:@selector(dk_close) forControlEvents:UIControlEventTouchUpInside];
 
-    for (UIView *view in @[ name, role, repo, telegram, separator, close ]) [self addSubview:view];
+    for (UIView *view in @[ avatar, name, role, repo, separator, close ]) [self addSubview:view];
 
     [NSLayoutConstraint activateConstraints:@[
         [self.widthAnchor constraintEqualToConstant:300.0],
-        [name.topAnchor constraintEqualToAnchor:self.topAnchor constant:26.0],
+        [avatar.topAnchor constraintEqualToAnchor:self.topAnchor constant:24.0],
+        [avatar.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
+        [avatar.widthAnchor constraintEqualToConstant:64.0],
+        [avatar.heightAnchor constraintEqualToConstant:64.0],
+        [name.topAnchor constraintEqualToAnchor:avatar.bottomAnchor constant:12.0],
         [name.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
         [role.topAnchor constraintEqualToAnchor:name.bottomAnchor constant:2.0],
         [role.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
 
-        [repo.topAnchor constraintEqualToAnchor:role.bottomAnchor constant:20.0],
+        [repo.topAnchor constraintEqualToAnchor:role.bottomAnchor constant:18.0],
         [repo.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:16.0],
         [repo.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-16.0],
-        [telegram.topAnchor constraintEqualToAnchor:repo.bottomAnchor constant:20.0],
-        [telegram.leadingAnchor constraintEqualToAnchor:repo.leadingAnchor],
-        [telegram.trailingAnchor constraintEqualToAnchor:repo.trailingAnchor],
 
-        [separator.topAnchor constraintEqualToAnchor:telegram.bottomAnchor constant:20.0],
+        [separator.topAnchor constraintEqualToAnchor:repo.bottomAnchor constant:20.0],
         [separator.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
         [separator.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
         [separator.heightAnchor constraintEqualToConstant:1.0 / UIScreen.mainScreen.scale],

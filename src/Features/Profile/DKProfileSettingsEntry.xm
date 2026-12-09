@@ -1,6 +1,7 @@
 // DKProfileSettingsEntry.xm — 个人主页功能区的 DYKiller 设置入口（仅自己主页）。
 
 #import "DouyinHeaders.h"
+#import "DKBrandIcon.h"
 #import "DKKeys.h"
 #import "DKProfileClean.h"
 #import "DKProfileSettingsEntry.h"
@@ -52,7 +53,7 @@ BOOL DKProfileEntryInTopBar(void) {
 }
 
 NSString *DKProfileEntryTitle(void) {
-    return DKPrefInteger(DKKeyProfileSettingsEntryName) == 1 ? @"插件设置" : @"DYKiller";
+    return DKPrefInteger(DKKeyProfileSettingsEntryName) == 1 ? @"插件设置" : @"抖音助手";
 }
 
 static BOOL DKEntryIsModel(id card) {
@@ -116,6 +117,11 @@ UIImage *DKProfileEntryGearImage(CGSize size) {
     NSValue *key = [NSValue valueWithCGSize:size];
     UIImage *image = images[key];
     if (image) return image;
+    UIImage *brand = DKBrandIconImage(size, MIN(size.width, size.height) * 0.24);
+    if (brand) {
+        images[key] = brand;
+        return brand;
+    }
     UIImage *gear = nil;
     if ([UIImage respondsToSelector:@selector(svg_userProfileImageWithName:size:color:)]) {
         gear = [UIImage svg_userProfileImageWithName:kDKEntryIconName size:size color:UIColor.blackColor];
@@ -324,19 +330,19 @@ NSString *DKProfileSettingsEntryStatus(void) {
 
 %ctor {
     DKSettingsRegister(DKKeyProfileSettingsEntry, ^AWESettingItemModel *{
-        AWESettingItemModel *item = DKMakeSwitch(DKKeyProfileSettingsEntry, @"个人主页添加DYKiller入口",
-            @"只在自己的主页添加入口，点击直接打开插件设置。可在下方选择入口位置。");
+        AWESettingItemModel *item = DKMakeSwitch(DKKeyProfileSettingsEntry, @"个人主页添加抖音助手入口",
+            @"只在自己的主页添加入口，点击直接打开抖音助手设置。可在下方选择入口位置。");
         DKSettingsOnChange(item, ^{ DKProfileSettingsEntryRefresh(); });
         return item;
     });
     DKSettingsRegister(DKKeyProfileSettingsEntryPosition, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeChoice(DKKeyProfileSettingsEntryPosition, @"入口位置", @[ @"功能区", @"顶部", @"顶部+功能区" ]);
         DKSettingsOnChange(item, ^{ DKProfileSettingsEntryRefresh(); });
-        return DKSettingsWithInfo(item, @"功能区：入口在「观看历史」所在行的末尾。顶部：在主页顶栏显示齿轮。顶部+功能区：在两处显示。移除主页功能区时，仍可使用顶部入口。");
+        return DKSettingsWithInfo(item, @"功能区：入口在「观看历史」所在行的末尾。顶部：在主页顶栏显示图标入口。顶部+功能区：在两处显示。移除主页功能区时，仍可使用顶部入口。");
     });
     DKSettingsRegister(DKKeyProfileSettingsEntryName, ^AWESettingItemModel *{
-        AWESettingItemModel *item = DKMakeChoice(DKKeyProfileSettingsEntryName, @"主页设置入口名称", @[ @"DYKiller", @"插件设置" ]);
+        AWESettingItemModel *item = DKMakeChoice(DKKeyProfileSettingsEntryName, @"主页设置入口名称", @[ @"抖音助手", @"插件设置" ]);
         DKSettingsOnChange(item, ^{ DKProfileSettingsEntryRefresh(); });
-        return DKSettingsWithInfo(item, @"功能区图标下方的文字，也是顶部齿轮的辅助功能名称。需先开启「个人主页添加DYKiller入口」。");
+        return DKSettingsWithInfo(item, @"功能区图标下方的文字，也是顶部入口的辅助功能名称。需先开启「个人主页添加抖音助手入口」。");
     });
 }

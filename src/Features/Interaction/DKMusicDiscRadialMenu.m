@@ -832,8 +832,8 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 - (void)buildOuterArcTargets {
     // 4 个外圈弧形玻璃按钮：自上而下依次为 保存、原声、文案、倍速，沿左侧半圆分布
     // UIKit 坐标（Y 向下）：pi = 正左，218°..246° 为左上方，114°..142° 为左下方
-    CGFloat rMid = 158.0;
-    CGFloat halfThickness = 21.0;
+    CGFloat rMid = 148.0;
+    CGFloat halfThickness = 20.0;
 
     NSArray<NSDictionary *> *arcs = @[
         @{@"kind": @(DKRadialTargetSave),     @"title": @"保存", @"sym": @"arrow.down.circle.fill", @"s": @(218.0), @"e": @(246.0)},
@@ -850,20 +850,26 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         CGFloat midRad = (startRad + endRad) * 0.5;
 
         UIBezierPath *arcPath = DKAnnularArcPillPath(_discCenter, rMid, halfThickness, startRad, endRad);
-        CAShapeLayer *maskLayer = [CAShapeLayer layer];
-        maskLayer.path = arcPath.CGPath;
+        // 关键修复：iOS 26 上全屏 UIVisualEffectView(UIGlassEffect) + layer.mask 会整屏铺灰并盖住其它按钮；
+        // 每片弧形按钮改用紧凑外接框 bbox + 遵循 layer.mask 的深色毛玻璃材质，彻底避免遮挡。
+        CGRect bbox = CGRectInset(CGPathGetPathBoundingBox(arcPath.CGPath), -2.0, -2.0);
+        UIBezierPath *localPath = [arcPath copy];
+        [localPath applyTransform:CGAffineTransformMakeTranslation(-bbox.origin.x, -bbox.origin.y)];
 
-        UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithFrame:self.bounds];
-        glass.effect = DKRadialGlassEffect(NO, NO);
+        CAShapeLayer *maskLayer = [CAShapeLayer layer];
+        maskLayer.path = localPath.CGPath;
+
+        UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithFrame:bbox];
+        glass.effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark];
         glass.layer.mask = maskLayer;
         glass.alpha = 0.0;
         [self addSubview:glass];
 
         CAShapeLayer *border = [CAShapeLayer layer];
-        border.path = arcPath.CGPath;
-        border.fillColor = [UIColor colorWithWhite:0.0 alpha:0.20].CGColor;
-        border.strokeColor = [UIColor colorWithWhite:1.0 alpha:0.16].CGColor;
-        border.lineWidth = 0.5;
+        border.path = localPath.CGPath;
+        border.fillColor = [UIColor colorWithWhite:0.0 alpha:0.24].CGColor;
+        border.strokeColor = [UIColor colorWithWhite:1.0 alpha:0.22].CGColor;
+        border.lineWidth = 0.7;
         [glass.layer addSublayer:border];
 
         CGPoint contentCenter = CGPointMake(_discCenter.x + rMid * cos(midRad), _discCenter.y + rMid * sin(midRad));
@@ -871,7 +877,7 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         stack.axis = UILayoutConstraintAxisVertical;
         stack.alignment = UIStackViewAlignmentCenter;
         stack.spacing = 2.0;
-        stack.center = contentCenter;
+        stack.center = CGPointMake(contentCenter.x - bbox.origin.x, contentCenter.y - bbox.origin.y);
 
         UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightSemibold];
         UIImageView *iv = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:arc[@"sym"] withConfiguration:cfg]];
@@ -1077,14 +1083,14 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         for (DKRadialTargetProxy *proxy in _targets) {
             BOOL isHot = (proxy == hovered);
             if (proxy.kind >= DKRadialTargetSave) {
-                proxy.glassView.effect = DKRadialGlassEffect(NO, isHot);
+                proxy.glassView.effect = [UIBlurEffect effectWithStyle:(isHot ? UIBlurEffectStyleSystemMaterialDark : UIBlurEffectStyleSystemUltraThinMaterialDark)];
                 proxy.borderLayer.fillColor = isHot
-                    ? [UIColor colorWithRed:1.0 green:0.82 blue:0.28 alpha:0.32].CGColor
-                    : [UIColor colorWithWhite:0.0 alpha:0.20].CGColor;
+                    ? [UIColor colorWithRed:1.0 green:0.82 blue:0.28 alpha:0.34].CGColor
+                    : [UIColor colorWithWhite:0.0 alpha:0.24].CGColor;
                 proxy.borderLayer.strokeColor = isHot
                     ? [UIColor colorWithRed:1.0 green:0.88 blue:0.42 alpha:0.95].CGColor
-                    : [UIColor colorWithWhite:1.0 alpha:0.16].CGColor;
-                proxy.borderLayer.lineWidth = isHot ? 1.4 : 0.5;
+                    : [UIColor colorWithWhite:1.0 alpha:0.22].CGColor;
+                proxy.borderLayer.lineWidth = isHot ? 1.4 : 0.7;
             } else {
                 [UIView animateWithDuration:0.15 animations:^{
                     proxy.proxyView.transform = isHot ? CGAffineTransformMakeScale(1.16, 1.16) : CGAffineTransformIdentity;

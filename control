@@ -1,10 +1,10 @@
 Package: com.hierarch.dykiller
-Name: DYKiller
-Version: 0.8.2
+Name: 抖音助手
+Version: 0.8.3
 Architecture: iphoneos-arm
-Description: 抖音全能增强融合版（集成 DYKiller、DYYY、DY778、AppBadge、DouyinHelper 与弧形悬浮交互）
+Description: 抖音助手全能增强版（iOS 26 液态玻璃、三段式底栏、双层弧形唱片交互、进度条小宠物、AppBadge 与全量隐私/过滤套件）
 Section: Tweaks
 Depends: firmware (>= 14.0), mobilesubstrate
-Maintainer: hierarch
-Author: hierarch
+Maintainer: RITA
+Author: RITA
 Priority: optional

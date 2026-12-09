@@ -1,6 +1,7 @@
 // DKSettingsCell.xm — 设置行增强：标题末尾的 ⓘ 说明按钮与破坏性项的红色图标。
 
 #import "DKSettingsInternal.h"
+#import "DKBrandIcon.h"
 #import <objc/runtime.h>
 
 static char kDKInfoButtonKey;
@@ -80,29 +81,46 @@ static void DKDestructiveIconLayout(AWESettingsTableViewCell *cell) {
     objc_setAssociatedObject(iconView, &kDKTintedIconKey, red, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
+// 主设置页「抖音助手」入口行使用内置彩色品牌图标。
+static void DKBrandEntryIconLayout(AWESettingsTableViewCell *cell) {
+    AWESettingItemModel *item = [cell respondsToSelector:@selector(itemModel)] ? cell.itemModel : nil;
+    if (!item || ![item.identifier isEqualToString:@"DYKiller"]) return;
+    UIImageView *iconView = [cell respondsToSelector:@selector(iconImageView)] ? cell.iconImageView : nil;
+    if (![iconView isKindOfClass:UIImageView.class]) return;
+    UIImage *brand = DKBrandIconImage(CGSizeMake(24.0, 24.0), 6.0);
+    if (brand && iconView.image != brand) {
+        iconView.image = brand;
+        iconView.contentMode = UIViewContentModeScaleAspectFit;
+    }
+}
+
 %hook AWESettingsTableViewCell
 
 - (void)setItemModel:(id)model {
     %orig;
     DKInfoButtonLayout(self);
     DKDestructiveIconLayout(self);
+    DKBrandEntryIconLayout(self);
 }
 
-// 抖音在这里按深浅色重配标题与图标颜色，红色图标要在它之后补上。
+// 抖音在这里按深浅色重配标题与图标颜色，红色图标与品牌图标要在它之后补上。
 - (void)updateSubviewsColor {
     %orig;
     DKDestructiveIconLayout(self);
+    DKBrandEntryIconLayout(self);
 }
 
 // 抖音在这里强制完成 containerView 布局，标题 frame 此时已是最终值。
 - (void)updateSubviewsAfterLayout {
     %orig;
     DKInfoButtonLayout(self);
+    DKBrandEntryIconLayout(self);
 }
 
 - (void)layoutSubviews {
     %orig;
     DKInfoButtonLayout(self);
+    DKBrandEntryIconLayout(self);
 }
 
 %new

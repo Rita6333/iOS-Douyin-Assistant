@@ -1,12 +1,17 @@
 <div align="center">
 
-<img src="./assets/banner.svg" alt="DYKiller Merged Edition v0.8.0" width="100%" />
+<img src="./assets/icon.png" alt="抖音助手 图标" width="96" height="96" />
+
+<br /><br />
+
+<img src="./assets/banner.svg" alt="抖音助手 v0.8.3 by RITA" width="100%" />
 
 <br /><br />
 
 <a href="https://github.com/Rita6333/iOS---Douyin/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Rita6333/iOS---Douyin/build.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI%20Build" alt="CI Build" /></a>
 <a href="https://github.com/Rita6333/iOS---Douyin/releases/latest"><img src="https://img.shields.io/github/v/release/Rita6333/iOS---Douyin?style=for-the-badge&logo=github&logoColor=white&color=6366F1&label=Release" alt="Latest Release" /></a>
 <a href="https://github.com/Rita6333/iOS---Douyin/releases"><img src="https://img.shields.io/github/downloads/Rita6333/iOS---Douyin/total?style=for-the-badge&logo=icloud&logoColor=white&color=0EA5E9&label=Downloads" alt="Downloads" /></a>
+<img src="https://img.shields.io/badge/Author-RITA-EC4899?style=for-the-badge&logo=github&logoColor=white" alt="Author RITA" />
 <img src="https://img.shields.io/badge/Douyin-v41.4.0-FE2C55?style=for-the-badge&logo=tiktok&logoColor=white" alt="Douyin 41.4.0" />
 <img src="https://img.shields.io/badge/iOS-14.0--26%2B-111827?style=for-the-badge&logo=apple&logoColor=white" alt="iOS 14 to 26+" />
 <img src="https://img.shields.io/badge/Arch-arm64%20%7C%20arm64e-0F172A?style=for-the-badge&logo=arm&logoColor=white" alt="arm64 arm64e" />
@@ -27,7 +32,7 @@
 ---
 
 > [!NOTE]
-> **DYKiller Merged Edition v0.8.0** 基于统一设置引擎 `DKSettings`（**25 个设置子页**、**236 项注册开关/配置**、**391 个偏好键**），整合 7 个 iOS 抖音增强分支能力并消除重复 Hook 冲突，实装 **iOS 26 原生液态玻璃 (`UIGlassEffect`) 与双层弧形音乐唱片交互盘**。
+> **抖音助手 v0.8.3（Author: RITA）** 基于统一设置引擎 `DKSettings`（**25 个设置子页**、**237 项注册开关/配置**、**392 个偏好键**），整合 7 个 iOS 抖音增强分支能力并消除重复 Hook 冲突，实装 **iOS 26 原生液态玻璃 (`UIGlassEffect`)、三段式液态玻璃底栏与双层弧形音乐唱片交互盘**。
 
 ---
 
@@ -36,7 +41,7 @@
 ## 特色交互展示
 
 <div align="center">
-  <img src="./assets/showcase-ui.svg" alt="DYKiller 交互布局示意图" width="100%" />
+  <img src="./assets/showcase-ui.svg" alt="抖音助手 交互布局示意图" width="100%" />
 </div>
 
 <br />
@@ -154,9 +159,9 @@ flowchart LR
 
 | 环境标识 | 产物文件名 | 适用越狱 / 注入方案 | 获取入口 |
 | :--- | :--- | :--- | :--- |
-| <img src="https://img.shields.io/badge/Rootless-arm64-0EA5E9?style=flat-square&logo=ios&logoColor=white" alt="Rootless" /> | `DYKiller_0.8.0_arm64-rootless.deb` | Dopamine / arm64 无根越狱设备 | [下载最新 Release](https://github.com/Rita6333/iOS---Douyin/releases/latest) |
-| <img src="https://img.shields.io/badge/Roothide-arm64e-6366F1?style=flat-square&logo=arm&logoColor=white" alt="Roothide" /> | `DYKiller_0.8.0_arm64e-roothide.deb` | RootHide Bootstrap / arm64e 设备 | [下载最新 Release](https://github.com/Rita6333/iOS---Douyin/releases/latest) |
-| <img src="https://img.shields.io/badge/Rootful-arm-10B981?style=flat-square&logo=gnubash&logoColor=white" alt="Rootful" /> | `DYKiller_0.8.0_arm-rootful.deb` | 传统有根越狱环境 | [下载最新 Release](https://github.com/Rita6333/iOS---Douyin/releases/latest) |
+| <img src="https://img.shields.io/badge/Rootless-arm64-0EA5E9?style=flat-square&logo=ios&logoColor=white" alt="Rootless" /> | `DYKiller_0.8.3_arm64-rootless.deb` | Dopamine / arm64 无根越狱设备 | [下载最新 Release](https://github.com/Rita6333/iOS---Douyin/releases/latest) |
+| <img src="https://img.shields.io/badge/Roothide-arm64e-6366F1?style=flat-square&logo=arm&logoColor=white" alt="Roothide" /> | `DYKiller_0.8.3_arm64e-roothide.deb` | RootHide Bootstrap / arm64e 设备 | [下载最新 Release](https://github.com/Rita6333/iOS---Douyin/releases/latest) |
+| <img src="https://img.shields.io/badge/Rootful-arm-10B981?style=flat-square&logo=gnubash&logoColor=white" alt="Rootful" /> | `DYKiller_0.8.3_arm-rootful.deb` | 传统有根越狱环境 | [下载最新 Release](https://github.com/Rita6333/iOS---Douyin/releases/latest) |
 | <img src="https://img.shields.io/badge/Dylib-Universal-FE2C55?style=flat-square&logo=llvm&logoColor=white" alt="Dylib" /> | `DYKiller.dylib` | TrollStore 巨魔注入 / 自签重打包 (Esign / Feather) | [下载最新 Release](https://github.com/Rita6333/iOS---Douyin/releases/latest) |
 
 ---

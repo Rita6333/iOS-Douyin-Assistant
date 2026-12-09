@@ -853,7 +853,7 @@ static void DKPresentCustomDoubleTapMenu(AWEPlayInteractionViewController *vc) {
     });
     DKSettingsRegister(DKKeyDoubleFingerSettings, ^AWESettingItemModel * {
         return DKMakeSwitch(DKKeyDoubleFingerSettings, @"双指长按任意界面呼出设置",
-            @"双指长按屏幕 0.65 秒直接弹出 DYKiller 统一设置面板");
+            @"双指长按屏幕 0.65 秒直接弹出抖音助手统一设置面板");
     });
     DKSettingsRegister(DKKeyVirtualLocationEnabled, ^AWESettingItemModel * {
         return DKMakeSwitch(DKKeyVirtualLocationEnabled, @"自定义虚拟 IP 属地展示",

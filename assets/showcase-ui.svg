@@ -39,9 +39,9 @@
     <rect x="20" y="68" width="212" height="28" rx="14" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.18" />
     <text x="126" y="86" text-anchor="middle" fill="#CBD5E1" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" font-weight="600">关注   商城   推荐</text>
     <!-- FPS Circle Capsule -->
-    <circle cx="262" cy="82" r="18" fill="#0EA5E9" fill-opacity="0.22" stroke="#38BDF8" stroke-width="1.3" />
-    <circle cx="262" cy="75" r="2.2" fill="#22C55E" />
-    <text x="262" y="88" text-anchor="middle" fill="#E0F2FE" font-family="monospace, sans-serif" font-size="8.5" font-weight="700">60Hz</text>
+    <circle cx="262" cy="82" r="19" fill="#0EA5E9" fill-opacity="0.22" stroke="#38BDF8" stroke-width="1.3" />
+    <circle cx="262" cy="73" r="2.2" fill="#22C55E" />
+    <text x="262" y="88" text-anchor="middle" fill="#E0F2FE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="8.5" font-weight="700">60 Hz</text>
 
     <!-- Floating Speed + Clear Buttons on Left -->
     <circle cx="32" cy="186" r="14" fill="#1E293B" fill-opacity="0.88" stroke="#38BDF8" stroke-width="1.1" />
@@ -54,15 +54,15 @@
       <!-- Outer arc petals -->
       <path d="M -98,-12 A 98,98 0 0 1 -78,-62" fill="none" stroke="#25F4EE" stroke-width="24" stroke-opacity="0.24" stroke-linecap="round" />
       <path d="M -70,-70 A 98,98 0 0 1 -16,-96" fill="none" stroke="#818CF8" stroke-width="24" stroke-opacity="0.26" stroke-linecap="round" />
-      <!-- Outer petal pills -->
-      <rect x="-132" y="-34" width="40" height="20" rx="10" fill="#0F172A" stroke="#25F4EE" stroke-width="1.1" />
-      <text x="-112" y="-21" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="9" font-weight="600">保存</text>
-      <rect x="-116" y="-66" width="40" height="20" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.1" />
-      <text x="-96" y="-53" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="9" font-weight="600">原声</text>
-      <rect x="-86" y="-94" width="40" height="20" rx="10" fill="#0F172A" stroke="#818CF8" stroke-width="1.1" />
-      <text x="-66" y="-81" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="9" font-weight="600">文案</text>
-      <rect x="-46" y="-110" width="40" height="20" rx="10" fill="#0F172A" stroke="#FE2C55" stroke-width="1.1" />
-      <text x="-26" y="-97" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="9" font-weight="600">倍速</text>
+      <!-- Outer petal pills (top-to-bottom: 保存 / 原声 / 文案 / 倍速) -->
+      <rect x="-102" y="-110" width="42" height="20" rx="10" fill="#0F172A" stroke="#25F4EE" stroke-width="1.1" />
+      <text x="-81" y="-97" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="9" font-weight="600">保存</text>
+      <rect x="-124" y="-82" width="42" height="20" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.1" />
+      <text x="-103" y="-69" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="9" font-weight="600">原声</text>
+      <rect x="-132" y="-50" width="42" height="20" rx="10" fill="#0F172A" stroke="#818CF8" stroke-width="1.1" />
+      <text x="-111" y="-37" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="9" font-weight="600">文案</text>
+      <rect x="-120" y="-18" width="42" height="20" rx="10" fill="#0F172A" stroke="#FE2C55" stroke-width="1.1" />
+      <text x="-99" y="-5" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="9" font-weight="600">倍速</text>
 
       <!-- Inner arc interaction orbs -->
       <circle cx="-54" cy="-10" r="11" fill="#1E293B" stroke="#EC4899" stroke-width="1.2" />

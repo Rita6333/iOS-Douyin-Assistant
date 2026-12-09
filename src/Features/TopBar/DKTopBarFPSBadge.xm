@@ -186,11 +186,13 @@ static NSHashTable<AWEFeedTopBarContainer *> *gDKFPSContainers;
         if (_clearGlass) effect.tintColor = DKGlassTintForStyle(_lightTheme ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark);
         effect.interactive = YES;
         _backdropView.effect = effect;
+        _backdropView.layer.borderWidth = 0.0;
     } else {
         UIBlurEffectStyle style = _lightTheme ? UIBlurEffectStyleSystemThinMaterialLight : UIBlurEffectStyleSystemThinMaterialDark;
         _backdropView.effect = [UIBlurEffect effectWithStyle:style];
+        _backdropView.layer.borderWidth = 0.5;
+        _backdropView.layer.borderColor = [UIColor colorWithWhite:(_lightTheme ? 0.0 : 1.0) alpha:(_lightTheme ? 0.12 : 0.20)].CGColor;
     }
-    _backdropView.layer.borderColor = [UIColor colorWithWhite:(_lightTheme ? 0.0 : 1.0) alpha:(_lightTheme ? 0.12 : 0.24)].CGColor;
     [self updateAccentForHz:MAX(1, MIN(120, llround(_smoothedFPS)))];
 }
 
@@ -226,15 +228,26 @@ static DKTopBarFPSMode DKCurrentFPSMode(void) {
 
 static char kDKFPSHiddenCustomViewKey;
 
-static void DKFPSHideSearchCustomView(AWEHPTopBarCTAItemView *rightItem, BOOL hide) {
-    UIView *custom = rightItem ? rightItem.customView : nil;
-    if (!custom) return;
+static void DKFPSHideSearchSubviews(AWEHPTopBarCTAItemView *rightItem, UIView *badge, BOOL hide) {
+    if (!rightItem) return;
     if (hide) {
-        // 用透明 mask 隐藏搜索图标而非 alpha=0，保持 UIKit hitTest 仍可点击搜索。
-        DKAdjustFade(custom, 0.0, custom.bounds.size);
+        // 用透明 mask 隐藏右槽搜索图标（含 customView 及入口图标视图），保留玻璃圆钮与点击搜索命中。
+        NSMutableArray<UIView *> *targets = [NSMutableArray array];
+        if (rightItem.customView) [targets addObject:rightItem.customView];
+        for (UIView *sub in rightItem.subviews) {
+            if (sub == badge || [sub isKindOfClass:UIVisualEffectView.class]) continue;
+            if (![targets containsObject:sub]) [targets addObject:sub];
+        }
+        for (UIView *sub in targets) {
+            DKAdjustFade(sub, 0.0, sub.bounds.size);
+        }
         objc_setAssociatedObject(rightItem, &kDKFPSHiddenCustomViewKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     } else if (objc_getAssociatedObject(rightItem, &kDKFPSHiddenCustomViewKey)) {
-        DKAdjustFade(custom, 1.0, CGSizeZero);
+        if (rightItem.customView) DKAdjustFade(rightItem.customView, 1.0, CGSizeZero);
+        for (UIView *sub in rightItem.subviews) {
+            if (sub == badge || [sub isKindOfClass:UIVisualEffectView.class]) continue;
+            DKAdjustFade(sub, 1.0, CGSizeZero);
+        }
         objc_setAssociatedObject(rightItem, &kDKFPSHiddenCustomViewKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 }
@@ -252,20 +265,17 @@ void DKTopBarFPSBadgeSync(AWEFeedTopBarContainer *container) {
         ? (AWEHPTopBarCTAItemView *)rightRaw : nil;
 
     if (mode == DKTopBarFPSModeOff) {
+        DKFPSHideSearchSubviews(rightItem, badge, NO);
         if (badge) {
             [badge removeFromSuperview];
             objc_setAssociatedObject(container, &kDKFPSBadgeViewKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
-        DKFPSHideSearchCustomView(rightItem, NO);
         return;
     }
 
     if (!badge) {
         badge = [[DKFPSBadgeView alloc] initWithFrame:CGRectZero];
         objc_setAssociatedObject(container, &kDKFPSBadgeViewKey, badge, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [container addSubview:badge];
-    } else if (badge.superview != container) {
-        [container addSubview:badge];
     }
 
     BOOL glassOn = DKGlassOSAvailable() && DKPrefBool(DKKeyTopBarGlass);
@@ -286,27 +296,42 @@ void DKTopBarFPSBadgeSync(AWEFeedTopBarContainer *container) {
     BOOL lightTheme = (seg && [seg respondsToSelector:@selector(isLightTheme)]) ? seg.isLightTheme : NO;
     [badge applySize:circleDiameter lightTheme:lightTheme clearGlass:clear];
 
-    // 仅当顶栏玻璃已启用且右槽搜索圆钮本身可见时，复用右槽圆钮自己的玻璃底座避免双层叠影。
-    badge.backdropView.hidden = (mode == DKTopBarFPSModeReplaceSearch && glassOn && rightItem != nil && searchShown);
-
-    CGPoint targetCenter;
-    CGFloat midY = rightRaw && !CGRectIsEmpty(rightRaw.frame) ? CGRectGetMidY(rightRaw.frame) : CGRectGetMidY(container.bounds);
-    if (mode == DKTopBarFPSModeReplaceSearch) {
-        if (rightItem) {
-            CGRect slotRect = [rightItem convertRect:rightItem.bounds toView:container];
-            CGFloat centerX = CGRectIsEmpty(slotRect)
-                ? (CGRectGetWidth(container.bounds) - 12.0 - circleDiameter / 2.0)
-                : (glassOn ? (CGRectGetMaxX(slotRect) - 12.0 - circleDiameter / 2.0) : CGRectGetMidX(slotRect));
-            targetCenter = CGPointMake(centerX, midY);
-            DKFPSHideSearchCustomView(rightItem, YES);
-        } else {
-            targetCenter = CGPointMake(CGRectGetWidth(container.bounds) - 12.0 - circleDiameter / 2.0, midY);
+    // 替换搜索位且右槽存在时，直接挂入 rightItem，与 DKTopBarGlass 圆钮共享同一坐标系与显隐层级
+    if (mode == DKTopBarFPSModeReplaceSearch && rightItem && !CGRectIsEmpty(rightItem.bounds) && searchShown) {
+        if (badge.superview != rightItem) {
+            [rightItem addSubview:badge];
         }
+        badge.backdropView.hidden = glassOn;
+        CGFloat cx = glassOn ? metrics.rightCenterX : CGRectGetMidX(rightItem.bounds);
+        CGFloat cy = CGRectGetMidY(rightItem.bounds);
+        badge.center = CGPointMake(cx, cy);
+        badge.alpha = 1.0;
+        DKFPSHideSearchSubviews(rightItem, badge, YES);
+        [rightItem bringSubviewToFront:badge];
+        return;
+    }
+
+    // 其余情况（搜索被隐藏/移除，或「搜索左侧并列」模式）挂在 container 上，并正确转换槽位坐标
+    if (badge.superview != container) {
+        [container addSubview:badge];
+    }
+    badge.backdropView.hidden = NO;
+
+    CGRect slotRect = (rightRaw && !CGRectIsEmpty(rightRaw.bounds))
+        ? [rightRaw convertRect:rightRaw.bounds toView:container]
+        : CGRectZero;
+    CGFloat midY = !CGRectIsEmpty(slotRect) ? CGRectGetMidY(slotRect) : CGRectGetMidY(container.bounds);
+    CGPoint targetCenter;
+    if (mode == DKTopBarFPSModeReplaceSearch) {
+        DKFPSHideSearchSubviews(rightItem, badge, YES);
+        CGFloat cx = !CGRectIsEmpty(slotRect)
+            ? (glassOn ? (CGRectGetMaxX(slotRect) - 12.0 - circleDiameter / 2.0) : CGRectGetMidX(slotRect))
+            : (CGRectGetWidth(container.bounds) - 12.0 - circleDiameter / 2.0);
+        targetCenter = CGPointMake(cx, midY);
     } else {
-        DKFPSHideSearchCustomView(rightItem, NO);
+        DKFPSHideSearchSubviews(rightItem, badge, NO);
         CGFloat rightCircleCenterX = CGRectGetWidth(container.bounds) - 12.0 - circleDiameter / 2.0;
-        if (rightRaw && !CGRectIsEmpty(rightRaw.frame) && !glassOn) {
-            CGRect slotRect = [rightRaw convertRect:rightRaw.bounds toView:container];
+        if (!CGRectIsEmpty(slotRect) && !glassOn) {
             rightCircleCenterX = MIN(rightCircleCenterX, CGRectGetMidX(slotRect));
         }
         targetCenter = CGPointMake(rightCircleCenterX - circleDiameter - 8.0, midY);
@@ -327,6 +352,25 @@ void DKTopBarFPSBadgeRefresh(void) {
         [container setNeedsLayout];
     }
 }
+
+%hook AWEHPTopBarCTAItemView
+
+- (void)layoutSubviews {
+    %orig;
+    if (DKCurrentFPSMode() == DKTopBarFPSModeOff) return;
+    Class containerCls = %c(AWEFeedTopBarContainer);
+    for (UIView *p = self.superview; p; p = p.superview) {
+        if (containerCls && [p isKindOfClass:containerCls]) {
+            AWEFeedTopBarContainer *c = (AWEFeedTopBarContainer *)p;
+            if ([c respondsToSelector:@selector(discoverEntranceContentView)] && c.discoverEntranceContentView == self) {
+                DKTopBarFPSBadgeSync(c);
+            }
+            break;
+        }
+    }
+}
+
+%end
 
 %hook AWEFeedTopBarContainer
 

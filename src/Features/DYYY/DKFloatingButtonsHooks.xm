@@ -45,13 +45,13 @@ static void DKFloatSyncInteractionController(UIViewController *controller) {
     if (DY778Bool(@"playback.defaultEnabled")) return;
     if ([NSUserDefaults.standardUserDefaults boolForKey:DKKeyFloatSpeedButton]) {
         double speed = getCurrentSpeed();
-        if (speed > 0.0 && fabs(speed - 1.0) > 0.01) {
-            DKMusicDiscApplyPlaybackSpeed(controller, speed);
+        if (speed >= 0.25 && fabs(speed - 1.0) > 0.01) {
+            DKMusicDiscApplyRateWithoutStore(controller, speed);
         }
     } else {
         double defSpeed = DKFloatConfiguredDefaultSpeed();
         if (fabs(defSpeed - 1.0) > 0.01) {
-            DKMusicDiscApplyPlaybackSpeed(controller, defSpeed);
+            DKMusicDiscApplyRateWithoutStore(controller, defSpeed);
         }
     }
 }
@@ -109,7 +109,7 @@ static void DKFloatSyncInteractionController(UIViewController *controller) {
     if (speedButton) {
         speedButton.interactionController = currentController;
     }
-    DKMusicDiscApplyPlaybackSpeed(currentController, newSpeed);
+    DKMusicDiscApplyRateWithoutStore(currentController, newSpeed);
 }
 
 %end
@@ -124,14 +124,18 @@ static void DKFloatSyncInteractionController(UIViewController *controller) {
     if (![NSUserDefaults.standardUserDefaults boolForKey:DKKeyFloatSpeedGesture]) return;
     double target = DKFloatConfiguredLongPressSpeed();
     if (fabs(target - 2.0) <= 0.01) return;
-    if ([self respondsToSelector:@selector(playVideoViewController)]) {
-        id player = ((id (*)(id, SEL))objc_msgSend)(self, @selector(playVideoViewController));
-        if (player && [player respondsToSelector:@selector(setVideoControllerPlaybackRate:)]) {
-            @try {
-                ((void (*)(id, SEL, double))objc_msgSend)(player, @selector(setVideoControllerPlaybackRate:), target);
-            } @catch (__unused NSException *e) {
-            }
-        }
+    // 仅在原生长按加速确实处于激活态时覆写倍速，松手恢复 1.0x 时不干扰
+    BOOL active = NO;
+    @try {
+        id v = [self valueForKey:@"isInLongPressFastSpeed"];
+        if ([v respondsToSelector:@selector(boolValue)]) active = [v boolValue];
+    } @catch (__unused NSException *e) {
+        active = YES;
+    }
+    if (!active) return;
+    UIViewController *current = DYYYCurrentSpeedInteractionController();
+    if (current) {
+        DKMusicDiscApplyRateWithoutStore(current, target);
     }
 }
 
@@ -290,6 +294,11 @@ static void DKFloatSyncInteractionController(UIViewController *controller) {
     DKSettingsRegister(DKKeyFloatSpeedButton, ^AWESettingItemModel * {
         return DKSettingsOnChange(DKMakeSwitch(DKKeyFloatSpeedButton, @"启用悬浮倍速按钮",
             @"在播放界面显示可拖动悬浮倍速球，点击轮换倍速，长按锁定位置"), ^{
+            if (![NSUserDefaults.standardUserDefaults boolForKey:DKKeyFloatSpeedButton]) {
+                setCurrentSpeedValue(1.0f);
+                UIViewController *cur = DYYYCurrentSpeedInteractionController();
+                if (cur) DKMusicDiscApplyRateWithoutStore(cur, DKFloatConfiguredDefaultSpeed());
+            }
             [DYYYFloatingButtonCoordinator reloadConfiguration];
         });
     });

@@ -18,9 +18,10 @@
 #import <objc/runtime.h>
 
 typedef NS_ENUM(NSInteger, DKDiscTrailStyle) {
-    DKDiscTrailBeam = 0,
-    DKDiscTrailWorm = 1,
-    DKDiscTrailDot = 2,
+    DKDiscTrailWorm = 0,
+    DKDiscTrailStardust = 1,
+    DKDiscTrailBeam = 2,
+    DKDiscTrailDot = 3,
 };
 
 typedef NS_ENUM(NSInteger, DKRadialTargetKind) {
@@ -217,26 +218,37 @@ double DKMusicDiscCurrentPlaybackSpeed(void) {
     return gDKDiscSpeed;
 }
 
-static BOOL DKSetPlayerRate(id target, double speed) {
-    if (!target) return NO;
-    BOOL applied = NO;
-    @try {
-        if ([target respondsToSelector:@selector(setVideoControllerPlaybackRate:)]) {
-            ((void (*)(id, SEL, double))objc_msgSend)(target, @selector(setVideoControllerPlaybackRate:), speed);
-            applied = YES;
-        }
-        SEL setRate = NSSelectorFromString(@"setPlaybackRate:");
-        if ([target respondsToSelector:setRate]) {
-            ((void (*)(id, SEL, float))objc_msgSend)(target, setRate, (float)speed);
-            applied = YES;
-        }
-    } @catch (__unused NSException *e) {}
-    return applied;
+static BOOL DKInvokeNumericRateSetter(id target, SEL sel, double speed) {
+    if (!target || !sel) return NO;
+    Method m = class_getInstanceMethod([target class], sel);
+    if (!m || method_getNumberOfArguments(m) != 3) return NO;
+    char retType[32] = {0}, argType[32] = {0};
+    method_getReturnType(m, retType, sizeof(retType));
+    method_getArgumentType(m, 2, argType, sizeof(argType));
+    if (retType[0] != 'v') return NO;
+    // ARM64 上 float (s0) 与 double (d0) 传参寄存器位宽不同，严格按实际方法签名分派避免慢放/0x
+    if (argType[0] == 'f') {
+        ((void (*)(id, SEL, float))objc_msgSend)(target, sel, (float)speed);
+        return YES;
+    }
+    if (argType[0] == 'd') {
+        ((void (*)(id, SEL, double))objc_msgSend)(target, sel, speed);
+        return YES;
+    }
+    return NO;
 }
 
-BOOL DKMusicDiscApplyPlaybackSpeed(UIViewController *interactionVC, double speed) {
-    if (speed <= 0.0) speed = 1.0;
-    gDKDiscSpeed = speed;
+static BOOL DKSetPlayerRate(id target, double speed) {
+    if (!target || !isfinite(speed) || speed < 0.25 || speed > 5.0) return NO;
+    @try {
+        if (DKInvokeNumericRateSetter(target, @selector(setVideoControllerPlaybackRate:), speed)) return YES;
+        if (DKInvokeNumericRateSetter(target, NSSelectorFromString(@"setPlaybackRate:"), speed)) return YES;
+    } @catch (__unused NSException *e) {}
+    return NO;
+}
+
+BOOL DKMusicDiscApplyRateWithoutStore(UIViewController *interactionVC, double speed) {
+    if (!isfinite(speed) || speed < 0.25 || speed > 5.0) speed = 1.0;
 
     BOOL applied = NO;
     if (interactionVC) {
@@ -273,6 +285,12 @@ BOOL DKMusicDiscApplyPlaybackSpeed(UIViewController *interactionVC, double speed
         }
     }
     return applied;
+}
+
+BOOL DKMusicDiscApplyPlaybackSpeed(UIViewController *interactionVC, double speed) {
+    if (!isfinite(speed) || speed < 0.25 || speed > 5.0) speed = 1.0;
+    gDKDiscSpeed = speed;
+    return DKMusicDiscApplyRateWithoutStore(interactionVC, speed);
 }
 
 double DKMusicDiscCyclePlaybackSpeed(UIViewController *interactionVC) {
@@ -328,6 +346,8 @@ double DKMusicDiscCyclePlaybackSpeed(UIViewController *interactionVC) {
 @property (nonatomic, strong) CAShapeLayer *trailBodyLayer;
 @property (nonatomic, strong) UIImageView *smileyHeadView;
 @property (nonatomic, strong) CAEmitterLayer *particleEmitter;
+@property (nonatomic, strong) CAEmitterLayer *dragSparkEmitter;
+@property (nonatomic) CFTimeInterval lastRingPulseTime;
 @property (nonatomic, strong) UISelectionFeedbackGenerator *selectionHaptic;
 
 @property (nonatomic) DKRadialTargetKind activeTarget;
@@ -376,8 +396,13 @@ static void DKDiscSetViewCleanState(UIView *view, BOOL clean, BOOL animated) {
     }
 }
 
+static BOOL DKDiscParticlesEnabled(void) {
+    id raw = [NSUserDefaults.standardUserDefaults objectForKey:DKKeyDiscParticles];
+    return raw ? [raw boolValue] : YES;
+}
+
 static void DKDiscBurstParticlesAt(UIView *host, CGPoint center) {
-    if (!host || !DKPrefBool(DKKeyDiscParticles)) return;
+    if (!host || !DKDiscParticlesEnabled()) return;
     CAEmitterLayer *emitter = [CAEmitterLayer layer];
     emitter.emitterPosition = center;
     emitter.emitterSize = CGSizeMake(54, 54);
@@ -424,10 +449,6 @@ static AWEFeedTopBarContainer *DKFindFeedTopBar(UIView *referenceView) {
     return (AWEFeedTopBarContainer *)DKFindViewOfClassInWindow(referenceView, @"AWEFeedTopBarContainer");
 }
 
-static UIView *DKFindNormalTabBar(UIView *referenceView) {
-    return DKFindViewOfClassInWindow(referenceView, @"AWENormalModeTabBar");
-}
-
 static void DKApplyCleanChromeForVC(UIViewController *vc, BOOL clean, BOOL animated) {
     if (!vc || !vc.isViewLoaded) return;
     UIView *root = vc.view;
@@ -445,9 +466,26 @@ static void DKApplyCleanChromeForVC(UIViewController *vc, BOOL clean, BOOL anima
             if (DKIsRightStack(stack)) {
                 stack.clipsToBounds = NO;
                 UIView *musicRow = DKMusicRowInStack(stack);
+                CGPoint targetMusicCenter = musicRow ? musicRow.center : CGPointZero;
                 for (UIView *row in stack.arrangedSubviews) {
                     if (row == musicRow) continue;
                     DKDiscSetViewCleanState(row, clean, animated);
+                    // 收拢进唱片动效：隐藏时朝唱片中心平移并缩放聚拢，恢复时弹回原位
+                    CGAffineTransform targetT = CGAffineTransformIdentity;
+                    if (clean && musicRow) {
+                        CGFloat dx = targetMusicCenter.x - row.center.x;
+                        CGFloat dy = targetMusicCenter.y - row.center.y;
+                        targetT = CGAffineTransformConcat(CGAffineTransformMakeScale(0.32, 0.32),
+                                                          CGAffineTransformMakeTranslation(dx, dy));
+                    }
+                    if (animated) {
+                        [UIView animateWithDuration:0.32 delay:0 usingSpringWithDamping:0.84 initialSpringVelocity:0.45
+                                            options:UIViewAnimationOptionBeginFromCurrentState animations:^{
+                            row.transform = targetT;
+                        } completion:nil];
+                    } else {
+                        row.transform = targetT;
+                    }
                 }
                 if (musicRow && stack.window) {
                     CGFloat screenH = CGRectGetHeight(stack.window.bounds);
@@ -476,9 +514,6 @@ static void DKApplyCleanChromeForVC(UIViewController *vc, BOOL clean, BOOL anima
 
     AWEFeedTopBarContainer *topBar = DKFindFeedTopBar(root);
     if (topBar) DKDiscSetViewCleanState(topBar, clean, animated);
-
-    UIView *tabBar = DKFindNormalTabBar(root);
-    if (tabBar) DKDiscSetViewCleanState(tabBar, clean, animated);
 }
 
 BOOL DKMusicDiscIsCleanMode(void) {
@@ -530,27 +565,75 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         _dimView.alpha = 0.0;
         [self addSubview:_dimView];
 
-        // 星空粒子层
-        if (DKPrefBool(DKKeyDiscParticles)) {
+        // 全屏柔和星空闪烁粒子层
+        if (DKDiscParticlesEnabled()) {
             _particleEmitter = [CAEmitterLayer layer];
-            _particleEmitter.emitterPosition = _discCenter;
-            _particleEmitter.emitterSize = CGSizeMake(240, 260);
-            _particleEmitter.emitterShape = kCAEmitterLayerCircle;
+            _particleEmitter.emitterPosition = CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds));
+            _particleEmitter.emitterSize = self.bounds.size;
+            _particleEmitter.emitterShape = kCAEmitterLayerRectangle;
             _particleEmitter.renderMode = kCAEmitterLayerAdditive;
 
-            CAEmitterCell *star = [CAEmitterCell emitterCell];
-            star.contents = (__bridge id)DKRadialStarParticleImage().CGImage;
-            star.birthRate = 18;
-            star.lifetime = 1.6;
-            star.velocity = 14;
-            star.velocityRange = 16;
-            star.emissionRange = M_PI * 2;
-            star.scale = 0.22;
-            star.scaleRange = 0.16;
-            star.alphaSpeed = -0.55;
-            star.color = [UIColor colorWithRed:0.86 green:0.96 blue:1.0 alpha:0.85].CGColor;
-            _particleEmitter.emitterCells = @[star];
+            CAEmitterCell *starWhite = [CAEmitterCell emitterCell];
+            starWhite.contents = (__bridge id)DKRadialStarParticleImage().CGImage;
+            starWhite.birthRate = 16;
+            starWhite.lifetime = 2.0;
+            starWhite.velocity = 10;
+            starWhite.velocityRange = 14;
+            starWhite.emissionRange = M_PI * 2;
+            starWhite.scale = 0.20;
+            starWhite.scaleRange = 0.14;
+            starWhite.alphaSpeed = -0.45;
+            starWhite.color = [UIColor colorWithRed:0.86 green:0.96 blue:1.0 alpha:0.88].CGColor;
+
+            CAEmitterCell *starGold = [CAEmitterCell emitterCell];
+            starGold.contents = (__bridge id)DKRadialStarParticleImage().CGImage;
+            starGold.birthRate = 8;
+            starGold.lifetime = 1.8;
+            starGold.velocity = 8;
+            starGold.velocityRange = 10;
+            starGold.emissionRange = M_PI * 2;
+            starGold.scale = 0.18;
+            starGold.scaleRange = 0.12;
+            starGold.alphaSpeed = -0.5;
+            starGold.color = [UIColor colorWithRed:1.0 green:0.88 blue:0.52 alpha:0.82].CGColor;
+
+            _particleEmitter.emitterCells = @[starWhite, starGold];
             [self.layer addSublayer:_particleEmitter];
+
+            // 指尖星尘拖尾发射器
+            _dragSparkEmitter = [CAEmitterLayer layer];
+            _dragSparkEmitter.emitterPosition = _discCenter;
+            _dragSparkEmitter.emitterSize = CGSizeMake(14, 14);
+            _dragSparkEmitter.emitterShape = kCAEmitterLayerCircle;
+            _dragSparkEmitter.renderMode = kCAEmitterLayerAdditive;
+            _dragSparkEmitter.birthRate = 0.0f;
+
+            CAEmitterCell *cyanSpark = [CAEmitterCell emitterCell];
+            cyanSpark.contents = (__bridge id)DKRadialStarParticleImage().CGImage;
+            cyanSpark.birthRate = 36;
+            cyanSpark.lifetime = 0.65;
+            cyanSpark.velocity = 34;
+            cyanSpark.velocityRange = 28;
+            cyanSpark.emissionRange = M_PI * 2;
+            cyanSpark.scale = 0.24;
+            cyanSpark.scaleRange = 0.16;
+            cyanSpark.alphaSpeed = -1.45;
+            cyanSpark.color = [UIColor colorWithRed:0.32 green:0.95 blue:0.98 alpha:0.95].CGColor;
+
+            CAEmitterCell *goldSpark = [CAEmitterCell emitterCell];
+            goldSpark.contents = (__bridge id)DKRadialStarParticleImage().CGImage;
+            goldSpark.birthRate = 24;
+            goldSpark.lifetime = 0.55;
+            goldSpark.velocity = 26;
+            goldSpark.velocityRange = 22;
+            goldSpark.emissionRange = M_PI * 2;
+            goldSpark.scale = 0.20;
+            goldSpark.scaleRange = 0.12;
+            goldSpark.alphaSpeed = -1.6;
+            goldSpark.color = [UIColor colorWithRed:1.0 green:0.86 blue:0.40 alpha:0.92].CGColor;
+
+            _dragSparkEmitter.emitterCells = @[cyanSpark, goldSpark];
+            [self.layer addSublayer:_dragSparkEmitter];
         }
 
         // 拖动轨迹层（光晕 + 主干 + 趣味萌虫笑脸头）
@@ -693,8 +776,12 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         glass.frame = CGRectMake((56 - circleSize) / 2.0, 0, circleSize, circleSize);
         glass.layer.cornerRadius = circleSize / 2.0;
         glass.clipsToBounds = YES;
-        glass.layer.borderWidth = 0.7;
-        glass.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.28].CGColor;
+        if (@available(iOS 26.0, *)) {
+            glass.layer.borderWidth = 0.0;
+        } else {
+            glass.layer.borderWidth = 0.45;
+            glass.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.20].CGColor;
+        }
         [container addSubview:glass];
 
         UIImageView *iv = [[UIImageView alloc] initWithFrame:glass.bounds];
@@ -774,9 +861,9 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 
         CAShapeLayer *border = [CAShapeLayer layer];
         border.path = arcPath.CGPath;
-        border.fillColor = [UIColor colorWithWhite:0.0 alpha:0.18].CGColor;
-        border.strokeColor = [UIColor colorWithWhite:1.0 alpha:0.26].CGColor;
-        border.lineWidth = 0.8;
+        border.fillColor = [UIColor colorWithWhite:0.0 alpha:0.20].CGColor;
+        border.strokeColor = [UIColor colorWithWhite:1.0 alpha:0.16].CGColor;
+        border.lineWidth = 0.5;
         [glass.layer addSublayer:border];
 
         CGPoint contentCenter = CGPointMake(_discCenter.x + rMid * cos(midRad), _discCenter.y + rMid * sin(midRad));
@@ -871,6 +958,39 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
     return best;
 }
 
+- (void)spawnSparkRingAt:(CGPoint)pt {
+    CFTimeInterval now = CACurrentMediaTime();
+    if (now - _lastRingPulseTime < 0.16) return;
+    _lastRingPulseTime = now;
+
+    CAShapeLayer *ring = [CAShapeLayer layer];
+    ring.bounds = CGRectMake(0, 0, 20, 20);
+    ring.position = pt;
+    ring.path = [UIBezierPath bezierPathWithOvalInRect:ring.bounds].CGPath;
+    ring.fillColor = UIColor.clearColor.CGColor;
+    ring.strokeColor = [UIColor colorWithRed:0.45 green:0.96 blue:1.0 alpha:0.75].CGColor;
+    ring.lineWidth = 1.5;
+    ring.lineDashPattern = @[@2, @3];
+    [self.layer addSublayer:ring];
+
+    CABasicAnimation *scale = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
+    scale.fromValue = @0.5;
+    scale.toValue = @2.4;
+    CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"];
+    fade.fromValue = @0.85;
+    fade.toValue = @0.0;
+    CAAnimationGroup *group = [CAAnimationGroup animation];
+    group.animations = @[scale, fade];
+    group.duration = 0.45;
+    group.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
+    group.fillMode = kCAFillModeForwards;
+    group.removedOnCompletion = NO;
+    [ring addAnimation:group forKey:@"pulse"];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.48 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [ring removeFromSuperlayer];
+    });
+}
+
 - (void)updateTrailToPoint:(CGPoint)endPoint highlighted:(DKRadialTargetProxy *)hovered {
     DKDiscTrailStyle style = (DKDiscTrailStyle)DKPrefInteger(DKKeyDiscDragTrailStyle);
     CGFloat dist = hypot(endPoint.x - _discCenter.x, endPoint.y - _discCenter.y);
@@ -878,6 +998,7 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         _trailBodyLayer.path = NULL;
         _trailGlowLayer.path = NULL;
         _smileyHeadView.hidden = YES;
+        _dragSparkEmitter.birthRate = 0.0f;
         return;
     }
 
@@ -890,17 +1011,32 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 
     if (style == DKDiscTrailWorm) {
         _trailGlowLayer.path = curve.CGPath;
-        _trailGlowLayer.strokeColor = [UIColor colorWithRed:1.0 green:0.78 blue:0.20 alpha:0.35].CGColor;
-        _trailGlowLayer.lineWidth = 22.0;
+        _trailGlowLayer.strokeColor = [UIColor colorWithRed:1.0 green:0.80 blue:0.22 alpha:0.38].CGColor;
+        _trailGlowLayer.lineWidth = 24.0;
 
         _trailBodyLayer.path = curve.CGPath;
-        _trailBodyLayer.strokeColor = [UIColor colorWithRed:0.96 green:0.74 blue:0.24 alpha:0.88].CGColor;
-        _trailBodyLayer.lineWidth = 14.0;
-        _trailBodyLayer.lineDashPattern = @[@4, @2];
+        _trailBodyLayer.strokeColor = [UIColor colorWithRed:0.98 green:0.78 blue:0.26 alpha:0.94].CGColor;
+        _trailBodyLayer.lineWidth = 15.0;
+        _trailBodyLayer.lineDashPattern = nil;
 
         _smileyHeadView.hidden = NO;
         _smileyHeadView.center = endPoint;
-        _smileyHeadView.transform = hovered ? CGAffineTransformMakeScale(1.14, 1.14) : CGAffineTransformIdentity;
+        _smileyHeadView.transform = hovered ? CGAffineTransformMakeScale(1.16, 1.16) : CGAffineTransformIdentity;
+        _dragSparkEmitter.birthRate = 0.6f;
+    } else if (style == DKDiscTrailStardust) {
+        // 闪烁星尘流光 + 扩散星环拖尾
+        _trailGlowLayer.path = curve.CGPath;
+        _trailGlowLayer.strokeColor = [UIColor colorWithRed:0.36 green:0.92 blue:1.0 alpha:0.24].CGColor;
+        _trailGlowLayer.lineWidth = 12.0;
+
+        _trailBodyLayer.path = curve.CGPath;
+        _trailBodyLayer.strokeColor = [UIColor colorWithRed:0.86 green:0.98 blue:1.0 alpha:0.75].CGColor;
+        _trailBodyLayer.lineWidth = 2.5;
+        _trailBodyLayer.lineDashPattern = @[@2, @5];
+
+        _smileyHeadView.hidden = YES;
+        _dragSparkEmitter.birthRate = 1.4f;
+        [self spawnSparkRingAt:endPoint];
     } else if (style == DKDiscTrailBeam) {
         _trailGlowLayer.path = curve.CGPath;
         _trailGlowLayer.strokeColor = [UIColor colorWithRed:0.42 green:0.85 blue:1.0 alpha:0.32].CGColor;
@@ -912,6 +1048,7 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         _trailBodyLayer.lineDashPattern = nil;
 
         _smileyHeadView.hidden = YES;
+        _dragSparkEmitter.birthRate = 0.5f;
     } else {
         _trailGlowLayer.path = NULL;
         _trailBodyLayer.path = curve.CGPath;
@@ -919,10 +1056,11 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         _trailBodyLayer.lineWidth = 2.0;
         _trailBodyLayer.lineDashPattern = @[@3, @4];
         _smileyHeadView.hidden = YES;
+        _dragSparkEmitter.birthRate = 0.0f;
     }
 
-    if (_particleEmitter) {
-        _particleEmitter.emitterPosition = endPoint;
+    if (_dragSparkEmitter) {
+        _dragSparkEmitter.emitterPosition = endPoint;
     }
 }
 
@@ -940,11 +1078,13 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
             BOOL isHot = (proxy == hovered);
             if (proxy.kind >= DKRadialTargetSave) {
                 proxy.glassView.effect = DKRadialGlassEffect(NO, isHot);
-                proxy.borderLayer.fillColor = [UIColor colorWithWhite:1.0 alpha:(isHot ? 0.22 : 0.0)].CGColor;
+                proxy.borderLayer.fillColor = isHot
+                    ? [UIColor colorWithRed:1.0 green:0.82 blue:0.28 alpha:0.32].CGColor
+                    : [UIColor colorWithWhite:0.0 alpha:0.20].CGColor;
                 proxy.borderLayer.strokeColor = isHot
-                    ? [UIColor colorWithRed:1.0 green:0.86 blue:0.40 alpha:0.95].CGColor
-                    : [UIColor colorWithWhite:1.0 alpha:0.26].CGColor;
-                proxy.borderLayer.lineWidth = isHot ? 1.4 : 0.8;
+                    ? [UIColor colorWithRed:1.0 green:0.88 blue:0.42 alpha:0.95].CGColor
+                    : [UIColor colorWithWhite:1.0 alpha:0.16].CGColor;
+                proxy.borderLayer.lineWidth = isHot ? 1.4 : 0.5;
             } else {
                 [UIView animateWithDuration:0.15 animations:^{
                     proxy.proxyView.transform = isHot ? CGAffineTransformMakeScale(1.16, 1.16) : CGAffineTransformIdentity;

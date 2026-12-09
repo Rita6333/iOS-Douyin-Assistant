@@ -125,13 +125,32 @@ NSArray *getSpeedOptions() {
     return validSpeeds;
 }
 
-NSInteger getCurrentSpeedIndex() {
-    NSInteger index = [[NSUserDefaults standardUserDefaults] integerForKey:@"DYYYCurrentSpeedIndex"];
-    NSArray *speeds = getSpeedOptions();
+static NSInteger DYYYDefaultSpeedIndexInOptions(NSArray *speeds) {
+    if (speeds.count == 0) return 0;
+    double preferred = DYYYSpeedPreferenceValue(DKKeyFloatSpeedDefault, 1.0);
+    for (NSInteger i = 0; i < (NSInteger)speeds.count; i++) {
+        if (DYYYSpeedValuesMatch([speeds[i] doubleValue], preferred)) return i;
+    }
+    for (NSInteger i = 0; i < (NSInteger)speeds.count; i++) {
+        if (DYYYSpeedValuesMatch([speeds[i] doubleValue], 1.0)) return i;
+    }
+    return 0;
+}
 
-    if (index >= speeds.count || index < 0) {
-        index = 0;
-        [[NSUserDefaults standardUserDefaults] setInteger:index forKey:@"DYYYCurrentSpeedIndex"];
+NSInteger getCurrentSpeedIndex() {
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSArray *speeds = getSpeedOptions();
+    if (speeds.count == 0) return 0;
+
+    id raw = [defaults objectForKey:@"DYYYCurrentSpeedIndex"];
+    BOOL userChosen = [defaults boolForKey:@"DYYYSpeedIndexUserChosen"];
+    NSInteger index = raw ? [raw integerValue] : -1;
+
+    // 首次启用或旧版本未手动点选时落入索引 0（0.75x），统一校准到默认倍速（通常 1.0x）避免误触发慢放
+    if (!raw || index >= (NSInteger)speeds.count || index < 0 ||
+        (!userChosen && index == 0 && [speeds[0] doubleValue] < 0.99)) {
+        index = DYYYDefaultSpeedIndexInOptions(speeds);
+        [defaults setInteger:index forKey:@"DYYYCurrentSpeedIndex"];
     }
 
     return index;
@@ -158,6 +177,7 @@ void setCurrentSpeedIndex(NSInteger index) {
     }
 
     [[NSUserDefaults standardUserDefaults] setInteger:index forKey:@"DYYYCurrentSpeedIndex"];
+    [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"DYYYSpeedIndexUserChosen"];
 }
 
 BOOL setCurrentSpeedValue(float speed) {

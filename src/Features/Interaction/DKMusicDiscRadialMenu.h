@@ -33,6 +33,8 @@ void DKMusicDiscRadialRefresh(void);
 /// 统一设置当前视频倍速（供弧形菜单「倍速」与外部模块共享）。
 double DKMusicDiscCyclePlaybackSpeed(UIViewController *interactionVC);
 BOOL DKMusicDiscApplyPlaybackSpeed(UIViewController *interactionVC, double speed);
+/// 仅向当前播放控制器应用指定倍速（按实际 ObjC 签名安全传参，不改写唱片菜单倍速状态）。
+BOOL DKMusicDiscApplyRateWithoutStore(UIViewController *interactionVC, double speed);
 double DKMusicDiscCurrentPlaybackSpeed(void);
 
 #ifdef __cplusplus

@@ -37,53 +37,72 @@ static UIImage *DKDrawCatFrame(NSUInteger step) {
     CGSize size = CGSizeMake(24.0, 24.0);
     UIGraphicsImageRendererFormat *fmt = UIGraphicsImageRendererFormat.preferredFormat;
     fmt.opaque = NO;
-    return [[[UIGraphicsImageRenderer alloc] initWithSize:size format:fmt] imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
-        CGFloat bob = (step % 2 == 0) ? 0.0 : -1.4;
-        // 身体与头（软萌紫白配色，贴合视频小猫效果）
-        UIColor *bodyColor = [UIColor colorWithRed:0.93 green:0.92 blue:0.99 alpha:1.0];
-        UIColor *accent = [UIColor colorWithRed:0.65 green:0.56 blue:0.95 alpha:1.0];
-        [bodyColor setFill];
+    return [[[UIGraphicsImageRenderer alloc] initWithSize:size format:fmt] imageWithActions:^(__unused UIGraphicsImageRendererContext *ctx) {
+        CGFloat bob = (step % 2 == 0) ? 0.0 : -1.2;
+        UIColor *outline = [UIColor colorWithRed:0.18 green:0.18 blue:0.24 alpha:0.92];
+        UIColor *white = [UIColor colorWithWhite:1.0 alpha:0.98];
+        UIColor *pink = [UIColor colorWithRed:1.0 green:0.68 blue:0.78 alpha:0.95];
 
-        // 尾巴（摆动）
+        // 尾巴（上翘摆动）
         UIBezierPath *tail = [UIBezierPath bezierPath];
-        [tail moveToPoint:CGPointMake(6.5, 16.5 + bob)];
-        [tail addQuadCurveToPoint:CGPointMake(2.0, (step % 2 == 0) ? 10.5 : 13.0)
-                     controlPoint:CGPointMake(2.5, 16.0)];
-        tail.lineWidth = 2.4;
+        [tail moveToPoint:CGPointMake(6.2, 16.5 + bob)];
+        [tail addQuadCurveToPoint:CGPointMake(2.0, (step % 2 == 0) ? 10.2 : 12.6)
+                     controlPoint:CGPointMake(2.6, 16.0 + bob)];
+        tail.lineWidth = 3.0;
         tail.lineCapStyle = kCGLineCapRound;
-        [accent setStroke];
+        [outline setStroke];
+        [tail stroke];
+        tail.lineWidth = 1.6;
+        [white setStroke];
         [tail stroke];
 
-        // 身体椭圆
-        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(6.0, 12.0 + bob, 11.5, 7.5) cornerRadius:3.75] fill];
-        // 头
-        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(10.5, 5.5 + bob, 9.5, 8.5)] fill];
+        // 四只奔跑小脚
+        CGFloat legShift = (step % 2 == 0) ? 1.6 : -1.6;
+        UIBezierPath *leg1 = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(6.8 + legShift, 18.0 + bob, 2.6, 3.6) cornerRadius:1.3];
+        UIBezierPath *leg2 = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(13.6 - legShift, 18.0 + bob, 2.6, 3.6) cornerRadius:1.3];
+        [white setFill]; [outline setStroke];
+        leg1.lineWidth = 0.9; leg2.lineWidth = 0.9;
+        [leg1 fill]; [leg1 stroke];
+        [leg2 fill]; [leg2 stroke];
 
-        // 耳朵
+        // 身体（圆润白猫）
+        UIBezierPath *body = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(5.6, 12.2 + bob, 11.4, 7.2) cornerRadius:3.6];
+        body.lineWidth = 1.0;
+        [white setFill]; [outline setStroke];
+        [body fill]; [body stroke];
+
+        // 尖耳朵 + 粉红内耳
         UIBezierPath *ear1 = [UIBezierPath bezierPath];
-        [ear1 moveToPoint:CGPointMake(11.5, 7.2 + bob)];
-        [ear1 addLineToPoint:CGPointMake(12.2, 3.0 + bob)];
-        [ear1 addLineToPoint:CGPointMake(15.0, 6.2 + bob)];
+        [ear1 moveToPoint:CGPointMake(11.0, 7.6 + bob)];
+        [ear1 addLineToPoint:CGPointMake(11.8, 3.4 + bob)];
+        [ear1 addLineToPoint:CGPointMake(14.8, 6.4 + bob)];
         [ear1 closePath];
-        [accent setFill];
-        [ear1 fill];
+        ear1.lineWidth = 1.0;
+        [white setFill]; [outline setStroke]; [ear1 fill]; [ear1 stroke];
 
         UIBezierPath *ear2 = [UIBezierPath bezierPath];
-        [ear2 moveToPoint:CGPointMake(16.0, 6.2 + bob)];
-        [ear2 addLineToPoint:CGPointMake(18.6, 3.0 + bob)];
-        [ear2 addLineToPoint:CGPointMake(19.2, 7.2 + bob)];
+        [ear2 moveToPoint:CGPointMake(15.8, 6.4 + bob)];
+        [ear2 addLineToPoint:CGPointMake(18.8, 3.4 + bob)];
+        [ear2 addLineToPoint:CGPointMake(19.6, 7.6 + bob)];
         [ear2 closePath];
-        [ear2 fill];
+        ear2.lineWidth = 1.0;
+        [white setFill]; [outline setStroke]; [ear2 fill]; [ear2 stroke];
 
-        // 小脚（前后交替奔跑）
-        CGFloat legShift = (step % 2 == 0) ? 1.5 : -1.5;
-        [bodyColor setFill];
-        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(7.2 + legShift, 18.2 + bob, 2.4, 3.4) cornerRadius:1.2] fill];
-        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(14.0 - legShift, 18.2 + bob, 2.4, 3.4) cornerRadius:1.2] fill];
+        // 头部
+        UIBezierPath *head = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(10.4, 5.6 + bob, 9.8, 8.6)];
+        head.lineWidth = 1.0;
+        [white setFill]; [outline setStroke];
+        [head fill]; [head stroke];
+
+        // 粉红小腮红
+        [pink setFill];
+        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(13.2, 10.8 + bob, 2.2, 1.3)] fill];
+        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(18.0, 10.8 + bob, 1.8, 1.3)] fill];
 
         // 眼睛
-        [[UIColor colorWithRed:0.18 green:0.16 blue:0.32 alpha:1.0] setFill];
-        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(16.2, 8.8 + bob, 1.8, 2.1)] fill];
+        [outline setFill];
+        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(14.8, 8.8 + bob, 1.4, 1.8)] fill];
+        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(17.8, 8.8 + bob, 1.4, 1.8)] fill];
     }];
 }
 
@@ -91,22 +110,35 @@ static UIImage *DKDrawDogFrame(NSUInteger step) {
     CGSize size = CGSizeMake(24.0, 24.0);
     UIGraphicsImageRendererFormat *fmt = UIGraphicsImageRendererFormat.preferredFormat;
     fmt.opaque = NO;
-    return [[[UIGraphicsImageRenderer alloc] initWithSize:size format:fmt] imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
-        CGFloat bob = (step % 2 == 0) ? 0.0 : -1.5;
-        UIColor *fur = [UIColor colorWithRed:0.98 green:0.80 blue:0.45 alpha:1.0];
-        UIColor *ear = [UIColor colorWithRed:0.72 green:0.44 blue:0.20 alpha:1.0];
-        [fur setFill];
-        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(5.5, 12.0 + bob, 12.0, 7.2) cornerRadius:3.5] fill];
-        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(11.0, 5.5 + bob, 9.5, 8.5)] fill];
-        [ear setFill];
-        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(11.0, 6.2 + bob, 3.2, 5.5) cornerRadius:1.6] fill];
-        CGFloat legShift = (step % 2 == 0) ? 1.6 : -1.6;
-        [fur setFill];
-        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(6.8 + legShift, 18.0 + bob, 2.5, 3.5) cornerRadius:1.2] fill];
-        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(14.0 - legShift, 18.0 + bob, 2.5, 3.5) cornerRadius:1.2] fill];
-        [[UIColor blackColor] setFill];
-        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(16.8, 8.6 + bob, 1.8, 1.8)] fill];
-        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(19.2, 9.8 + bob, 1.8, 1.6)] fill];
+    return [[[UIGraphicsImageRenderer alloc] initWithSize:size format:fmt] imageWithActions:^(__unused UIGraphicsImageRendererContext *ctx) {
+        CGFloat bob = (step % 2 == 0) ? 0.0 : -1.3;
+        UIColor *outline = [UIColor colorWithRed:0.32 green:0.18 blue:0.08 alpha:0.92];
+        UIColor *fur = [UIColor colorWithRed:0.99 green:0.81 blue:0.46 alpha:1.0];
+        UIColor *ear = [UIColor colorWithRed:0.78 green:0.46 blue:0.20 alpha:1.0];
+        CGFloat legShift = (step % 2 == 0) ? 1.5 : -1.5;
+
+        UIBezierPath *leg1 = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(6.6 + legShift, 18.0 + bob, 2.6, 3.6) cornerRadius:1.3];
+        UIBezierPath *leg2 = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(13.8 - legShift, 18.0 + bob, 2.6, 3.6) cornerRadius:1.3];
+        [fur setFill]; [outline setStroke];
+        leg1.lineWidth = 0.9; leg2.lineWidth = 0.9;
+        [leg1 fill]; [leg1 stroke];
+        [leg2 fill]; [leg2 stroke];
+
+        UIBezierPath *body = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(5.5, 12.2 + bob, 11.8, 7.0) cornerRadius:3.5];
+        body.lineWidth = 1.0;
+        [fur setFill]; [outline setStroke]; [body fill]; [body stroke];
+
+        UIBezierPath *head = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(10.8, 5.6 + bob, 9.6, 8.6)];
+        head.lineWidth = 1.0;
+        [fur setFill]; [outline setStroke]; [head fill]; [head stroke];
+
+        UIBezierPath *earPath = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(10.6, 6.2 + bob, 3.4, 5.6) cornerRadius:1.7];
+        earPath.lineWidth = 0.9;
+        [ear setFill]; [outline setStroke]; [earPath fill]; [earPath stroke];
+
+        [outline setFill];
+        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(16.6, 8.6 + bob, 1.6, 1.7)] fill];
+        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(19.0, 9.8 + bob, 1.8, 1.5)] fill];
     }];
 }
 
@@ -114,19 +146,32 @@ static UIImage *DKDrawStarFrame(NSUInteger step) {
     CGSize size = CGSizeMake(24.0, 24.0);
     UIGraphicsImageRendererFormat *fmt = UIGraphicsImageRendererFormat.preferredFormat;
     fmt.opaque = NO;
-    return [[[UIGraphicsImageRenderer alloc] initWithSize:size format:fmt] imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
-        CGFloat bob = (step % 2 == 0) ? 0.0 : -1.8;
-        CGPoint c = CGPointMake(12.0, 12.0 + bob);
+    return [[[UIGraphicsImageRenderer alloc] initWithSize:size format:fmt] imageWithActions:^(__unused UIGraphicsImageRendererContext *ctx) {
+        CGFloat bob = (step % 2 == 0) ? 0.0 : -1.2;
+        CGPoint c = CGPointMake(12.0, 12.6 + bob);
+        // 柔和星光光晕
+        [[UIColor colorWithRed:1.0 green:0.90 blue:0.45 alpha:0.28] setFill];
+        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x - 9.5, c.y - 9.5, 19.0, 19.0)] fill];
+
         UIBezierPath *star = [UIBezierPath bezierPath];
         for (int i = 0; i < 10; i++) {
-            CGFloat r = (i % 2 == 0) ? 8.5 : 3.8;
-            CGFloat angle = -M_PI_2 + i * (M_PI / 5.0) + (step % 2 == 0 ? 0.0 : 0.14);
+            CGFloat r = (i % 2 == 0) ? 7.6 : 4.2;
+            CGFloat angle = -M_PI_2 + i * (M_PI / 5.0) + (step % 2 == 0 ? 0.0 : 0.08);
             CGPoint p = CGPointMake(c.x + r * cos(angle), c.y + r * sin(angle));
             if (i == 0) [star moveToPoint:p]; else [star addLineToPoint:p];
         }
         [star closePath];
-        [[UIColor colorWithRed:1.0 green:0.86 blue:0.35 alpha:1.0] setFill];
+        star.lineJoinStyle = kCGLineJoinRound;
+        star.lineWidth = 1.0;
+        [[UIColor colorWithRed:1.0 green:0.88 blue:0.38 alpha:1.0] setFill];
+        [[UIColor colorWithRed:0.86 green:0.56 blue:0.10 alpha:0.9] setStroke];
         [star fill];
+        [star stroke];
+
+        // 萌系小眼睛
+        [[UIColor colorWithRed:0.30 green:0.18 blue:0.05 alpha:1.0] setFill];
+        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x - 2.6, c.y - 1.0, 1.3, 1.6)] fill];
+        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x + 1.3, c.y - 1.0, 1.3, 1.6)] fill];
     }];
 }
 
@@ -233,9 +278,11 @@ static NSArray<UIImage *> *DKPetFramesForStyle(DKProgressPetStyle style) {
     CGRect bar = [self.superview convertRect:slider.bounds fromView:slider];
     if (CGRectIsEmpty(bar)) return;
 
-    CGFloat petSize = 22.0;
+    // 抖音可视进度线贴在 AWEFeedProgressSlider 底边（maxY - 1.5），小宠物紧贴进度线上方奔跑，不侵入上方相关搜索栏。
+    CGFloat petSize = 18.0;
     CGFloat x = CGRectGetMinX(bar) + MAX(petSize * 0.5, MIN(CGRectGetWidth(bar) - petSize * 0.5, CGRectGetWidth(bar) * _ratio));
-    CGFloat y = CGRectGetMidY(bar) - petSize * 0.52;
+    CGFloat trackY = CGRectGetMaxY(bar) - 1.5;
+    CGFloat y = trackY - petSize * 0.44;
     self.bounds = CGRectMake(0, 0, petSize, petSize);
     self.center = CGPointMake(x, y);
     AWEDProgressCoreContainer *core = DKPetProgressCore(slider);

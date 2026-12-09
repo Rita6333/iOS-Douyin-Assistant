@@ -11,12 +11,15 @@
 #import <objc/runtime.h>
 
 static char kDKInteractionGlassPillKey;
+static char kDKInteractionGlassClipsKey;
 static char kDKMusicGlassRingKey;
 static char kDKGlassAppliedClearKey;
 static void DKCollectClassInTree(UIView *root, Class cls, NSMutableArray *out);
 static NSHashTable<AWEElementStackView *> *gDKGlassStacks;
 static NSHashTable<AWEFeedVideoButton *> *gDKGlassButtons;
 static NSHashTable<AWEMusicCoverButton *> *gDKGlassMusicButtons;
+static const CGFloat kDKGlassIconPadding = 7.0;
+static const CGFloat kDKGlassLabelGap = 2.0;
 
 static BOOL DKInteractionGlassEnabled(void) {
     return DKPrefBool(DKKeyInteractionGlass);
@@ -112,6 +115,38 @@ static void DKApplyGlassEffectIfNeeded(UIVisualEffectView *view, BOOL clear) {
     objc_setAssociatedObject(view, &kDKGlassAppliedClearKey, @(clear), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
+// 以整颗按钮的宽度和图标的长边定直径，再给下方实际绘制的数字让出空间。
+// 使用按钮自身坐标，互动行的用户缩放会同时作用于图标和玻璃。
+static CGRect DKButtonGlassFrame(AWEFeedVideoButton *button, UIView *icon) {
+    CGRect bounds = button.bounds;
+    CGRect iconRect = icon ? [icon convertRect:icon.bounds toView:button] : CGRectZero;
+    CGFloat iconSide = MAX(CGRectGetWidth(iconRect), CGRectGetHeight(iconRect));
+    CGFloat diameter = MIN(60.0, MAX(48.0, MAX(CGRectGetWidth(bounds), iconSide + 2.0 * kDKGlassIconPadding)));
+    CGFloat overflow = button.clipsToBounds ? 0.0 : kDKGlassIconPadding;
+    CGFloat top = CGRectGetMinY(bounds) - overflow;
+    CGFloat bottom = CGRectGetMaxY(bounds) + overflow;
+    UILabel *count = DKButtonCountLabel(button);
+    if (count && !count.hidden && count.alpha > 0.01 && !CGRectIsEmpty(count.bounds)) {
+        CGRect text = [count textRectForBounds:count.bounds limitedToNumberOfLines:count.numberOfLines];
+        if (!CGRectIsEmpty(text) && (count.text.length || count.attributedText.length)) {
+            bottom = MIN(bottom, CGRectGetMinY([count convertRect:text toView:button]) - kDKGlassLabelGap);
+        }
+    }
+    diameter = MIN(diameter, MIN(bottom - top, CGRectGetWidth(bounds) + 2.0 * overflow));
+    if (diameter <= 0.0) return CGRectZero;
+    CGFloat x = CGRectIsEmpty(iconRect) ? CGRectGetMidX(bounds) : CGRectGetMidX(iconRect);
+    CGFloat y = CGRectIsEmpty(iconRect) ? CGRectGetMinY(bounds) + diameter * 0.5 : CGRectGetMidY(iconRect);
+    return CGRectMake(MIN(MAX(x - diameter * 0.5, CGRectGetMinX(bounds) - overflow),
+                          CGRectGetMaxX(bounds) + overflow - diameter),
+                      MIN(MAX(y - diameter * 0.5, top), bottom - diameter), diameter, diameter);
+}
+
+static void DKSetGlassCircleFrame(UIVisualEffectView *glass, CGRect frame) {
+    if (!CGRectEqualToRect(glass.frame, frame)) glass.frame = frame;
+    if (@available(iOS 26.0, *)) return; // 系统胶囊随 bounds 更新圆角。
+    glass.layer.cornerRadius = CGRectGetWidth(frame) * 0.5;
+}
+
 static void DKApplyButtonGlass(AWEFeedVideoButton *button) {
     if (!button) return;
     if (!gDKGlassButtons) gDKGlassButtons = [NSHashTable weakObjectsHashTable];
@@ -123,15 +158,19 @@ static void DKApplyButtonGlass(AWEFeedVideoButton *button) {
             [pill removeFromSuperview];
             objc_setAssociatedObject(button, &kDKInteractionGlassPillKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
+        NSNumber *clips = objc_getAssociatedObject(button, &kDKInteractionGlassClipsKey);
+        if (clips) {
+            objc_setAssociatedObject(button, &kDKInteractionGlassClipsKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            button.clipsToBounds = clips.boolValue;
+        }
         return;
     }
 
     UIView *iconView = DKButtonIconView(button, pill);
-    UIView *container = (iconView && iconView.superview && iconView.superview != button) ? iconView.superview : button;
-    if (CGRectIsEmpty(container.bounds)) return;
-    button.clipsToBounds = NO;
-    container.clipsToBounds = NO;
-
+    if (!objc_getAssociatedObject(button, &kDKInteractionGlassClipsKey)) {
+        objc_setAssociatedObject(button, &kDKInteractionGlassClipsKey, @(button.clipsToBounds), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (button.clipsToBounds) button.clipsToBounds = NO;
     BOOL clear = DKInteractionGlassClear();
     if (!pill) {
         pill = [[UIVisualEffectView alloc] initWithEffect:nil];
@@ -139,52 +178,17 @@ static void DKApplyButtonGlass(AWEFeedVideoButton *button) {
         pill.clipsToBounds = YES;
         if (@available(iOS 26.0, *)) {
             // iOS 26 原生 UIGlassEffect 自带真实玻璃高光轮廓，不叠人工白线框
-            pill.layer.borderWidth = 0.0;
+            pill.cornerConfiguration = [UICornerConfiguration capsuleConfiguration];
         } else {
             pill.layer.borderWidth = 0.5;
             pill.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.18].CGColor;
         }
         objc_setAssociatedObject(button, &kDKInteractionGlassPillKey, pill, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [container insertSubview:pill atIndex:0];
-    } else if (pill.superview != container) {
-        [container insertSubview:pill atIndex:0];
-    } else {
-        [container sendSubviewToBack:pill];
     }
-
+    if (button.subviews.firstObject != pill) [button insertSubview:pill atIndex:0];
     DKApplyGlassEffectIfNeeded(pill, clear);
-
-    CGPoint center;
-    CGFloat diameter = 38.0;
-    if (iconView && !CGRectIsEmpty(iconView.bounds)) {
-        CGRect iconInContainer = [iconView convertRect:iconView.bounds toView:container];
-        center = CGPointMake(CGRectGetMidX(iconInContainer), CGRectGetMidY(iconInContainer));
-        CGFloat iconSide = MIN(CGRectGetWidth(iconInContainer), CGRectGetHeight(iconInContainer));
-        diameter = MAX(36.0, MIN(40.0, iconSide + 2.0));
-    } else {
-        diameter = 38.0;
-        center = CGPointMake(CGRectGetMidX(container.bounds), diameter / 2.0);
-    }
-
-    // 严格避让下方数字标签，绝不压住点赞/评论/收藏/分享数字
-    UILabel *countLabel = DKButtonCountLabel(button);
-    if (countLabel && !countLabel.hidden && !CGRectIsEmpty(countLabel.bounds)) {
-        CGRect labelRect = [countLabel convertRect:countLabel.bounds toView:container];
-        CGFloat maxBottom = CGRectGetMinY(labelRect) - 2.5;
-        if (center.y + diameter * 0.5 > maxBottom) {
-            CGFloat avail = (maxBottom - center.y) * 2.0;
-            if (avail >= 34.0) {
-                diameter = avail;
-            } else {
-                diameter = 36.0;
-                center.y = maxBottom - diameter * 0.5;
-            }
-        }
-    }
-
-    pill.bounds = CGRectMake(0, 0, diameter, diameter);
-    pill.center = center;
-    pill.layer.cornerRadius = diameter / 2.0;
+    DKSetGlassCircleFrame(pill, DKButtonGlassFrame(button, iconView));
+    pill.hidden = DKPrefDisplayMode(DKKeyInteractionDisplay) != DKDisplayModeShow;
 }
 
 static void DKApplyMusicGlassRing(AWEMusicCoverButton *musicButton) {
@@ -211,7 +215,7 @@ static void DKApplyMusicGlassRing(AWEMusicCoverButton *musicButton) {
         ring.userInteractionEnabled = NO;
         ring.clipsToBounds = YES;
         if (@available(iOS 26.0, *)) {
-            ring.layer.borderWidth = 0.0;
+            ring.cornerConfiguration = [UICornerConfiguration capsuleConfiguration];
         } else {
             ring.layer.borderWidth = 0.5;
             ring.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.20].CGColor;
@@ -226,10 +230,10 @@ static void DKApplyMusicGlassRing(AWEMusicCoverButton *musicButton) {
 
     DKApplyGlassEffectIfNeeded(ring, clear);
     CGRect btnRect = [musicButton convertRect:musicButton.bounds toView:host];
-    CGFloat diameter = MAX(CGRectGetWidth(btnRect), CGRectGetHeight(btnRect)) + 6.0;
-    ring.bounds = CGRectMake(0, 0, diameter, diameter);
-    ring.center = CGPointMake(CGRectGetMidX(btnRect), CGRectGetMidY(btnRect));
-    ring.layer.cornerRadius = diameter / 2.0;
+    CGFloat diameter = MAX(CGRectGetWidth(btnRect), CGRectGetHeight(btnRect)) + 2.0 * kDKGlassIconPadding;
+    DKSetGlassCircleFrame(ring, CGRectMake(CGRectGetMidX(btnRect) - diameter * 0.5,
+                                           CGRectGetMidY(btnRect) - diameter * 0.5,
+                                           diameter, diameter));
 }
 
 static void DKCollectClassInTree(UIView *root, Class cls, NSMutableArray *out) {

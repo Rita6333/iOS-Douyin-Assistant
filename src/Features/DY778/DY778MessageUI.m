@@ -20,17 +20,14 @@ static BOOL DY778MessageAllowsBubbleTint(UITableViewCell *cell);
 static UIColor *DY778TintColor(NSString *key);
 static void DY778RestorePlainBubble(DY778CellDecorationState *state);
 static NSTimeInterval DY778NormalizedTimestamp(double value) {
-    if (!isfinite(value) || value <= 0) return 0;
-    if (value > 100000000000.0) value /= 1000.0;
-    if (value > 4133980800.0) return 0;
-    return value;
+    return DY778MessageTimestamp(@(value));
 }
 static NSTimeInterval DY778TimestampForMessage(id message) {
-    id value = DY778Read(message, @"createdAt");
-    if ([value isKindOfClass:NSDate.class]) return DY778NormalizedTimestamp([value timeIntervalSince1970]);
-    if ([value respondsToSelector:@selector(doubleValue)]) return DY778NormalizedTimestamp([value doubleValue]);
-    value = DY778Read(message, @"createTime");
-    return [value respondsToSelector:@selector(doubleValue)] ? DY778NormalizedTimestamp([value doubleValue]) : 0;
+    for (NSString *key in @[@"serverCreatedAt", @"createdAt", @"createTime"]) {
+        NSTimeInterval timestamp = DY778MessageTimestamp(DY778Read(message, key));
+        if (timestamp > 0) return timestamp;
+    }
+    return 0;
 }
 static NSString *DY778ConversationForMessage(id message) {
     NSString *value = DY778Identifier(DY778Read(message, @"belongingConversationIdentifier"));
@@ -789,6 +786,10 @@ static void DY778UpdateCell(UITableViewCell *cell) {
             if ([record[@"account"] length] && [record[@"sender"] length]) state.outgoing = [record[@"account"] isEqualToString:record[@"sender"]];
             state.recalled = recallEnabled && !state.outgoing && DY778MessageWasRecalled(message);
             state.available = state.recalled && [record[@"available"] boolValue];
+        }
+        // SDK 可能在首次绑定之后才补齐发送时间。时间功能独立开启时也应在后续布局重读。
+        if (DY778Bool(@"time.enabled") && state.timestamp <= 0) {
+            state.timestamp = DY778TimestampForMessage(message);
         }
         BOOL recalled = recallEnabled && state.recalled;
         BOOL plainSkinEnabled = recalled && DY778Bool(@"recall.plainBubbleOnSkin") && DY778MessageAllowsBubbleTint(cell);

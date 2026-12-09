@@ -64,7 +64,7 @@
     });
     DKSettingsRegister(DKKeyDiscTapClean, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKSettingsWithInfo(
-            DKMakeSwitch(DKKeyDiscTapClean, @"单击唱片切换清屏", @"点击音乐唱片将顶栏、文案、互动按钮与进度条平滑收拢进唱片并进入清屏（保留底部导航栏），再点一次恢复；上下滑切换视频保持清屏。"),
+            DKMakeSwitch(DKKeyDiscTapClean, @"单击唱片切换清屏", @"点击音乐唱片淡出顶栏、文案、互动按钮与进度条并进入清屏（保留底部导航栏），再点一次恢复；上下滑切换视频保持清屏。"),
             @"可独立开启，也可与「音乐唱片双层弧形菜单」配合使用。");
         return DKSettingsOnChange(item, ^{ DKMusicDiscRadialRefresh(); });
     });

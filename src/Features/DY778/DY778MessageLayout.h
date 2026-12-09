@@ -23,11 +23,14 @@ static inline int DY778LayoutFits(DY778LayoutRect r, DY778LayoutRect bounds, con
 static inline DY778LayoutRect DY778LayoutCandidate(DY778LayoutRect bubble, double width, double height, DY778LayoutPosition position, int outgoing) {
     const double gap = 5;
     DY778LayoutRect r = {bubble.x, bubble.y, width, height};
-    if (position == DY778LayoutRight) { r.x = bubble.x + bubble.width + gap; r.y = bubble.y + (bubble.height - height) / 2; }
+    if (position == DY778LayoutRight || position == DY778LayoutLeft) {
+        r.x = position == DY778LayoutRight ? bubble.x + bubble.width + gap : bubble.x - width - gap;
+        r.y = bubble.y + (bubble.height - height) / 2;
+    }
     else { r.x = outgoing ? bubble.x + bubble.width - width : bubble.x; r.y = position == DY778LayoutAbove ? bubble.y - height - 3 : bubble.y + bubble.height + 3; }
     return r;
 }
-static inline int DY778LayoutRightColumn(DY778LayoutRect bounds, DY778LayoutRect candidate,
+static inline int DY778LayoutColumn(DY778LayoutRect bounds, DY778LayoutRect candidate,
     const DY778LayoutRect *obstacles, size_t count, DY778LayoutRect *result) {
     double minY = bounds.y + 2, maxY = bounds.y + bounds.height - candidate.height - 2;
     if (maxY < minY) return 0;
@@ -46,17 +49,18 @@ static inline int DY778LayoutRightColumn(DY778LayoutRect bounds, DY778LayoutRect
     }
     return isfinite(nearest);
 }
-static inline int DY778LayoutRightPlace(DY778LayoutRect bounds, DY778LayoutRect candidate,
+static inline int DY778LayoutSidePlace(DY778LayoutRect bounds, DY778LayoutRect candidate, DY778LayoutPosition side,
     const DY778LayoutRect *obstacles, size_t count, DY778LayoutRect *result) {
-    if (DY778LayoutRightColumn(bounds, candidate, obstacles, count, result)) return 1;
-    // 最近的一列可能已被另一插件占用。让我们的两个 label 保持
-    // 在一起，并在其右侧尝试一小组有限的列。
+    if (DY778LayoutColumn(bounds, candidate, obstacles, count, result)) return 1;
+    // 从气泡边缘向外寻找最近的可用列，时间与同列标记一起避让。
+    int left = side == DY778LayoutLeft;
     double columns[8]; size_t columnsCount = 0;
     for (size_t i = 0; i < count; i++) {
-        double x = obstacles[i].x + obstacles[i].width + 3;
-        if (!isfinite(x) || x <= candidate.x || x + candidate.width > bounds.x + bounds.width - 4) continue;
+        double x = left ? obstacles[i].x - candidate.width - 3 : obstacles[i].x + obstacles[i].width + 3;
+        if (!isfinite(x) || x < bounds.x + 4 || x + candidate.width > bounds.x + bounds.width - 4) continue;
+        if (left ? x >= candidate.x : x <= candidate.x) continue;
         size_t position = 0;
-        while (position < columnsCount && columns[position] < x) position++;
+        while (position < columnsCount && (left ? columns[position] > x : columns[position] < x)) position++;
         if (position < columnsCount && columns[position] == x) continue;
         if (position >= 8) continue;
         if (columnsCount < 8) columnsCount++;
@@ -65,21 +69,21 @@ static inline int DY778LayoutRightPlace(DY778LayoutRect bounds, DY778LayoutRect 
     }
     for (size_t i = 0; i < columnsCount; i++) {
         DY778LayoutRect shifted = candidate; shifted.x = columns[i];
-        if (DY778LayoutRightColumn(bounds, shifted, obstacles, count, result)) return 1;
+        if (DY778LayoutColumn(bounds, shifted, obstacles, count, result)) return 1;
     }
     return 0;
 }
 static inline int DY778LayoutPlace(DY778LayoutRect bounds, DY778LayoutRect bubble, DY778LayoutItem item, int outgoing,
     const DY778LayoutRect *obstacles, size_t count, DY778LayoutRect *result, DY778LayoutPosition *resolved) {
     if (!isfinite(item.width + item.height) || item.width <= 0 || item.height <= 0) return 0;
-    DY778LayoutPosition order[3] = {DY778LayoutRight, DY778LayoutBelow, DY778LayoutAbove};
+    DY778LayoutPosition order[4] = {DY778LayoutRight, DY778LayoutBelow, DY778LayoutAbove, DY778LayoutLeft};
     if (item.position == DY778LayoutBelow || item.position == DY778LayoutAbove) order[0] = item.position;
     if (item.position == DY778LayoutBelow) { order[1] = DY778LayoutRight; order[2] = DY778LayoutAbove; }
     if (item.position == DY778LayoutAbove) { order[1] = DY778LayoutBelow; order[2] = DY778LayoutRight; }
-    for (size_t p = 0; p < 3; p++) {
+    for (size_t p = 0; p < 4; p++) {
         DY778LayoutRect r = DY778LayoutCandidate(bubble, item.width, item.height, order[p], outgoing);
-        if (order[p] == DY778LayoutRight) {
-            if (DY778LayoutRightPlace(bounds, r, obstacles, count, result)) { *resolved = DY778LayoutRight; return 1; }
+        if (order[p] == DY778LayoutRight || order[p] == DY778LayoutLeft) {
+            if (DY778LayoutSidePlace(bounds, r, order[p], obstacles, count, result)) { *resolved = order[p]; return 1; }
             continue;
         }
         if (DY778LayoutFits(r, bounds, obstacles, count)) { *result = r; *resolved = order[p]; return 1; }

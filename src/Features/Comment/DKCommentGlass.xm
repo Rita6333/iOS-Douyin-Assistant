@@ -35,6 +35,8 @@ static const CGFloat kDKCoverMinHeight = 8.0;
 static char kSlotOriginalColorKey;     // 槽位：抖音写的底色
 static char kSlotGlassKey;             // 槽位：我们插的玻璃层
 static char kCoverOriginalColorKey;    // 遮盖层：抖音写的底色
+static char kCoverOriginalOpaqueKey;   // 遮盖层：抖音写的不透明绘制标记
+static char kNativeBackdropEffectKey;  // 原生背景材质：由下方液态玻璃接替
 static char kGlassClearModeKey;         // 玻璃：当前 effect 是否按 Clear 构造
 static char kGlassMaterializingKey;     // 玻璃：已排入 materialize，防止重复排队
 static char kFoldMaskedHiddenKey;       // 被折叠条盖住的兄弟：抖音原本的 hidden
@@ -44,6 +46,8 @@ static BOOL gEverAttached = NO;
 static NSHashTable *gGlassCarriers = nil;
 static NSHashTable<UIView *> *gGlassSlots = nil;
 static NSHashTable *gClearedCovers = nil;
+static NSHashTable<UIVisualEffectView *> *gNativeBackdrops = nil;
+static BOOL gWritingNativeBackdrop = NO;
 static NSHashTable *gFoldMaskedViews = nil;
 static __weak UIWindowScene *gObservedScene = nil;
 static NSUInteger gRenderOptimizeBlocks = 0;
@@ -407,6 +411,27 @@ static BOOL DKIsCoverCandidate(UIView *view, UIView *slot) {
     return CGRectGetHeight(view.bounds) >= kDKCoverMinHeight;
 }
 
+static BOOL DKColorIsNeutralBackdrop(UIColor *color, UITraitCollection *traits) {
+    if (!color || CGColorGetAlpha(color.CGColor) < 0.01) return YES;
+    if (!DKColorIsOpaque(color)) return NO;
+    CGFloat red = 0.0, green = 0.0, blue = 0.0, alpha = 0.0;
+    UIColor *resolved = [color resolvedColorWithTraitCollection:traits];
+    if (![resolved getRed:&red green:&green blue:&blue alpha:&alpha]) return NO;
+    return MAX(red, MAX(green, blue)) - MIN(red, MIN(green, blue)) <= 0.12;
+}
+
+static BOOL DKIsCommentTextView(UIView *view) {
+    return [view isKindOfClass:UILabel.class]
+        || [view isKindOfClass:NSClassFromString(@"YYLabel")];
+}
+
+static void DKClearCoverOpaque(UIView *view) {
+    NSNumber *original = objc_getAssociatedObject(view, &kCoverOriginalOpaqueKey) ?: @(view.opaque);
+    if (view.opaque) view.opaque = NO;
+    objc_setAssociatedObject(view, &kCoverOriginalOpaqueKey, original, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [gClearedCovers addObject:view];
+}
+
 static void DKClearCoverColor(UIView *view) {
     if (objc_getAssociatedObject(view, &kCoverOriginalColorKey)) {
         if (DKColorIsOpaque(view.backgroundColor)) view.backgroundColor = UIColor.clearColor;
@@ -417,15 +442,45 @@ static void DKClearCoverColor(UIView *view) {
                              view.backgroundColor, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [gClearedCovers addObject:view];
     view.backgroundColor = UIColor.clearColor;
+    DKClearCoverOpaque(view);
 }
 
-// 清扫满幅不透明容器底色（如列表底边垫底块、输入区子面板底色），跳过文字、控件与图片视图。
+static void DKClearNativeBackdrop(UIVisualEffectView *view, UIView *slot) {
+    if ([gGlassCarriers containsObject:view] || !view.effect) return;
+    CGRect rect = [view convertRect:view.bounds toView:slot];
+    if (CGRectGetHeight(rect) < kDKCoverMinHeight
+        || CGRectGetMinX(rect) > CGRectGetMinX(slot.bounds) + 1.0
+        || CGRectGetMaxX(rect) < CGRectGetMaxX(slot.bounds) - 1.0) return;
+    if (!objc_getAssociatedObject(view, &kNativeBackdropEffectKey)) {
+        objc_setAssociatedObject(view, &kNativeBackdropEffectKey, view.effect, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [gNativeBackdrops addObject:view];
+    }
+    BOOL previous = gWritingNativeBackdrop;
+    gWritingNativeBackdrop = YES;
+    view.effect = nil;
+    gWritingNativeBackdrop = previous;
+    DKClearCoverColor(view);
+    DKClearCoverOpaque(view);
+}
+
+// 清扫容器与原生文字绘制底色，保留彩色标签、控件和图片内容。
 static void DKWalkClearCovers(UIView *view, UIView *slot, NSUInteger depth, NSUInteger maxDepth) {
     if (depth > maxDepth) return;
     for (UIView *sub in view.subviews) {
-        if ([sub isKindOfClass:UIVisualEffectView.class]) continue;
+        if ([sub isKindOfClass:UIVisualEffectView.class]) {
+            DKClearNativeBackdrop((UIVisualEffectView *)sub, slot);
+            continue;
+        }
+        // 原生渲染优化会给正文、昵称和时间标签写入白/黑底。已有 cell 不会重新经过实验开关。
+        if (DKIsCommentTextView(sub)) {
+            if (DKColorIsNeutralBackdrop(sub.backgroundColor, sub.traitCollection)) {
+                DKClearCoverColor(sub);
+                DKClearCoverOpaque(sub);
+            }
+            continue;
+        }
         if (DKIsCoverCandidate(sub, slot)) DKClearCoverColor(sub);
-        if ([sub isKindOfClass:UILabel.class] || [sub isKindOfClass:UIImageView.class]) continue;
+        if ([sub isKindOfClass:UIControl.class] || [sub isKindOfClass:UIImageView.class]) continue;
         DKWalkClearCovers(sub, slot, depth + 1, maxDepth);
     }
 }
@@ -437,27 +492,35 @@ static void DKClearCoverLayers(UIView *slot, NSUInteger maxDepth) {
 
 static void DKRestoreCoverColor(UIView *view) {
     UIColor *original = objc_getAssociatedObject(view, &kCoverOriginalColorKey);
-    if (!original) return;
+    NSNumber *opaque = objc_getAssociatedObject(view, &kCoverOriginalOpaqueKey);
+    if (!original && !opaque) return;
     objc_setAssociatedObject(view, &kCoverOriginalColorKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    view.backgroundColor = original;
+    objc_setAssociatedObject(view, &kCoverOriginalOpaqueKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (original) view.backgroundColor = original;
+    if (opaque) view.opaque = opaque.boolValue;
 }
 
 static void DKRestoreAllCovers(void) {
     NSArray<UIView *> *views = gClearedCovers.allObjects;
     [gClearedCovers removeAllObjects];
     for (UIView *view in views) DKRestoreCoverColor(view);
+    for (UIVisualEffectView *view in gNativeBackdrops.allObjects) {
+        id effect = objc_getAssociatedObject(view, &kNativeBackdropEffectKey);
+        objc_setAssociatedObject(view, &kNativeBackdropEffectKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        view.effect = effect == NSNull.null ? nil : effect;
+    }
+    [gNativeBackdrops removeAllObjects];
 }
 
-// 槽位已有其他 UIVisualEffectView 时退让；该判定只在尚未接管时生效，接管之后层级由 DKEnsureBackmost 维持。
 // requireOpaque 为 YES 时只有本来就带不透明底色的槽位才接管（输入框胶囊必须原有底色）；
 // 主面板槽位按类名认定，原生底色透明也要挂。
 static UIView *DKAttachGlass(UIView *slot, DKGlassShape shape, BOOL requireOpaque)
     API_AVAILABLE(ios(26.0)) {
     UIView *glass = objc_getAssociatedObject(slot, &kSlotGlassKey);
-    if (!glass && [slot.subviews.firstObject isKindOfClass:UIVisualEffectView.class]) return nil;
 
     BOOL cleared = DKClearSlotColor(slot);
     if (requireOpaque && !cleared) return nil;
+    DKClearCoverOpaque(slot);
 
     if (!glass) {
         glass = DKMakeGlassShell(shape);
@@ -646,6 +709,7 @@ static void DKSyncInputGlass(UIView *container) API_AVAILABLE(ios(26.0)) {
     gLastFieldSlot = field;
     if (!CGRectEqualToRect(glass.frame, field.bounds)) glass.frame = field.bounds;
     DKEnsureBackmost(field, glass);
+    DKClearCoverLayers(field, kDKInputCoverWalkDepth);
 }
 
 static void DKMaterializeSlotGlass(UIView *slot, UIViewController *controller) API_AVAILABLE(ios(26.0)) {
@@ -674,6 +738,16 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
 
     DKObserveGlassStyle(panel);
     UIUserInterfaceStyle style = DKGlassStyleForView(panel);
+
+    // 玻璃采样的是后方内容。内层透明后，承载它的中间容器也不能保留实心底色。
+    UIView *containerRoot = controller.view;
+    if ([panel isDescendantOfView:containerRoot]) {
+        for (UIView *ancestor = panel.superview; ancestor; ancestor = ancestor.superview) {
+            DKClearCoverColor(ancestor);
+            DKClearCoverOpaque(ancestor);
+            if (ancestor == containerRoot) break;
+        }
+    }
 
     // 禁用隐式动画同步几何，materialize 在事务外单独触发。
     UIVisualEffectView *panelGlass = nil;
@@ -761,12 +835,45 @@ static void DKCommentGlassRefreshAll(void) API_AVAILABLE(ios(26.0)) {
 
 - (void)setBackgroundColor:(UIColor *)color {
     BOOL cover = objc_getAssociatedObject(self, &kCoverOriginalColorKey) != nil;
+    BOOL textBacking = objc_getAssociatedObject(self, &kCoverOriginalOpaqueKey) != nil && DKIsCommentTextView(self);
     BOOL slot = objc_getAssociatedObject(self, &kSlotOriginalColorKey) != nil;
-    if ((cover || slot) && DKCommentGlassEnabled() && DKColorIsOpaque(color)) {
+    if (textBacking && DKCommentGlassEnabled() && !DKColorIsOpaque(color)) {
+        objc_setAssociatedObject(self, &kCoverOriginalColorKey, color, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        %orig;
+        return;
+    }
+    if (textBacking && DKCommentGlassEnabled() && !DKColorIsNeutralBackdrop(color, self.traitCollection)) {
+        objc_setAssociatedObject(self, &kCoverOriginalColorKey, color, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        %orig;
+        return;
+    }
+    if ((cover || textBacking || slot) && DKCommentGlassEnabled() && DKColorIsOpaque(color)) {
         // 记住宿主随主题和评论状态写入的最新颜色，关闭玻璃时据此还原。
-        if (cover) objc_setAssociatedObject(self, &kCoverOriginalColorKey, color, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (cover || textBacking) objc_setAssociatedObject(self, &kCoverOriginalColorKey, color, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         if (slot) objc_setAssociatedObject(self, &kSlotOriginalColorKey, color, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         %orig(UIColor.clearColor);
+        return;
+    }
+    %orig;
+}
+
+- (void)setOpaque:(BOOL)opaque {
+    if (objc_getAssociatedObject(self, &kCoverOriginalOpaqueKey) && DKCommentGlassEnabled()) {
+        objc_setAssociatedObject(self, &kCoverOriginalOpaqueKey, @(opaque), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        %orig(NO);
+        return;
+    }
+    %orig;
+}
+
+%end
+
+%hook UIVisualEffectView
+
+- (void)setEffect:(UIVisualEffect *)effect {
+    if (!gWritingNativeBackdrop && objc_getAssociatedObject(self, &kNativeBackdropEffectKey) && DKCommentGlassEnabled()) {
+        objc_setAssociatedObject(self, &kNativeBackdropEffectKey, effect ?: NSNull.null, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        %orig(nil);
         return;
     }
     %orig;
@@ -821,6 +928,20 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
 - (void)layoutSubviews {
     %orig;
     if (!DKCommentGlassEnabled()) return;
+    // 列表复用、加载更多只布局 collection，不一定重新布局评论控制器。
+    UIView *managedSlot = nil;
+    UIView *ancestor = self;
+    for (NSUInteger depth = 0; ancestor && depth < 20; depth++, ancestor = ancestor.superview) {
+        if (!objc_getAssociatedObject(ancestor, &kSlotGlassKey)) continue;
+        managedSlot = ancestor;
+        break;
+    }
+    if (!managedSlot) return;
+    if (DKColorIsNeutralBackdrop(self.backgroundColor, self.traitCollection)) {
+        DKClearCoverColor(self);
+        DKClearCoverOpaque(self);
+    }
+    DKClearCoverLayers(self, kDKPanelCoverWalkDepth);
     Class foldClass = DKFoldDisplayClass();
     if (!foldClass) return;
     DKSyncFoldRowsIn(self, foldClass, 0);
@@ -867,6 +988,7 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
     gGlassCarriers = [NSHashTable weakObjectsHashTable];
     gGlassSlots = [NSHashTable weakObjectsHashTable];
     gClearedCovers = [NSHashTable weakObjectsHashTable];
+    gNativeBackdrops = [NSHashTable weakObjectsHashTable];
     gFoldMaskedViews = [NSHashTable weakObjectsHashTable];
     gEmoticonBars = [NSHashTable weakObjectsHashTable];
     gCommentControllers = [NSHashTable weakObjectsHashTable];
@@ -903,7 +1025,7 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
             %init(DKCommentGuidanceHook);
         }
 
-        if (NSClassFromString(@"AWEListKitMagicCollectionView") && DKFoldDisplayClass()) {
+        if (NSClassFromString(@"AWEListKitMagicCollectionView")) {
             %init(DKCommentFoldHook);
         }
 

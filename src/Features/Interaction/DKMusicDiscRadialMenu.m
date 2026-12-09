@@ -515,7 +515,6 @@ static void DKApplyCleanChromeForVC(UIViewController *vc, BOOL clean, BOOL anima
             if (DKIsRightStack(stack)) {
                 stack.clipsToBounds = NO;
                 UIView *musicRow = DKMusicRowInStack(stack);
-                CGPoint targetMusicCenter = musicRow ? musicRow.center : CGPointZero;
                 for (UIView *row in stack.arrangedSubviews) {
                     if (row == musicRow) {
                         // 清屏模式下始终确保唱片行可见：VC 首次布局前 musicRow 可能为 nil，
@@ -524,32 +523,6 @@ static void DKApplyCleanChromeForVC(UIViewController *vc, BOOL clean, BOOL anima
                         continue;
                     }
                     DKDiscSetViewCleanState(row, clean, animated);
-                    // 收拢进唱片动效：隐藏时朝唱片中心平移并缩放聚拢，恢复时弹回原位
-                    NSValue *originalValue = objc_getAssociatedObject(row, &kDKDiscOriginalTransformKey);
-                    if (clean && !originalValue) {
-                        originalValue = [NSValue valueWithCGAffineTransform:row.transform];
-                        objc_setAssociatedObject(row, &kDKDiscOriginalTransformKey, originalValue, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-                    }
-                    CGAffineTransform original = originalValue ? originalValue.CGAffineTransformValue : row.transform;
-                    CGAffineTransform targetT = original;
-                    if (clean && musicRow) {
-                        CGFloat dx = targetMusicCenter.x - row.center.x;
-                        CGFloat dy = targetMusicCenter.y - row.center.y;
-                        CGAffineTransform collapse = CGAffineTransformConcat(CGAffineTransformMakeScale(0.32, 0.32),
-                                                                             CGAffineTransformMakeTranslation(dx, dy));
-                        targetT = CGAffineTransformConcat(original, collapse);
-                    }
-                    if (!clean) {
-                        objc_setAssociatedObject(row, &kDKDiscOriginalTransformKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-                    }
-                    if (animated) {
-                        [UIView animateWithDuration:0.32 delay:0 usingSpringWithDamping:0.84 initialSpringVelocity:0.45
-                                            options:UIViewAnimationOptionBeginFromCurrentState animations:^{
-                            row.transform = targetT;
-                        } completion:nil];
-                    } else {
-                        row.transform = targetT;
-                    }
                 }
                 if (musicRow) {
                     NSValue *originalValue = objc_getAssociatedObject(musicRow, &kDKDiscOriginalTransformKey);
@@ -574,7 +547,9 @@ static void DKApplyCleanChromeForVC(UIViewController *vc, BOOL clean, BOOL anima
                         musicRow.transform = target;
                     };
                     if (animated) {
-                        [UIView animateWithDuration:0.36 delay:0 usingSpringWithDamping:0.82 initialSpringVelocity:0.4 options:UIViewAnimationOptionBeginFromCurrentState animations:moveBlock completion:nil];
+                        [UIView animateWithDuration:0.25 delay:0
+                                            options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionCurveEaseInOut
+                                         animations:moveBlock completion:nil];
                     } else {
                         moveBlock();
                     }
@@ -993,20 +968,11 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         self->_dimView.alpha = 1.0;
     }];
 
-    [_targets enumerateObjectsUsingBlock:^(DKRadialTargetProxy *proxy, NSUInteger idx, __unused BOOL *stop) {
-        NSTimeInterval delay = idx * 0.015;
-        if (proxy.kind >= DKRadialTargetSave) {
-            proxy.proxyView.transform = CGAffineTransformMakeScale(0.92, 0.92);
-            [UIView animateWithDuration:0.32 delay:delay usingSpringWithDamping:0.78 initialSpringVelocity:0.5 options:0 animations:^{
-                proxy.proxyView.alpha = 1.0;
-                proxy.proxyView.transform = CGAffineTransformIdentity;
-            } completion:nil];
-        } else {
-            [UIView animateWithDuration:0.34 delay:delay usingSpringWithDamping:0.74 initialSpringVelocity:0.6 options:0 animations:^{
-                proxy.proxyView.alpha = 1.0;
-                proxy.proxyView.center = proxy.centerInOverlay;
-                proxy.proxyView.transform = CGAffineTransformIdentity;
-            } completion:nil];
+    [UIView performWithoutAnimation:^{
+        for (DKRadialTargetProxy *proxy in self->_targets) {
+            proxy.proxyView.alpha = 1.0;
+            proxy.proxyView.transform = CGAffineTransformIdentity;
+            if (proxy.kind < DKRadialTargetSave) proxy.proxyView.center = proxy.centerInOverlay;
         }
     }];
 }
@@ -1158,6 +1124,8 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         if (newKind != DKRadialTargetNone) {
             [_selectionHaptic selectionChanged];
         }
+        [CATransaction begin];
+        [CATransaction setDisableActions:YES];
         for (DKRadialTargetProxy *proxy in _targets) {
             BOOL isHot = (proxy == hovered);
             if (proxy.kind >= DKRadialTargetSave) {
@@ -1170,12 +1138,10 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
                     : [UIColor colorWithWhite:1.0 alpha:0.22].CGColor;
                 proxy.borderLayer.lineWidth = isHot ? 1.4 : 0.7;
             } else {
-                [UIView animateWithDuration:0.15 animations:^{
-                    proxy.proxyView.transform = isHot ? CGAffineTransformMakeScale(1.16, 1.16) : CGAffineTransformIdentity;
-                }];
                 proxy.glassView.effect = DKRadialGlassEffect(NO, isHot);
             }
         }
+        [CATransaction commit];
     }
 
     CGPoint anchorEnd = hovered ? hovered.centerInOverlay : _currentFingerPoint;

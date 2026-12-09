@@ -1,8 +1,5 @@
 // DKMediaResolver.m — 把抖音的作品、评论与表情模型摊平成选址用的字典。
 #import "DKMediaResolver.h"
-#import "DKKeys.h"
-#import "DKUtils.h"
-#import "DKOriginalQualityAPI.h"
 
 id DKMediaValue(id object, NSString *key) {
     if (!object || !key.length) return nil;
@@ -59,11 +56,36 @@ static NSDictionary *DKVideo(id video) {
     return dict;
 }
 
-NSDictionary *DKResolveAweme(id aweme) {
-    return DKResolveAwemeWithOriginalQuality(aweme, NO);
+static NSString *DKHTTPShareURL(id value) {
+    if ([value isKindOfClass:NSURL.class]) value = [value absoluteString];
+    if (![value isKindOfClass:NSString.class]) return nil;
+    NSString *string = [value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    NSURL *url = [NSURL URLWithString:string];
+    NSString *scheme = url.scheme.lowercaseString;
+    return url.host.length && ([scheme isEqual:@"http"] || [scheme isEqual:@"https"]) ? url.absoluteString : nil;
 }
 
-NSDictionary *DKResolveAwemeWithOriginalQuality(id aweme, BOOL useOriginalAPI) {
+NSString *DKResolveAwemeShareURL(id aweme) {
+    NSString *url = DKHTTPShareURL(DKMediaValue(aweme, @"shareURL"));
+    if (!url) url = DKHTTPShareURL(DKMediaValue(DKMediaValue(aweme, @"shareInfo"), @"shareURL"));
+    if (url) return url;
+
+    NSCharacterSet *invalid = [[NSCharacterSet characterSetWithCharactersInString:@"0123456789"] invertedSet];
+    for (NSString *key in @[@"itemID", @"awemeId", @"awemeID"]) {
+        id value = DKMediaValue(aweme, key);
+        NSString *identifier = [value isKindOfClass:NSNumber.class] ? [value stringValue] : value;
+        if (![identifier isKindOfClass:NSString.class] || !identifier.length || [identifier isEqual:@"0"] ||
+            [identifier rangeOfCharacterFromSet:invalid].location != NSNotFound) continue;
+        id type = DKMediaValue(aweme, @"awemeType");
+        id images = DKMediaValue(aweme, @"albumImages");
+        BOOL album = [type respondsToSelector:@selector(integerValue)] ? [type integerValue] == 68
+            : [images isKindOfClass:NSArray.class] && [images count] > 0;
+        return [NSString stringWithFormat:@"https://www.douyin.com/%@/%@", album ? @"note" : @"video", identifier];
+    }
+    return nil;
+}
+
+NSDictionary *DKResolveAweme(id aweme) {
     if (!aweme) return @{};
     NSMutableDictionary *dict = [NSMutableDictionary dictionary];
     id type = DKMediaValue(aweme, @"awemeType"), index = DKMediaValue(aweme, @"currentImageIndex");
@@ -71,38 +93,8 @@ NSDictionary *DKResolveAwemeWithOriginalQuality(id aweme, BOOL useOriginalAPI) {
     if (index) dict[@"currentIndex"] = index;
     dict[@"animated"] = @(DKMediaValue(aweme, @"animatedImageVideoInfo") != nil);
 
-    NSMutableDictionary *videoDict = nil;
-    if (useOriginalAPI && DKPrefBool(DKKeyOriginalQualityAPI)) {
-        // 原画接口模式：获取原画 URL 并包装成唯一码率的视频字典
-        NSString *videoID = DKMediaValue(aweme, @"awemeId");
-        if (videoID.length) {
-            NSString *originalURL = DKGetOriginalQualityURL(videoID);
-            if (originalURL.length) {
-                videoDict = [NSMutableDictionary dictionary];
-                NSMutableArray *gears = [NSMutableArray array];
-                NSMutableDictionary *gear = [NSMutableDictionary dictionary];
-                NSMutableDictionary *addr = [NSMutableDictionary dictionary];
-                addr[@"urls"] = @[originalURL];
-                addr[@"key"] = @"original_quality_api";
-                gear[@"addr"] = addr;
-                gear[@"bitrate"] = @(999999);  // 最高码率
-                gear[@"gear"] = @"原画";
-                gear[@"codec"] = @(0);  // H.264
-                [gears addObject:gear];
-                videoDict[@"bitrates"] = gears;
-            }
-        }
-    }
-
-    // 如果原画接口失败或未启用，回退到正常解析
-    if (!videoDict) {
-        videoDict = DKVideo(DKMediaValue(aweme, @"video"));
-        // 多画质选择器：添加 quality 字段供后续选择
-        if (DKPrefBool(DKKeyQualitySelector) && videoDict) {
-            videoDict[@"qualitySelector"] = @YES;
-        }
-    }
-    if (videoDict) dict[@"video"] = videoDict;
+    NSDictionary *video = DKVideo(DKMediaValue(aweme, @"video"));
+    if (video) dict[@"video"] = video;
 
     NSDictionary *music = DKURLModel(DKMediaValue(DKMediaValue(aweme, @"music"), @"playURL"));
     if (music) dict[@"music"] = music;

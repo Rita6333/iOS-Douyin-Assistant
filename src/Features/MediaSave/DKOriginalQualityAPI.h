@@ -1,4 +1,4 @@
-// DKOriginalQualityAPI.h — 抖音原画与多画质接口支持
+// DKOriginalQualityAPI.h — 异步解析接口与下载资源标准化。
 #ifndef DKOriginalQualityAPI_h
 #define DKOriginalQualityAPI_h
 
@@ -8,21 +8,13 @@
 extern "C" {
 #endif
 
-// 原画接口（302 重定向获取真实地址）
-// URL: https://aweme.snssdk.com/aweme/v1/play/?video_id=<vid>&ratio=default&line=0
-// 返回：302 Location（原画无水印视频地址）
-NSString *DKGetOriginalQualityURL(NSString *videoID);
-
-// 多画质接口（aweme detail）
-// URL: https://www.douyin.com/aweme/v1/web/aweme/detail/
-// 参数: aweme_id=<vid>
-// 返回: item.play_addr.url_list[], item.bit_rate, item.FPS, item.width/height
-NSDictionary *DKGetQualityList(NSString *videoID);
-
-// 从 play_addr.url_list 选择指定画质或最高画质
-// quality: @"4K"/@"2K"/@"1080p"/@"720p"/@"540p"/nil(最高)
-// 返回: 匹配画质的 URL 或最高画质 URL
-NSString *DKSelectQualityURL(NSArray *qualities, NSString *quality);
+NSString *DKParseAPIEndpoint(void);
+NSArray<NSString *> *DKParseAPIQualities(void);
+// quality 为 nil 或 default 时使用接口默认画质，不发送 quality 参数。
+NSURL *DKParseAPIRequestURL(NSString *shareURL, NSString *quality);
+// completion 始终在主队列调用。aweme 使用 DKMediaResolver 的标准资源字典结构。
+void DKParseAPIResolve(NSString *shareURL, NSString *quality,
+                       void (^completion)(NSDictionary *aweme, NSString *error));
 
 #ifdef __cplusplus
 }

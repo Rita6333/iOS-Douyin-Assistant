@@ -10,7 +10,7 @@ extern "C" {
 
 id DKMediaValue(id object, NSString *key);
 NSDictionary *DKResolveAweme(id aweme);
-NSDictionary *DKResolveAwemeWithOriginalQuality(id aweme, BOOL useOriginalAPI);
+NSString * _Nullable DKResolveAwemeShareURL(id aweme);
 NSDictionary *DKResolveComment(id comment);
 // 表情地址组：支持 AWEIMStickerModel / AWEIMEmoticonModel / AWEIMGiphyMessage / AWEIMSimilarEmojiDisplayModel。
 NSArray<NSArray *> *DKResolveStickerURLGroups(id model);

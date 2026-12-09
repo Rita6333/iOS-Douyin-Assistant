@@ -672,6 +672,8 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeySaveAlbumDescription, @"ic_text_outlined_20"),
             DKRow(DKKeyParseApiDownload, @"ic_boxarrowdown_outlined"),
             DKRow(DKKeyParseApiURL, @"ic_text_outlined_20"),
+            DKRow(DKKeyOriginalQualityAPI, @"ic_video_outlined_20"),
+            DKRow(DKKeyQualitySelector, @"ic_video_outlined_20"),
         ]),
         DKSection(@"推荐流扩展过滤规则", @[
             DKRow(DKKeyFilterFriendsVideo, @"ic_user_outlined_20"),
@@ -834,6 +836,8 @@ NSArray<NSString *> *DKSettingsLayoutRequires(NSString *key) {
             DKKeyCommentFontColor: @[ DKKeyCommentFontColorEnabled ],
             DKKeyVirtualLocationCity: @[ DKKeyVirtualLocationEnabled ],
             DKKeyParseApiURL: @[ DKKeyParseApiDownload ],
+            DKKeyOriginalQualityAPI: @[ DKKeyParseApiDownload ],
+            DKKeyQualitySelector: @[ DKKeyParseApiDownload ],
         };
     });
     return (key ? requires[key] : nil) ?: @[];

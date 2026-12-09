@@ -7,6 +7,7 @@
 #import "DKKeys.h"
 #import "DKMediaAlbumMeta.h"
 #import "DKMediaResolver.h"
+#import "DKParseDownload.h"
 #import "DKMediaSaveItem.h"
 #import "DKMediaSaveTask.h"
 #import "DKMediaSelect.h"
@@ -59,83 +60,6 @@ static void DKBuildViewTreeString(UIView *view, NSMutableString *out, NSInteger 
     for (UIView *sub in view.subviews) {
         DKBuildViewTreeString(sub, out, depth + 1);
     }
-}
-
-static void DKParseAndDownloadAweme(id aweme) {
-    NSString *apiPrefix = [[NSUserDefaults.standardUserDefaults stringForKey:DKKeyParseApiURL]
-        stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-    NSString *shareURL = DKSafeObjKVC(aweme, @"shareURL");
-    if (apiPrefix.length == 0) {
-        [DKShimUtils showToast:@"请先在设置中填写接口解析地址"];
-        return;
-    }
-    if (shareURL.length == 0) {
-        [DKShimUtils showToast:@"无法获取当前作品分享链接"];
-        return;
-    }
-    NSString *encoded = [shareURL stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLQueryAllowedCharacterSet];
-    NSURL *requestURL = [NSURL URLWithString:[apiPrefix stringByAppendingString:encoded ?: @""]];
-    if (!requestURL) {
-        [DKShimUtils showToast:@"接口地址格式无效"];
-        return;
-    }
-    [DKShimUtils showToast:@"正在通过解析接口获取无水印资源..."];
-    UIWindowScene *scene = (id)[DKShimUtils getActiveWindow].windowScene;
-    DKMediaLibrarySetPendingAlbumDescription(DKMediaBuildAlbumDescription(aweme));
-
-    [[NSURLSession.sharedSession dataTaskWithURL:requestURL completionHandler:^(NSData *data, __unused NSURLResponse *resp, NSError *err) {
-        if (err || data.length == 0) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [DKShimUtils showToast:[NSString stringWithFormat:@"接口请求失败: %@", err.localizedDescription ?: @"无返回数据"]];
-            });
-            return;
-        }
-        NSDictionary *json = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-        if (![json isKindOfClass:NSDictionary.class]) {
-            dispatch_async(dispatch_get_main_queue(), ^{ [DKShimUtils showToast:@"解析接口返回格式错误"]; });
-            return;
-        }
-        NSDictionary *payload = [json[@"data"] isKindOfClass:NSDictionary.class] ? json[@"data"] : json;
-        NSMutableArray<DKMediaSaveItem *> *items = [NSMutableArray array];
-
-        NSArray *images = [payload[@"images"] isKindOfClass:NSArray.class] ? payload[@"images"] : payload[@"pics"];
-        if ([images isKindOfClass:NSArray.class] && images.count > 0) {
-            for (id img in images) {
-                NSString *imgURL = [img isKindOfClass:NSString.class] ? img : ([img isKindOfClass:NSDictionary.class] ? img[@"url"] : nil);
-                if ([imgURL isKindOfClass:NSString.class] && imgURL.length > 0) {
-                    DKMediaCandidate *cand = [DKMediaCandidate candidateWithURLs:@[imgURL] tag:@"ParseAPI-Image"];
-                    [items addObject:[DKMediaSaveItem itemWithKind:DKMediaKindImage primary:@[cand]]];
-                }
-            }
-        } else {
-            NSMutableArray<NSString *> *videoURLs = [NSMutableArray array];
-            NSArray *videoList = payload[@"video_list"];
-            if ([videoList isKindOfClass:NSArray.class]) {
-                for (id entry in videoList) {
-                    NSString *u = [entry isKindOfClass:NSDictionary.class] ? entry[@"url"] : ([entry isKindOfClass:NSString.class] ? entry : nil);
-                    if ([u isKindOfClass:NSString.class] && u.length > 0) [videoURLs addObject:u];
-                }
-            }
-            for (NSString *k in @[@"url", @"video_url", @"video", @"play_url"]) {
-                NSString *u = payload[k];
-                if ([u isKindOfClass:NSString.class] && u.length > 0 && ![videoURLs containsObject:u]) {
-                    [videoURLs addObject:u];
-                }
-            }
-            if (videoURLs.count > 0) {
-                DKMediaCandidate *cand = [DKMediaCandidate candidateWithURLs:videoURLs tag:@"ParseAPI-Video"];
-                [items addObject:[DKMediaSaveItem itemWithKind:DKMediaKindVideo primary:@[cand]]];
-            }
-        }
-
-        if (items.count > 0) {
-            DKMediaSaveRun(items, @"解析接口下载", scene);
-        } else {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [DKShimUtils showToast:json[@"msg"] ?: @"解析接口未返回可用下载链接"];
-            });
-        }
-    }] resume];
 }
 
 #pragma mark - 1. 免登录隐私防上传与更新拦截门控 hooks 已随 DYYYLoginBypass / DYYYPrivacy 安装
@@ -646,10 +570,11 @@ static void DKPresentCustomDoubleTapMenu(AWEPlayInteractionViewController *vc) {
         }
     }]];
 
-    NSString *parseURL = [NSUserDefaults.standardUserDefaults stringForKey:DKKeyParseApiURL];
-    if (DKPrefBool(DKKeyParseApiDownload) && parseURL.length > 0) {
+    if (DKPrefBool(DKKeyParseApiDownload)) {
         [sheet addAction:[UIAlertAction actionWithTitle:@"接口解析下载" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *a) {
-            DKParseAndDownloadAweme(aweme);
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                DKParseDownloadAweme(aweme, scene);
+            });
         }]];
     }
 
@@ -877,19 +802,19 @@ static void DKPresentCustomDoubleTapMenu(AWEPlayInteractionViewController *vc) {
     });
     DKSettingsRegister(DKKeyParseApiURL, ^AWESettingItemModel * {
         return DKMakeTextInput(DKKeyParseApiURL, @"第三方解析接口前缀 URL",
-            @"https://api.example.com/parse?url=", 200);
+            @"留空使用 https://parse.lxin.us.ci/?url=", 500);
     });
     DKSettingsRegister(DKKeyParseApiDownload, ^AWESettingItemModel * {
-        return DKMakeSwitch(DKKeyParseApiDownload, @"双击菜单显示「接口解析下载」",
-            @"开启双击菜单并在接口解析可用时提供解析下载入口");
+        return DKMakeSwitch(DKKeyParseApiDownload, @"接口解析下载",
+            @"在长按与双击菜单提供解析下载入口，支持视频、图集与实况图；默认使用凉心解析接口");
     });
     DKSettingsRegister(DKKeyOriginalQualityAPI, ^AWESettingItemModel * {
         return DKMakeSwitch(DKKeyOriginalQualityAPI, @"原画接口",
-            @"开启后通过 snssdk 原画接口获取无水印最高画质视频；需配合「接口解析下载」使用");
+            @"接口解析默认请求原画（quality=origin）；需开启「接口解析下载」");
     });
     DKSettingsRegister(DKKeyQualitySelector, ^AWESettingItemModel * {
         return DKMakeSwitch(DKKeyQualitySelector, @"多画质选择器",
-            @"在视频详情页显示 4K/2K/1080p/720p/540p 等可选画质");
+            @"接口解析下载前选择常规、原画、1080p、720p、540p 或 480p");
     });
 
     Class exactTimeCls = objc_getClass("AWECommentSwiftBizUI.CommentInteractionBaseLabel");

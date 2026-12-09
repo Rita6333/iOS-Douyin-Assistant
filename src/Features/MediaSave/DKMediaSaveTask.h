@@ -11,6 +11,9 @@ extern "C" {
 
 // source 只用于诊断。可在任意线程调用，内部切到主线程开始。
 void DKMediaSaveRun(NSArray<DKMediaSaveItem *> *items, NSString *source, UIWindowScene *scene);
+// 接受新任务后再写入对应作品描述，避免异步解析覆盖正在保存的其他作品。
+void DKMediaSaveRunWithDescription(NSArray<DKMediaSaveItem *> *items, NSString *source,
+                                   UIWindowScene *scene, NSString *description);
 
 #ifdef __cplusplus
 }

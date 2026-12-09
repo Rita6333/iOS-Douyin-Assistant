@@ -3,6 +3,7 @@
 #import "DKMediaDownloader.h"
 #import "DKMediaFormat.h"
 #import "DKMediaLibrary.h"
+#import "DKMediaAlbumMeta.h"
 #import "DKMediaLivePhoto.h"
 #import "DKMediaSaveDiagnostics.h"
 #import "DKMediaSaveHUD.h"
@@ -286,4 +287,15 @@ void DKMediaSaveRun(NSArray<DKMediaSaveItem *> *items, NSString *source, UIWindo
     task.windowScene = scene ?: DKPromptSceneForResponder(nil);
     gDKActiveTask = task;
     [task start];
+}
+
+void DKMediaSaveRunWithDescription(NSArray<DKMediaSaveItem *> *items, NSString *source,
+                                   UIWindowScene *scene, NSString *description) {
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ DKMediaSaveRunWithDescription(items, source, scene, description); });
+        return;
+    }
+    if (gDKActiveTask) { [gDKActiveTask.hud nudge]; return; }
+    if (items.count) DKMediaLibrarySetPendingAlbumDescription(description);
+    DKMediaSaveRun(items, source, scene);
 }

@@ -1,189 +1,222 @@
-// DKOriginalQualityAPI.m — 抖音原画与多画质接口实现
+// DKOriginalQualityAPI.m — 解析分享链接，保留视频、图集、实况与音频的资源类型。
 #import "DKOriginalQualityAPI.h"
+#import "DKKeys.h"
 #import "DKMediaSaveDiagnostics.h"
+#import <math.h>
 
-static NSString *const kDKOriginalQualityAPIURL = @"https://aweme.snssdk.com/aweme/v1/play/";
-static NSString *const kDKQualityListAPIURL = @"https://www.douyin.com/aweme/v1/web/aweme/detail/";
-
-// 原画接口：通过 302 重定向获取真实地址（无需 Cookie，但部分媒体需要 Referer）
-NSString *DKGetOriginalQualityURL(NSString *videoID) {
-    if (!videoID || videoID.length == 0) return nil;
-
-    NSURLComponents *components = [[NSURLComponents alloc] init];
-    components.scheme = @"https";
-    components.host = @"aweme.snssdk.com";
-    components.path = @"/aweme/v1/play/";
-    components.queryItems = @[
-        [NSURLQueryItem queryItemWithName:@"video_id" value:videoID],
-        [NSURLQueryItem queryItemWithName:@"ratio" value:@"default"],
-        [NSURLQueryItem queryItemWithName:@"line" value:@"0"]
-    ];
-
-    NSURL *url = components.URL;
-    if (!url) return nil;
-
-    // 发送 HEAD 请求获取 302 Location
-    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
-    request.HTTPMethod = @"HEAD";
-    [request setValue:@"Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X)" forHTTPHeaderField:@"User-Agent"];
-    // 部分媒体需要 Referer 才能正确重定向
-    [request setValue:@"https://www.douyin.com" forHTTPHeaderField:@"Referer"];
-
-    __block NSString *location = nil;
-    __block BOOL finished = NO;
-
-    NSURLSession *session = [NSURLSession sharedSession];
-    NSURLSessionDataTask *task = [session dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
-        if (error) {
-            DKMediaSaveNote([NSString stringWithFormat:@"原画接口 HEAD 请求失败: %@", error.localizedDescription]);
-            finished = YES;
-            return;
-        }
-
-        NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *)response;
-        if (httpResponse.statusCode == 302) {
-            location = httpResponse.allHeaderFields[@"Location"];
-        } else if (httpResponse.statusCode >= 200 && httpResponse.statusCode < 300) {
-            // 某些情况直接返回 200 + Location 头
-            location = httpResponse.allHeaderFields[@"Location"];
-        }
-        finished = YES;
-    }];
-    [task resume];
-
-    // 同步等待结果（最长等待 15 秒）
-    NSDate *limit = [NSDate dateWithTimeIntervalSinceNow:15.0];
-    while (!finished && [[NSDate date] compare:limit] == NSOrderedAscending) {
-        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, true);
-    }
-
-    return location;
+static NSDictionary *DKParseDictionary(id value) {
+    return [value isKindOfClass:NSDictionary.class] ? value : nil;
 }
 
-// 多画质接口：获取所有 bit_rate 信息
-NSDictionary *DKGetQualityList(NSString *videoID) {
-    if (!videoID || videoID.length == 0) return nil;
-
-    NSURLComponents *components = [[NSURLComponents alloc] init];
-    components.scheme = @"https";
-    components.host = @"www.douyin.com";
-    components.path = @"/aweme/v1/web/aweme/detail/";
-    components.queryItems = @[
-        [NSURLQueryItem queryItemWithName:@"aweme_id" value:videoID],
-        [NSURLQueryItem queryItemWithName:@"aid" value:@"6383"],
-        [NSURLQueryItem queryItemWithName:@"version_name" value:@"41.4.0"],
-        [NSURLQueryItem queryItemWithName:@"version_code" value:@"414000"]
-    ];
-
-    NSURL *url = components.URL;
-    if (!url) return nil;
-
-    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
-    request.HTTPMethod = @"GET";
-    [request setValue:@"Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X)" forHTTPHeaderField:@"User-Agent"];
-    // 必须带 Origin 和 Referer 才能正常返回
-    [request setValue:@"https://open.douyin.com" forHTTPHeaderField:@"Origin"];
-    [request setValue:@"https://open.douyin.com" forHTTPHeaderField:@"Referer"];
-
-    __block NSDictionary *result = nil;
-    __block BOOL finished = NO;
-
-    NSURLSession *session = [NSURLSession sharedSession];
-    NSURLSessionDataTask *task = [session dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
-        if (error) {
-            DKMediaSaveNote([NSString stringWithFormat:@"多画质接口请求失败: %@", error.localizedDescription]);
-            finished = YES;
-            return;
-        }
-
-        NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *)response;
-        if (httpResponse.statusCode != 200) {
-            DKMediaSaveNote([NSString stringWithFormat:@"多画质接口 HTTP 状态码: %ld", (long)httpResponse.statusCode]);
-            finished = YES;
-            return;
-        }
-
-        @try {
-            NSDictionary *json = [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingMutableContainers error:nil];
-            if ([json isKindOfClass:NSDictionary.class]) {
-                NSDictionary *aweme = json[@"aweme"];
-                if ([aweme isKindOfClass:NSDictionary.class]) {
-                    // 提取关键信息
-                    NSMutableDictionary *extracted = [NSMutableDictionary dictionary];
-
-                    NSDictionary *playAddr = aweme[@"play_addr"];
-                    if ([playAddr isKindOfClass:NSDictionary.class]) {
-                        extracted[@"url_list"] = playAddr[@"url_list"];
-                        extracted[@"data_size"] = playAddr[@"data_size"];
-                        extracted[@"width"] = playAddr[@"width"];
-                        extracted[@"height"] = playAddr[@"height"];
-                    }
-
-                    extracted[@"bit_rate"] = aweme[@"bit_rate"];
-                    extracted[@"FPS"] = aweme[@"FPS"];
-                    extracted[@"is_h265"] = aweme[@"is_h265"];
-                    extracted[@"is_bytevc1"] = aweme[@"is_bytevc1"];
-                    extracted[@"codec_type"] = aweme[@"codec_type"];
-
-                    extracted[@"duration"] = aweme[@"duration"];
-                    extracted[@"title"] = aweme[@"share_title"];
-
-                    result = extracted;
-                }
-            }
-        } @catch (__unused NSException *e) {
-            DKMediaSaveNote(@"多画质接口 JSON 解析失败");
-        }
-        finished = YES;
-    }];
-    [task resume];
-
-    // 同步等待结果（最长等待 15 秒）
-    NSDate *limit = [NSDate dateWithTimeIntervalSinceNow:15.0];
-    while (!finished && [[NSDate date] compare:limit] == NSOrderedAscending) {
-        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, true);
-    }
-
-    return result ?: @{};
+static NSString *DKParseString(id value) {
+    return [value isKindOfClass:NSString.class] ? value : nil;
 }
 
-// 从qualities中选择指定画质或最高画质的URL
-// qualities: 从DKGetQualityList返回的url_list数组
-// quality: @"4K"/@"2K"/@"1080p"/@"720p"/@"540p"/nil(最高)
-NSString *DKSelectQualityURL(NSArray<NSDictionary *> *qualities, NSString *quality) {
-    if (!qualities || qualities.count == 0) return nil;
+static NSString *DKParseHTTPURL(id value) {
+    NSString *text = [DKParseString(value) stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    NSURLComponents *components = text.length ? [NSURLComponents componentsWithString:text] : nil;
+    NSString *scheme = components.scheme.lowercaseString;
+    if (!components.host.length || (![@"https" isEqual:scheme] && ![@"http" isEqual:scheme])) return nil;
+    return components.URL.absoluteString;
+}
 
-    // 如果指定了画质，尝试精确匹配
-    if (quality.length > 0) {
-        for (NSDictionary *item in qualities) {
-            NSString *url = nil;
-            if ([item isKindOfClass:NSString.class]) {
-                url = (NSString *)item;
-            } else if ([item isKindOfClass:NSDictionary.class]) {
-                url = item[@"url"];
-            }
-            if (url.length == 0) continue;
+NSString *DKParseAPIEndpoint(void) {
+    NSString *endpoint = [NSUserDefaults.standardUserDefaults stringForKey:DKKeyParseApiURL];
+    endpoint = [endpoint stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    return endpoint.length ? endpoint : @"https://parse.lxin.us.ci/?url=";
+}
 
-            // 粗略匹配：检查 URL 是否包含画质标识
-            NSString *lowerURL = [url lowercaseString];
-            if ([quality isEqualToString:@"4K"]) {
-                if ([lowerURL containsString:@"4k"] || [lowerURL containsString:@"2160"]) return url;
-            } else if ([quality isEqualToString:@"2K"]) {
-                if ([lowerURL containsString:@"2k"] || [lowerURL containsString:@"1440"]) return url;
-            } else if ([quality isEqualToString:@"1080p"]) {
-                if ([lowerURL containsString:@"1080"] || [lowerURL containsString:@"full"]) return url;
-            } else if ([quality isEqualToString:@"720p"]) {
-                if ([lowerURL containsString:@"720"]) return url;
-            } else if ([quality isEqualToString:@"540p"]) {
-                if ([lowerURL containsString:@"540"]) return url;
-            }
-        }
+NSArray<NSString *> *DKParseAPIQualities(void) {
+    return @[@"origin", @"1080p", @"720p", @"540p", @"480p"];
+}
+
+NSURL *DKParseAPIRequestURL(NSString *shareURL, NSString *quality) {
+    NSString *source = DKParseHTTPURL(shareURL);
+    NSString *endpoint = DKParseHTTPURL(DKParseAPIEndpoint());
+    if (!source || !endpoint) return nil;
+    NSString *selected = [quality stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].lowercaseString;
+    BOOL useDefault = !selected.length || [selected isEqual:@"default"];
+    if (!useDefault && ![DKParseAPIQualities() containsObject:selected]) return nil;
+
+    NSURLComponents *components = [NSURLComponents componentsWithString:endpoint];
+    NSString *sourceParameter = @"url";
+    BOOL hasURLParameter = NO;
+    for (NSURLQueryItem *item in components.queryItems) {
+        if ([item.name isEqual:@"url"]) hasURLParameter = YES;
+    }
+    NSURLQueryItem *last = components.queryItems.lastObject;
+    if (!hasURLParameter && [endpoint hasSuffix:@"="] && last.name.length && !last.value.length
+        && ![last.name isEqual:@"quality"]) sourceParameter = last.name;
+    NSMutableArray<NSURLQueryItem *> *items = [NSMutableArray array];
+    for (NSURLQueryItem *item in components.queryItems) {
+        if (![item.name isEqual:sourceParameter] && ![item.name isEqual:@"quality"]) [items addObject:item];
+    }
+    [items addObject:[NSURLQueryItem queryItemWithName:sourceParameter value:source]];
+    if (!useDefault) [items addObject:[NSURLQueryItem queryItemWithName:@"quality" value:selected]];
+    components.queryItems = items;
+    // NSURLComponents 允许查询值中的 + 原样出现，表单式服务端会把它解成空格。
+    components.percentEncodedQuery = [components.percentEncodedQuery stringByReplacingOccurrencesOfString:@"+" withString:@"%2B"];
+    return components.URL;
+}
+
+// 仅遍历明确的地址模型。调用方决定媒体类型，不扫描作者、头像等元数据。
+static void DKParseCollectURLs(id value, NSMutableArray<NSString *> *urls, NSUInteger depth) {
+    if (!value || value == NSNull.null || depth > 3) return;
+    NSString *url = DKParseHTTPURL(value);
+    if (url) {
+        if (![urls containsObject:url]) [urls addObject:url];
+        return;
+    }
+    if ([value isKindOfClass:NSArray.class]) {
+        for (id item in value) DKParseCollectURLs(item, urls, depth + 1);
+        return;
+    }
+    NSDictionary *address = DKParseDictionary(value);
+    for (NSString *key in @[@"urls", @"url_list", @"urlList", @"url"]) {
+        DKParseCollectURLs(address[key], urls, depth + 1);
+    }
+}
+
+static NSArray<NSString *> *DKParseURLs(id value) {
+    NSMutableArray<NSString *> *urls = [NSMutableArray array];
+    DKParseCollectURLs(value, urls, 0);
+    return urls;
+}
+
+static NSArray<NSString *> *DKParseURLsForKeys(NSDictionary *dictionary, NSArray<NSString *> *keys) {
+    NSMutableArray<NSString *> *urls = [NSMutableArray array];
+    for (NSString *key in keys) DKParseCollectURLs(dictionary[key], urls, 0);
+    return urls;
+}
+
+static NSNumber *DKParseDimension(NSDictionary *dictionary, NSString *key, NSString *alternate) {
+    id value = dictionary[key] ?: dictionary[alternate];
+    double number = [value respondsToSelector:@selector(doubleValue)] ? [value doubleValue] : 0;
+    return isfinite(number) && number > 0 ? @(number) : nil;
+}
+
+static NSDictionary *DKParseAddress(NSArray<NSString *> *urls, NSDictionary *metadata) {
+    if (!urls.count) return nil;
+    NSMutableDictionary *address = [@{@"urls": urls} mutableCopy];
+    NSNumber *width = DKParseDimension(metadata, @"width", @"w");
+    NSNumber *height = DKParseDimension(metadata, @"height", @"h");
+    if (width) address[@"w"] = width;
+    if (height) address[@"h"] = height;
+    return address;
+}
+
+static NSDictionary *DKParseVideo(id value) {
+    NSDictionary *video = DKParseDictionary(value);
+    NSMutableArray<NSString *> *urls = [DKParseURLs(value) mutableCopy];
+    for (NSString *key in @[@"play", @"play_addr", @"playAddr", @"play_url", @"video_url", @"video_list"]) {
+        DKParseCollectURLs(video[key], urls, 0);
+    }
+    NSDictionary *play = DKParseAddress(urls, video);
+    return play ? @{@"play": play} : nil;
+}
+
+static NSDictionary *DKParseImageEntry(id value, id pairedVideo) {
+    NSDictionary *image = DKParseDictionary(value);
+    NSArray<NSString *> *urls = DKParseURLs(value);
+    if (!urls.count) urls = DKParseURLsForKeys(image, @[@"image", @"image_url", @"imageURL", @"display_image", @"origin_image"]);
+    id video = image[@"clip"] ?: image[@"video"] ?: image[@"live_video"] ?: image[@"liveVideo"] ?: image[@"video_url"] ?: pairedVideo;
+    NSDictionary *clip = DKParseVideo(video);
+    if (!urls.count && !clip) return nil;
+    NSMutableDictionary *entry = [@{@"urls": urls ?: @[]} mutableCopy];
+    NSArray *freeURLs = DKParseURLsForKeys(image, @[@"free", @"watermark_free", @"watermarkFreeUrlList"]);
+    if (freeURLs.count) entry[@"free"] = freeURLs;
+    if (clip) entry[@"clip"] = clip;
+    id clipType = image[@"clipType"] ?: image[@"clip_type"];
+    if ([clipType respondsToSelector:@selector(integerValue)]) entry[@"clipType"] = @([clipType integerValue]);
+    else if (!urls.count && clip) entry[@"clipType"] = @4;
+    if (urls.count && clip) entry[@"livePhotoType"] = @1;
+    return entry;
+}
+
+static NSDictionary *DKParseAweme(NSDictionary *payload) {
+    NSDictionary *nested = DKParseDictionary(payload[@"aweme_detail"]) ?: DKParseDictionary(payload[@"aweme"]);
+    if (nested) payload = nested;
+    NSMutableDictionary *result = [NSMutableDictionary dictionary];
+    NSMutableArray *images = [NSMutableArray array];
+    id rawImages = payload[@"images"] ?: payload[@"pics"] ?: payload[@"image_list"];
+    NSArray *sourceImages = [rawImages isKindOfClass:NSArray.class] ? rawImages : @[];
+    NSArray *live = [payload[@"live"] isKindOfClass:NSArray.class] ? payload[@"live"] : @[];
+    for (NSUInteger index = 0; index < sourceImages.count; index++) {
+        id pairedVideo = index < live.count ? live[index] : nil;
+        NSDictionary *entry = DKParseImageEntry(sourceImages[index], pairedVideo);
+        if (entry) [images addObject:entry];
+    }
+    if (images.count) {
+        result[@"type"] = @68;
+        result[@"images"] = images;
     }
 
-    // 默认返回第一个 URL（通常是最高画质）
-    id first = qualities.firstObject;
-    if ([first isKindOfClass:NSString.class]) return (NSString *)first;
-    if ([first isKindOfClass:NSDictionary.class]) return first[@"url"];
+    NSDictionary *video = DKParseVideo(payload[@"video"]);
+    NSMutableArray<NSString *> *videoURLs = [DKParseURLsForKeys(payload, @[@"url", @"video_url", @"play_url", @"video_list", @"play_addr"]) mutableCopy];
+    for (NSString *url in DKParseDictionary(video[@"play"])[@"urls"]) {
+        if (![videoURLs containsObject:url]) [videoURLs addObject:url];
+    }
+    NSMutableDictionary *normalizedVideo = [NSMutableDictionary dictionary];
+    NSDictionary *play = DKParseAddress(videoURLs, DKParseDictionary(payload[@"video"]) ?: payload);
+    if (play) normalizedVideo[@"play"] = play;
+    NSArray *coverURLs = DKParseURLsForKeys(payload, @[@"cover", @"cover_url", @"coverUrl"]);
+    if (!coverURLs.count) coverURLs = DKParseURLsForKeys(DKParseDictionary(payload[@"video"]), @[@"cover", @"cover_url", @"origin_cover"]);
+    NSDictionary *cover = DKParseAddress(coverURLs, nil);
+    if (cover) normalizedVideo[@"cover"] = cover;
+    if (normalizedVideo.count) result[@"video"] = normalizedVideo;
 
-    return nil;
+    NSArray *musicURLs = DKParseURLsForKeys(payload, @[@"music", @"music_url", @"audio", @"audio_url"]);
+    NSDictionary *music = DKParseDictionary(payload[@"music"]);
+    if (!musicURLs.count) musicURLs = DKParseURLsForKeys(music, @[@"play", @"play_url", @"play_url_list"]);
+    if (musicURLs.count) result[@"music"] = @{@"urls": musicURLs};
+    NSString *title = DKParseString(payload[@"title"]) ?: DKParseString(payload[@"desc"]);
+    if (title.length) result[@"title"] = title;
+    NSString *quality = DKParseString(payload[@"quality"]);
+    if (quality.length) result[@"quality"] = quality;
+    if (!images.count && !play) return nil;
+    return result;
+}
+
+static void DKParseFinish(void (^completion)(NSDictionary *, NSString *), NSDictionary *aweme, NSString *error) {
+    if (!completion) return;
+    dispatch_async(dispatch_get_main_queue(), ^{ completion(aweme, error); });
+}
+
+void DKParseAPIResolve(NSString *shareURL, NSString *quality, void (^completion)(NSDictionary *, NSString *)) {
+    NSURL *url = DKParseAPIRequestURL(shareURL, quality);
+    if (!url) {
+        DKParseFinish(completion, nil, @"解析接口地址、分享链接或画质无效");
+        return;
+    }
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20.0];
+    [request setValue:@"application/json" forHTTPHeaderField:@"Accept"];
+    DKMediaSaveNote([NSString stringWithFormat:@"解析接口请求，画质 %@", quality.length ? quality : @"默认"]);
+    [[NSURLSession.sharedSession dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *networkError) {
+        if (networkError) {
+            DKMediaSaveNote([NSString stringWithFormat:@"解析接口网络错误 %ld", (long)networkError.code]);
+            DKParseFinish(completion, nil, networkError.code == NSURLErrorTimedOut ? @"解析接口请求超时" : @"解析接口网络请求失败");
+            return;
+        }
+        NSInteger status = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
+        if (status < 200 || status >= 300) {
+            DKMediaSaveNote([NSString stringWithFormat:@"解析接口 HTTP %ld", (long)status]);
+            DKParseFinish(completion, nil, [NSString stringWithFormat:@"解析接口返回 HTTP %ld", (long)status]);
+            return;
+        }
+        NSDictionary *json = data.length ? DKParseDictionary([NSJSONSerialization JSONObjectWithData:data options:0 error:nil]) : nil;
+        if (!json) {
+            DKParseFinish(completion, nil, @"解析接口返回格式无效");
+            return;
+        }
+        id code = json[@"code"];
+        if ([code respondsToSelector:@selector(integerValue)] && [code integerValue] != 200 && [code integerValue] != 0) {
+            DKMediaSaveNote([NSString stringWithFormat:@"解析接口业务状态 %ld", (long)[code integerValue]]);
+            DKParseFinish(completion, nil, DKParseString(json[@"msg"]) ?: @"解析接口未能解析该作品");
+            return;
+        }
+        NSDictionary *payload = DKParseDictionary(json[@"data"]) ?: json;
+        NSDictionary *aweme = DKParseAweme(payload);
+        DKMediaSaveNote(aweme ? @"解析接口资源标准化完成" : @"解析接口没有可用媒体地址");
+        DKParseFinish(completion, aweme, aweme ? nil : @"解析接口未返回可用下载链接");
+    }] resume];
 }

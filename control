@@ -1,6 +1,6 @@
 Package: com.hierarch.dykiller
 Name: 抖音助手
-Version: 0.8.6
+Version: 0.8.7
 Architecture: iphoneos-arm
 Description: 抖音助手全能增强版（iOS 26 液态玻璃、三段式底栏、双层弧形唱片交互、进度条小宠物、AppBadge 与全量隐私/过滤套件）
 Section: Tweaks

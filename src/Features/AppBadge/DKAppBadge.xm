@@ -727,21 +727,6 @@ void DKAppBadgePresentSettings(UIViewController *presenter) {
 %end
 
 %ctor {
-    %init;
-    NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
-    for (NSNotificationName name in @[
-        UIApplicationDidFinishLaunchingNotification,
-        UIApplicationDidBecomeActiveNotification,
-        UIWindowDidBecomeKeyNotification,
-        UIApplicationDidChangeStatusBarOrientationNotification,
-        UIDeviceOrientationDidChangeNotification,
-        kDKABPrefsChangedNotif
-    ]) {
-        [nc addObserverForName:name object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(__unused NSNotification *note) {
-            DKAppBadgeRefresh();
-        }];
-    }
-
     DKSettingsRegister(DKKeyAppBadgeEnabled, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKSettingsWithInfo(
             DKMakeSwitch(DKKeyAppBadgeEnabled, @"顶部 AppBadge 药丸", @"在屏幕顶部刘海/灵动岛下方显示应用图标与名称药丸浮层，可自定义图标、配色与内边距。"),
@@ -756,4 +741,19 @@ void DKAppBadgePresentSettings(UIViewController *presenter) {
         });
         return DKSettingsWithoutBackup(item);
     });
+
+    %init;
+    NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
+    for (NSNotificationName name in @[
+        UIApplicationDidFinishLaunchingNotification,
+        UIApplicationDidBecomeActiveNotification,
+        UIWindowDidBecomeKeyNotification,
+        UIApplicationDidChangeStatusBarOrientationNotification,
+        UIDeviceOrientationDidChangeNotification,
+        kDKABPrefsChangedNotif
+    ]) {
+        [nc addObserverForName:name object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(__unused NSNotification *note) {
+            DKAppBadgeRefresh();
+        }];
+    }
 }

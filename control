@@ -1,6 +1,6 @@
 Package: com.hierarch.dykiller
 Name: DYKiller
-Version: 0.8.0
+Version: 0.8.1
 Architecture: iphoneos-arm
 Description: 抖音全能增强融合版（集成 DYKiller、DYYY、DY778、AppBadge、DouyinHelper 与弧形悬浮交互）
 Section: Tweaks

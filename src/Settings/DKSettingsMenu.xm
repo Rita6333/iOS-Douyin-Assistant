@@ -8,6 +8,7 @@
 #import <objc/runtime.h>
 
 static char kDKViewModelKey;   // 手动创建的设置页把 viewModel 挂在这，有值即 DYKiller 页面
+static char kDKOwnViewModelKey; // 标记本插件创建的 AWESettingsViewModel，避免递归插入入口
 static char kDKPageNoteKey;    // 页面顶部说明文字
 static char kDKPageNoteViewKey; // 承载顶部说明的表头视图
 
@@ -153,6 +154,7 @@ static AWESettingBaseViewController *DKMakeSettingsPage(NSString *title, NSArray
     if ([page respondsToSelector:@selector(setColorStyle:)]) page.colorStyle = 2;
 
     AWESettingsViewModel *viewModel = [[%c(AWESettingsViewModel) alloc] init];
+    objc_setAssociatedObject(viewModel, &kDKOwnViewModelKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     if ([viewModel respondsToSelector:@selector(setColorStyle:)]) viewModel.colorStyle = 2;
     viewModel.sectionDataArray = sections;
     objc_setAssociatedObject(page, &kDKViewModelKey, viewModel, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -317,11 +319,39 @@ static void DKShowSettings(UIViewController *rootVC) {
     DKPushPage(rootVC, DKMakeMainPage());
 }
 
+static UINavigationController *DKFindNavigationController(UIViewController *vc) {
+    if (!vc) return nil;
+    if ([vc isKindOfClass:UINavigationController.class]) return (UINavigationController *)vc;
+    if (vc.navigationController) return vc.navigationController;
+    if ([vc isKindOfClass:UITabBarController.class]) {
+        UIViewController *sel = ((UITabBarController *)vc).selectedViewController;
+        UINavigationController *nav = DKFindNavigationController(sel);
+        if (nav) return nav;
+    }
+    for (UIViewController *child in vc.childViewControllers) {
+        if ([child isKindOfClass:UINavigationController.class]) return (UINavigationController *)child;
+        if (child.navigationController) return child.navigationController;
+    }
+    return nil;
+}
+
 void DKSettingsOpenMain(UIViewController *presenter) {
-    if (!presenter.navigationController) return;
+    if (!presenter) return;
     AWESettingBaseViewController *page = DKMakeMainPage();
     page.hidesBottomBarWhenPushed = YES;
-    DKPushPage(presenter, page);
+    UINavigationController *nav = DKFindNavigationController(presenter);
+    if (nav) {
+        [nav pushViewController:page animated:YES];
+        return;
+    }
+    UINavigationController *modalNav = [[UINavigationController alloc] initWithRootViewController:page];
+    modalNav.modalPresentationStyle = UIModalPresentationPageSheet;
+    __weak UINavigationController *weakNav = modalNav;
+    page.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithPrimaryAction:
+        [UIAction actionWithTitle:@"关闭" image:nil identifier:nil handler:^(__unused UIAction *action) {
+            [weakNav dismissViewControllerAnimated:YES completion:nil];
+        }]];
+    [presenter presentViewController:modalNav animated:YES completion:nil];
 }
 
 void DKSettingsPushSections(UIViewController *presenter, NSString *title, NSArray<AWESettingSectionModel *> *sections) {
@@ -416,12 +446,18 @@ static AWESettingItemModel *DKOwnItemAtIndexPath(AWESettingBaseViewController *p
 - (NSArray *)sectionDataArray {
     NSArray *sections = %orig;
     if (![sections isKindOfClass:[NSArray class]]) return sections;
+    if (objc_getAssociatedObject(self, &kDKOwnViewModelKey)) return sections;
 
     BOOL isMainPage = NO, exists = NO;
     for (AWESettingSectionModel *s in sections) {
         if (![s respondsToSelector:@selector(sectionHeaderTitle)]) continue;
-        if ([s.sectionHeaderTitle isEqualToString:@"账号"])    isMainPage = YES;
-        if ([s.sectionHeaderTitle isEqualToString:@"DYKiller"]) exists = YES;
+        NSString *title = s.sectionHeaderTitle;
+        if ([title isEqualToString:@"账号"] || [title isEqualToString:@"帳號"] ||
+            [title isEqualToString:@"Account"] || [title isEqualToString:@"通用"] ||
+            [title isEqualToString:@"General"]) {
+            isMainPage = YES;
+        }
+        if ([title isEqualToString:@"DYKiller"]) exists = YES;
     }
     if (!isMainPage || exists) return sections;
 

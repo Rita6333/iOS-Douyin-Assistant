@@ -13,6 +13,7 @@
 #import "DY778DisplayStats.h"
 #import "DY778Spark.h"
 #import "DY778ListClear.h"
+#import <objc/runtime.h>
 
 static void DY778InstallModules(void) {
     DY778InstallCoreHooks();
@@ -40,7 +41,8 @@ __attribute__((constructor)) static void DY778Start(void) {
         if ([bundle.bundlePath.pathExtension isEqualToString:@"appex"] ||
             [bundle objectForInfoDictionaryKey:@"NSExtension"]) return;
         NSString *executable = bundle.executablePath.lastPathComponent;
-        if (!DY778AppTargetMatches(bundle.bundleIdentifier.UTF8String, executable.UTF8String)) return;
+        BOOL isDouyinRuntime = (objc_getClass("AWEAwemeModel") != Nil || objc_getClass("AWESettingsViewModel") != Nil);
+        if (!isDouyinRuntime && !DY778AppTargetMatches(bundle.bundleIdentifier.UTF8String, executable.UTF8String)) return;
         DY778RegisterDefaults();
         dispatch_async(dispatch_get_main_queue(), ^{
             DY778InstallModules();

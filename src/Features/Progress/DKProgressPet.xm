@@ -17,8 +17,15 @@ typedef NS_ENUM(NSInteger, DKProgressPetStyle) {
 };
 
 static char kDKProgressPetViewKey;
+static const long long kDKPetProgressStateWakeup = 2; // 与 DKProgressTime.xm 一致：暂停/拖动唤醒态
 static NSHashTable<UIView *> *gDKProgressPetContainers;
 static NSString *const kDKPetCustomImageFile = @"progress_pet_custom.png";
+
+static AWEDProgressCoreContainer *DKPetProgressCore(AWEFeedProgressSlider *slider) {
+    if (!slider || ![slider respondsToSelector:@selector(progressSliderDelegate)]) return nil;
+    id delegate = slider.progressSliderDelegate;
+    return [delegate isKindOfClass:NSClassFromString(@"AWEDProgressCoreContainer")] ? delegate : nil;
+}
 
 static NSString *DKProgressPetCustomPath(void) {
     NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
@@ -137,6 +144,7 @@ static NSArray<UIImage *> *DKPetFramesForStyle(DKProgressPetStyle style) {
 @interface DKProgressPetView : UIImageView
 @property (nonatomic, weak) AWEFeedProgressSlider *slider;
 @property (nonatomic) double ratio;
+@property (nonatomic) BOOL wakeup;
 @property (nonatomic, strong) NSTimer *animTimer;
 @property (nonatomic) NSUInteger step;
 @property (nonatomic, copy) NSArray<UIImage *> *frames;
@@ -181,6 +189,17 @@ static NSArray<UIImage *> *DKPetFramesForStyle(DKProgressPetStyle style) {
     [self syncTimer];
 }
 
+- (void)setAlpha:(CGFloat)alpha {
+    [super setAlpha:alpha];
+    [self syncTimer];
+}
+
+- (void)setWakeup:(BOOL)wakeup {
+    if (_wakeup == wakeup) return;
+    _wakeup = wakeup;
+    [self syncPositionAndStyle];
+}
+
 - (void)syncTimer {
     BOOL active = self.window && !self.hidden && self.alpha > 0.01;
     if (active && !_animTimer) {
@@ -219,22 +238,42 @@ static NSArray<UIImage *> *DKPetFramesForStyle(DKProgressPetStyle style) {
     CGFloat y = CGRectGetMidY(bar) - petSize * 0.52;
     self.bounds = CGRectMake(0, 0, petSize, petSize);
     self.center = CGPointMake(x, y);
+    AWEDProgressCoreContainer *core = DKPetProgressCore(slider);
+    BOOL stableTransparent = !_wakeup && core && [core respondsToSelector:@selector(shouldTransparentProgressSliderOnStableState)]
+        && [core shouldTransparentProgressSliderOnStableState];
     self.hidden = slider.hidden;
-    self.alpha = slider.alpha > 0.01 ? 1.0 : 0.0;
+    self.alpha = (stableTransparent || slider.alpha > 0.01) ? 1.0 : 0.0;
 }
 
 @end
 
-static AWEFeedProgressSlider *DKPetSliderIn(UIView *container) {
+static AWEFeedProgressSlider *DKPetSliderSearch(UIView *view, NSInteger depth) {
+    if (!view || depth <= 0) return nil;
     Class sliderClass = NSClassFromString(@"AWEFeedProgressSlider");
-    for (UIView *sub in container.subviews) {
-        if (sliderClass && [sub isKindOfClass:sliderClass]) return (AWEFeedProgressSlider *)sub;
+    if (!sliderClass) return nil;
+    for (UIView *sub in view.subviews) {
+        if ([sub isKindOfClass:sliderClass]) return (AWEFeedProgressSlider *)sub;
+    }
+    if (depth > 1) {
+        for (UIView *sub in view.subviews) {
+            AWEFeedProgressSlider *found = DKPetSliderSearch(sub, depth - 1);
+            if (found) return found;
+        }
     }
     return nil;
 }
 
+static AWEFeedProgressSlider *DKPetSliderIn(UIView *container) {
+    return DKPetSliderSearch(container, 3);
+}
+
 static DKProgressPetView *DKPetViewOf(UIView *container) {
-    return container ? objc_getAssociatedObject(container, &kDKProgressPetViewKey) : nil;
+    for (UIView *v = container; v; v = v.superview) {
+        DKProgressPetView *pet = objc_getAssociatedObject(v, &kDKProgressPetViewKey);
+        if (pet) return pet;
+        if (v.superview == nil || [v isKindOfClass:NSClassFromString(@"AWEDPlayerProgressContainerView")]) break;
+    }
+    return nil;
 }
 
 void DKProgressPetLayoutContainer(UIView *container) {
@@ -242,7 +281,7 @@ void DKProgressPetLayoutContainer(UIView *container) {
     if (!gDKProgressPetContainers) gDKProgressPetContainers = [NSHashTable weakObjectsHashTable];
     [gDKProgressPetContainers addObject:container];
 
-    DKProgressPetView *pet = DKPetViewOf(container);
+    DKProgressPetView *pet = objc_getAssociatedObject(container, &kDKProgressPetViewKey);
     AWEFeedProgressSlider *slider = DKPrefBool(DKKeyProgressPet) ? DKPetSliderIn(container) : nil;
     if (!slider) {
         if (pet) {
@@ -251,12 +290,24 @@ void DKProgressPetLayoutContainer(UIView *container) {
         }
         return;
     }
+    BOOL newlyCreated = (pet == nil);
     if (!pet) {
         pet = [[DKProgressPetView alloc] initWithFrame:CGRectZero];
         objc_setAssociatedObject(container, &kDKProgressPetViewKey, pet, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [container addSubview:pet];
     }
     pet.slider = slider;
+    if (newlyCreated) {
+        AWEDProgressCoreContainer *core = DKPetProgressCore(slider);
+        double totalMs = [core respondsToSelector:@selector(videoDuration)] ? [core videoDuration] : 0.0;
+        double lastSec = [core respondsToSelector:@selector(lastProgressDuration)] ? [core lastProgressDuration] : 0.0;
+        if (totalMs > 0.0 && lastSec >= 0.0) {
+            pet.ratio = MAX(0.0, MIN(1.0, lastSec / (totalMs / 1000.0)));
+        } else if ([slider respondsToSelector:@selector(value)]) {
+            float v = [(UISlider *)slider value];
+            if (v >= 0.0f && v <= 1.0f) pet.ratio = v;
+        }
+    }
     [pet syncPositionAndStyle];
     [container bringSubviewToFront:pet];
 }
@@ -281,6 +332,12 @@ void DKProgressPetRefresh(void) {
     AWEFeedProgressSlider *slider = self.progressSlider;
     double totalSec = [self videoDuration] > 0 ? [self videoDuration] / 1000.0 : duration;
     [DKPetViewOf(slider.superview) updateRatioWithElapsed:time total:totalSec];
+}
+
+- (void)setProgressState:(long long)state {
+    %orig;
+    if (!DKPrefBool(DKKeyProgressPet)) return;
+    DKPetViewOf(self.progressSlider.superview).wakeup = (state == kDKPetProgressStateWakeup);
 }
 
 %end
@@ -339,11 +396,10 @@ void DKProgressPetRefresh(void) {
 @end
 
 %ctor {
-    %init;
     DKSettingsRegister(DKKeyProgressPet, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKSettingsWithInfo(
             DKMakeSwitch(DKKeyProgressPet, @"进度条奔跑小宠物", @"在视频底部进度条当前位置上方显示奔跑动画小宠物，随播放进度实时移动。"),
-            @"与「显示视频时长」完全兼容；清屏状态下会自动隐藏。");
+            @"与「显示视频时长」完全兼容；短视频常态下同样可见，清屏状态下会自动隐藏。");
         return DKSettingsOnChange(item, ^{ DKProgressPetRefresh(); });
     });
     DKSettingsRegister(DKKeyProgressPetStyle, ^AWESettingItemModel *{
@@ -366,4 +422,5 @@ void DKProgressPetRefresh(void) {
         });
         return DKSettingsWithoutBackup(item);
     });
+    %init;
 }

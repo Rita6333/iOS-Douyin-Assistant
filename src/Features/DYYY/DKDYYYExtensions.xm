@@ -748,16 +748,6 @@ static void DKPresentCustomDoubleTapMenu(AWEPlayInteractionViewController *vc) {
 #pragma mark - 构造器与设置注册
 
 %ctor {
-    Class exactTimeCls = objc_getClass("AWECommentSwiftBizUI.CommentInteractionBaseLabel");
-    if (exactTimeCls) {
-        %init(DKExtCommentExactTimeLabelGroup, AWECommentSwiftBizUI_CommentInteractionBaseLabel = exactTimeCls);
-    }
-    Class copyElCls = objc_getClass("AWECommentLongPressPanelSwiftImpl.CommentLongPressPanelCopyElement");
-    if (copyElCls) {
-        %init(DKExtCommentCopyGroup, _TtC33AWECommentLongPressPanelSwiftImpl32CommentLongPressPanelCopyElement = copyElCls);
-    }
-    %init;
-
     DKSettingsRegister(DKKeyEnableLoginBypass, ^AWESettingItemModel * {
         return DKMakeSwitch(DKKeyEnableLoginBypass, @"免登录浏览与多开分身防风控",
             @"未登录时屏蔽强制登录弹窗、更新阻断与 GF/Dtrait 风控指纹上报（重启生效最佳）");
@@ -893,4 +883,14 @@ static void DKPresentCustomDoubleTapMenu(AWEPlayInteractionViewController *vc) {
         return DKMakeSwitch(DKKeyParseApiDownload, @"双击菜单显示「接口解析下载」",
             @"开启双击菜单并在接口解析可用时提供解析下载入口");
     });
+
+    Class exactTimeCls = objc_getClass("AWECommentSwiftBizUI.CommentInteractionBaseLabel");
+    if (exactTimeCls) {
+        %init(DKExtCommentExactTimeLabelGroup, AWECommentSwiftBizUI_CommentInteractionBaseLabel = exactTimeCls);
+    }
+    Class copyElCls = objc_getClass("AWECommentLongPressPanelSwiftImpl.CommentLongPressPanelCopyElement");
+    if (copyElCls) {
+        %init(DKExtCommentCopyGroup, _TtC33AWECommentLongPressPanelSwiftImpl32CommentLongPressPanelCopyElement = copyElCls);
+    }
+    %init;
 }

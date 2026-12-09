@@ -12,7 +12,10 @@
 
 static char kDKInteractionGlassPillKey;
 static char kDKMusicGlassRingKey;
+static char kDKGlassAppliedClearKey;
 static NSHashTable<AWEElementStackView *> *gDKGlassStacks;
+static NSHashTable<AWEFeedVideoButton *> *gDKGlassButtons;
+static NSHashTable<AWEMusicCoverButton *> *gDKGlassMusicButtons;
 
 static BOOL DKInteractionGlassEnabled(void) {
     return DKPrefBool(DKKeyInteractionGlass);
@@ -32,21 +35,40 @@ static UIVisualEffect *DKMakeInteractionGlassEffect(BOOL clear) {
     return [UIBlurEffect effectWithStyle:clear ? UIBlurEffectStyleSystemUltraThinMaterialDark : UIBlurEffectStyleSystemThinMaterialDark];
 }
 
-static UIImageView *DKButtonIconView(AWEFeedVideoButton *button) {
-    if ([button respondsToSelector:@selector(buttonImageView)] && [button.buttonImageView isKindOfClass:UIImageView.class]) {
+static UIView *DKButtonIconView(AWEFeedVideoButton *button, UIView *excluding) {
+    if ([button respondsToSelector:@selector(buttonImageView)] && [button.buttonImageView isKindOfClass:UIImageView.class]
+        && !CGRectIsEmpty(button.buttonImageView.bounds)) {
         return button.buttonImageView;
     }
-    if ([button respondsToSelector:@selector(aweImageView)] && [button.aweImageView isKindOfClass:UIImageView.class]) {
+    if ([button respondsToSelector:@selector(aweImageView)] && [button.aweImageView isKindOfClass:UIImageView.class]
+        && !CGRectIsEmpty(button.aweImageView.bounds)) {
         return button.aweImageView;
     }
     for (UIView *sub in button.subviews) {
-        if ([sub isKindOfClass:UIImageView.class]) return (UIImageView *)sub;
+        if (sub == excluding || sub.hidden || [sub isKindOfClass:UILabel.class]) continue;
+        if ([sub isKindOfClass:UIImageView.class] && !CGRectIsEmpty(sub.bounds)) return sub;
+    }
+    // 点赞/收藏按钮可能使用 Lottie 动效容器而非 UIImageView
+    for (UIView *sub in button.subviews) {
+        if (sub == excluding || sub.hidden || [sub isKindOfClass:UILabel.class]) continue;
+        CGFloat w = CGRectGetWidth(sub.bounds), h = CGRectGetHeight(sub.bounds);
+        if (w >= 18.0 && w <= 64.0 && h >= 18.0 && h <= 64.0) return sub;
     }
     return nil;
 }
 
+static void DKApplyGlassEffectIfNeeded(UIVisualEffectView *view, BOOL clear) {
+    NSNumber *applied = objc_getAssociatedObject(view, &kDKGlassAppliedClearKey);
+    if (applied && applied.boolValue == clear && view.effect != nil) return;
+    view.effect = DKMakeInteractionGlassEffect(clear);
+    objc_setAssociatedObject(view, &kDKGlassAppliedClearKey, @(clear), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
 static void DKApplyButtonGlass(AWEFeedVideoButton *button) {
     if (!button) return;
+    if (!gDKGlassButtons) gDKGlassButtons = [NSHashTable weakObjectsHashTable];
+    [gDKGlassButtons addObject:button];
+
     UIVisualEffectView *pill = objc_getAssociatedObject(button, &kDKInteractionGlassPillKey);
     if (!DKInteractionGlassEnabled()) {
         if (pill) {
@@ -56,12 +78,15 @@ static void DKApplyButtonGlass(AWEFeedVideoButton *button) {
         return;
     }
 
-    UIImageView *iconView = DKButtonIconView(button);
+    UIView *iconView = DKButtonIconView(button, pill);
     UIView *container = (iconView && iconView.superview && iconView.superview != button) ? iconView.superview : button;
     if (CGRectIsEmpty(container.bounds)) return;
+    button.clipsToBounds = NO;
+    container.clipsToBounds = NO;
 
+    BOOL clear = DKInteractionGlassClear();
     if (!pill) {
-        pill = [[UIVisualEffectView alloc] initWithEffect:DKMakeInteractionGlassEffect(DKInteractionGlassClear())];
+        pill = [[UIVisualEffectView alloc] initWithEffect:nil];
         pill.userInteractionEnabled = NO;
         pill.clipsToBounds = YES;
         pill.layer.borderWidth = 0.65;
@@ -75,7 +100,7 @@ static void DKApplyButtonGlass(AWEFeedVideoButton *button) {
         [container sendSubviewToBack:pill];
     }
 
-    pill.effect = DKMakeInteractionGlassEffect(DKInteractionGlassClear());
+    DKApplyGlassEffectIfNeeded(pill, clear);
 
     CGPoint center;
     CGFloat diameter = 44.0;
@@ -85,7 +110,7 @@ static void DKApplyButtonGlass(AWEFeedVideoButton *button) {
         CGFloat iconSide = MAX(CGRectGetWidth(iconInContainer), CGRectGetHeight(iconInContainer));
         diameter = MAX(42.0, MIN(48.0, iconSide + 12.0));
     } else {
-        diameter = MIN(44.0, CGRectGetWidth(container.bounds) - 4.0);
+        diameter = MAX(40.0, MIN(46.0, CGRectGetWidth(container.bounds) - 4.0));
         center = CGPointMake(CGRectGetMidX(container.bounds), diameter / 2.0 + 2.0);
     }
 
@@ -96,6 +121,9 @@ static void DKApplyButtonGlass(AWEFeedVideoButton *button) {
 
 static void DKApplyMusicGlassRing(AWEMusicCoverButton *musicButton) {
     if (!musicButton) return;
+    if (!gDKGlassMusicButtons) gDKGlassMusicButtons = [NSHashTable weakObjectsHashTable];
+    [gDKGlassMusicButtons addObject:musicButton];
+
     UIVisualEffectView *ring = objc_getAssociatedObject(musicButton, &kDKMusicGlassRingKey);
     if (!DKInteractionGlassEnabled()) {
         if (ring) {
@@ -107,9 +135,11 @@ static void DKApplyMusicGlassRing(AWEMusicCoverButton *musicButton) {
 
     UIView *host = musicButton.superview ?: musicButton;
     if (CGRectIsEmpty(musicButton.bounds)) return;
+    host.clipsToBounds = NO;
 
+    BOOL clear = DKInteractionGlassClear();
     if (!ring) {
-        ring = [[UIVisualEffectView alloc] initWithEffect:DKMakeInteractionGlassEffect(DKInteractionGlassClear())];
+        ring = [[UIVisualEffectView alloc] initWithEffect:nil];
         ring.userInteractionEnabled = NO;
         ring.clipsToBounds = YES;
         ring.layer.borderWidth = 0.8;
@@ -122,7 +152,7 @@ static void DKApplyMusicGlassRing(AWEMusicCoverButton *musicButton) {
         [host sendSubviewToBack:ring];
     }
 
-    ring.effect = DKMakeInteractionGlassEffect(DKInteractionGlassClear());
+    DKApplyGlassEffectIfNeeded(ring, clear);
     CGRect btnRect = [musicButton convertRect:musicButton.bounds toView:host];
     CGFloat diameter = MAX(CGRectGetWidth(btnRect), CGRectGetHeight(btnRect)) + 8.0;
     ring.bounds = CGRectMake(0, 0, diameter, diameter);
@@ -164,13 +194,19 @@ void DKInteractionGlassRefresh(void) {
     for (AWEElementStackView *stack in gDKGlassStacks.allObjects) {
         DKInteractionGlassApplyStack(stack);
     }
+    for (AWEFeedVideoButton *btn in gDKGlassButtons.allObjects) {
+        DKApplyButtonGlass(btn);
+    }
+    for (AWEMusicCoverButton *m in gDKGlassMusicButtons.allObjects) {
+        DKApplyMusicGlassRing(m);
+    }
 }
 
 %hook AWEFeedVideoButton
 
 - (void)layoutSubviews {
     %orig;
-    if (DKInteractionGlassEnabled() && DKPlayInteractionControllerForView(self)) {
+    if (DKPlayInteractionControllerForView(self)) {
         DKApplyButtonGlass(self);
     }
 }
@@ -181,7 +217,7 @@ void DKInteractionGlassRefresh(void) {
 
 - (void)layoutSubviews {
     %orig;
-    if (DKInteractionGlassEnabled() && DKPlayInteractionControllerForView(self)) {
+    if (DKPlayInteractionControllerForView(self)) {
         DKApplyMusicGlassRing(self);
     }
 }
@@ -189,7 +225,6 @@ void DKInteractionGlassRefresh(void) {
 %end
 
 %ctor {
-    %init;
     DKSettingsRegister(DKKeyInteractionGlass, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKSettingsWithInfo(
             DKMakeGlassChoice(DKKeyInteractionGlass, DKKeyInteractionGlassClear, @"互动按钮玻璃圆底", ^{
@@ -198,4 +233,5 @@ void DKInteractionGlassRefresh(void) {
             @"为视频右侧点赞、评论、收藏、分享及音乐唱片添加圆形玻璃底座（iOS 26+ 使用真实液态玻璃，低版本自动适配磨砂）。");
         return item;
     });
+    %init;
 }

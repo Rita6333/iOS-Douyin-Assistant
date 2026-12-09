@@ -8,6 +8,7 @@
 #import "DKTopBarAlpha.h"
 #import "DKTopBarGlassMetrics.h"
 #import "DKUtils.h"
+#import "DKViewAdjust.h"
 #import "DouyinHeaders.h"
 
 #import <QuartzCore/QuartzCore.h>
@@ -96,6 +97,11 @@ static NSHashTable<AWEFeedTopBarContainer *> *gDKFPSContainers;
 
 - (void)setHidden:(BOOL)hidden {
     [super setHidden:hidden];
+    [self syncDisplayLink];
+}
+
+- (void)setAlpha:(CGFloat)alpha {
+    [super setAlpha:alpha];
     [self syncDisplayLink];
 }
 
@@ -218,10 +224,18 @@ static DKTopBarFPSMode DKCurrentFPSMode(void) {
     return DKTopBarFPSModeOff;
 }
 
-static void DKFPSRestoreSearchCustomView(AWEHPTopBarCTAItemView *rightItem) {
-    if (!rightItem || !rightItem.customView) return;
-    if (objc_getAssociatedObject(rightItem, &kDKFPSBadgeViewKey)) {
-        rightItem.customView.alpha = 1.0;
+static char kDKFPSHiddenCustomViewKey;
+
+static void DKFPSHideSearchCustomView(AWEHPTopBarCTAItemView *rightItem, BOOL hide) {
+    UIView *custom = rightItem ? rightItem.customView : nil;
+    if (!custom) return;
+    if (hide) {
+        // 用透明 mask 隐藏搜索图标而非 alpha=0，保持 UIKit hitTest 仍可点击搜索。
+        DKAdjustFade(custom, 0.0, custom.bounds.size);
+        objc_setAssociatedObject(rightItem, &kDKFPSHiddenCustomViewKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    } else if (objc_getAssociatedObject(rightItem, &kDKFPSHiddenCustomViewKey)) {
+        DKAdjustFade(custom, 1.0, CGSizeZero);
+        objc_setAssociatedObject(rightItem, &kDKFPSHiddenCustomViewKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 }
 
@@ -232,7 +246,8 @@ void DKTopBarFPSBadgeSync(AWEFeedTopBarContainer *container) {
 
     DKFPSBadgeView *badge = objc_getAssociatedObject(container, &kDKFPSBadgeViewKey);
     DKTopBarFPSMode mode = DKCurrentFPSMode();
-    UIView *rightRaw = container.discoverEntranceContentView;
+    UIView *rightRaw = [container respondsToSelector:@selector(discoverEntranceContentView)]
+        ? container.discoverEntranceContentView : nil;
     AWEHPTopBarCTAItemView *rightItem = [rightRaw isKindOfClass:%c(AWEHPTopBarCTAItemView)]
         ? (AWEHPTopBarCTAItemView *)rightRaw : nil;
 
@@ -241,9 +256,7 @@ void DKTopBarFPSBadgeSync(AWEFeedTopBarContainer *container) {
             [badge removeFromSuperview];
             objc_setAssociatedObject(container, &kDKFPSBadgeViewKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
-        if (rightItem.customView && rightItem.customView.alpha == 0.0) {
-            rightItem.customView.alpha = 1.0;
-        }
+        DKFPSHideSearchCustomView(rightItem, NO);
         return;
     }
 
@@ -257,35 +270,45 @@ void DKTopBarFPSBadgeSync(AWEFeedTopBarContainer *container) {
 
     BOOL glassOn = DKGlassOSAvailable() && DKPrefBool(DKKeyTopBarGlass);
     BOOL clear = DKPrefBool(DKKeyTopBarGlassClear);
+    BOOL searchShown = (DKPrefInteger(DKKeyTopBarSearchMode) == 0);
     CGFloat heightScale = glassOn ? MAX(DKAdjustValue(DKKeyTopBarGlassHeight), 1) / 100.0 : 0.88;
+    AWEFeedMultiTabSegmentedControl *seg = [container respondsToSelector:@selector(segmentControlView)]
+        ? container.segmentControlView : nil;
+    UIScrollView *wrapper = [seg respondsToSelector:@selector(multiTabSegmentedControlScollWrapperView)]
+        ? seg.multiTabSegmentedControlScollWrapperView : nil;
     DKTopBarGlassMetrics metrics = DKTopBarGlassComputeMetrics((DKTopBarGlassInput){
         .containerWidth = CGRectGetWidth(container.bounds),
-        .contentWidth = container.segmentControlView.multiTabSegmentedControlScollWrapperView.contentSize.width,
+        .contentWidth = wrapper ? wrapper.contentSize.width : 0.0,
         .heightScale = heightScale,
         .lengthScale = glassOn ? MAX(DKAdjustValue(DKKeyTopBarGlassLength), 1) / 100.0 : 1.0,
     });
     CGFloat circleDiameter = metrics.height;
-    BOOL lightTheme = container.segmentControlView ? container.segmentControlView.isLightTheme : NO;
+    BOOL lightTheme = (seg && [seg respondsToSelector:@selector(isLightTheme)]) ? seg.isLightTheme : NO;
     [badge applySize:circleDiameter lightTheme:lightTheme clearGlass:clear];
 
-    // 当顶栏玻璃已启用且处于替换模式时，复用右槽圆钮自己的玻璃底座避免双层叠影。
-    badge.backdropView.hidden = (mode == DKTopBarFPSModeReplaceSearch && glassOn && rightItem != nil);
+    // 仅当顶栏玻璃已启用且右槽搜索圆钮本身可见时，复用右槽圆钮自己的玻璃底座避免双层叠影。
+    badge.backdropView.hidden = (mode == DKTopBarFPSModeReplaceSearch && glassOn && rightItem != nil && searchShown);
 
     CGPoint targetCenter;
     CGFloat midY = rightRaw && !CGRectIsEmpty(rightRaw.frame) ? CGRectGetMidY(rightRaw.frame) : CGRectGetMidY(container.bounds);
     if (mode == DKTopBarFPSModeReplaceSearch) {
         if (rightItem) {
             CGRect slotRect = [rightItem convertRect:rightItem.bounds toView:container];
-            CGFloat centerX = CGRectGetMaxX(slotRect) - 12.0 - circleDiameter / 2.0;
-            if (CGRectIsEmpty(slotRect)) centerX = CGRectGetWidth(container.bounds) - 12.0 - circleDiameter / 2.0;
+            CGFloat centerX = CGRectIsEmpty(slotRect)
+                ? (CGRectGetWidth(container.bounds) - 12.0 - circleDiameter / 2.0)
+                : (glassOn ? (CGRectGetMaxX(slotRect) - 12.0 - circleDiameter / 2.0) : CGRectGetMidX(slotRect));
             targetCenter = CGPointMake(centerX, midY);
-            if (rightItem.customView) rightItem.customView.alpha = 0.0;
+            DKFPSHideSearchCustomView(rightItem, YES);
         } else {
             targetCenter = CGPointMake(CGRectGetWidth(container.bounds) - 12.0 - circleDiameter / 2.0, midY);
         }
     } else {
-        if (rightItem.customView && rightItem.customView.alpha == 0.0) rightItem.customView.alpha = 1.0;
+        DKFPSHideSearchCustomView(rightItem, NO);
         CGFloat rightCircleCenterX = CGRectGetWidth(container.bounds) - 12.0 - circleDiameter / 2.0;
+        if (rightRaw && !CGRectIsEmpty(rightRaw.frame) && !glassOn) {
+            CGRect slotRect = [rightRaw convertRect:rightRaw.bounds toView:container];
+            rightCircleCenterX = MIN(rightCircleCenterX, CGRectGetMidX(slotRect));
+        }
         targetCenter = CGPointMake(rightCircleCenterX - circleDiameter - 8.0, midY);
     }
 
@@ -301,6 +324,7 @@ void DKTopBarFPSBadgeRefresh(void) {
     }
     for (AWEFeedTopBarContainer *container in gDKFPSContainers.allObjects) {
         DKTopBarFPSBadgeSync(container);
+        [container setNeedsLayout];
     }
 }
 
@@ -339,7 +363,6 @@ void DKTopBarFPSBadgeRefresh(void) {
 %end
 
 %ctor {
-    %init;
     DKSettingsRegister(DKKeyTopBarFPSBadge, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKSettingsWithInfo(
             DKMakeChoice(DKKeyTopBarFPSBadge, @"顶栏实时刷新率", @[ @"关闭", @"替换搜索位（点击仍可搜）", @"搜索左侧并列" ]),
@@ -350,4 +373,5 @@ void DKTopBarFPSBadgeRefresh(void) {
         AWESettingItemModel *item = DKMakeChoice(DKKeyTopBarFPSColorMode, @"刷新率圆钮配色", @[ @"随帧率变色", @"彩虹流光", @"跟随玻璃纯色" ]);
         return DKSettingsOnChange(item, ^{ DKTopBarFPSBadgeRefresh(); });
     });
+    %init;
 }

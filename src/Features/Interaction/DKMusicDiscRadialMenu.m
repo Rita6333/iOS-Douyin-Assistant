@@ -43,6 +43,7 @@ static BOOL gDKDiscCleanMode = NO;
 static double gDKDiscSpeed = 1.0;
 static NSHashTable<AWEElementStackView *> *gDKDiscStacks;
 static NSHashTable<UIViewController *> *gDKDiscControllers;
+static NSHashTable<AWEMusicCoverButton *> *gDKDiscButtons;
 
 static char kDKDiscTapGestureKey;
 static char kDKDiscPressGestureKey;
@@ -63,7 +64,7 @@ static BOOL DKDiscMenuEnabled(void) {
 }
 
 static BOOL DKDiscTapCleanEnabled(void) {
-    return DKDiscMenuEnabled() && DKPrefBool(DKKeyDiscTapClean);
+    return DKPrefBool(DKKeyDiscTapClean);
 }
 
 static UIVisualEffect *DKRadialGlassEffect(BOOL clear, BOOL highlighted) {
@@ -313,8 +314,8 @@ double DKMusicDiscCyclePlaybackSpeed(UIViewController *interactionVC) {
 @property (nonatomic, weak) UIViewController *interactionVC;
 @property (nonatomic, weak) AWEMusicCoverButton *sourceMusicButton;
 @property (nonatomic, weak) AWEElementStackView *rightStack;
-@property (nonatomic, weak) UIScrollView *pausedScrollView;
-@property (nonatomic) BOOL scrollWasEnabled;
+@property (nonatomic, strong) NSMutableArray<UIScrollView *> *pausedScrollViews;
+@property (nonatomic, strong) NSMutableArray<NSNumber *> *pausedScrollStates;
 @property (nonatomic) BOOL startedFromCleanMode;
 
 @property (nonatomic) CGPoint discCenter;
@@ -405,18 +406,26 @@ static void DKDiscBurstParticlesAt(UIView *host, CGPoint center) {
     });
 }
 
-static AWEFeedTopBarContainer *DKFindFeedTopBar(UIView *referenceView) {
+static UIView *DKFindViewOfClassInWindow(UIView *referenceView, NSString *className) {
     UIWindow *window = referenceView.window ?: DKPromptWindowForScene(nil);
     if (!window) return nil;
-    Class topBarCls = NSClassFromString(@"AWEFeedTopBarContainer");
-    if (!topBarCls) return nil;
+    Class cls = NSClassFromString(className);
+    if (!cls) return nil;
     NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:window];
-    for (NSUInteger i = 0; i < queue.count && i < 256; i++) {
+    for (NSUInteger i = 0; i < queue.count && i < 320; i++) {
         UIView *v = queue[i];
-        if ([v isKindOfClass:topBarCls] && !v.hidden) return (AWEFeedTopBarContainer *)v;
+        if ([v isKindOfClass:cls] && !v.hidden) return v;
         for (UIView *sub in v.subviews) [queue addObject:sub];
     }
     return nil;
+}
+
+static AWEFeedTopBarContainer *DKFindFeedTopBar(UIView *referenceView) {
+    return (AWEFeedTopBarContainer *)DKFindViewOfClassInWindow(referenceView, @"AWEFeedTopBarContainer");
+}
+
+static UIView *DKFindNormalTabBar(UIView *referenceView) {
+    return DKFindViewOfClassInWindow(referenceView, @"AWENormalModeTabBar");
 }
 
 static void DKApplyCleanChromeForVC(UIViewController *vc, BOOL clean, BOOL animated) {
@@ -467,6 +476,9 @@ static void DKApplyCleanChromeForVC(UIViewController *vc, BOOL clean, BOOL anima
 
     AWEFeedTopBarContainer *topBar = DKFindFeedTopBar(root);
     if (topBar) DKDiscSetViewCleanState(topBar, clean, animated);
+
+    UIView *tabBar = DKFindNormalTabBar(root);
+    if (tabBar) DKDiscSetViewCleanState(tabBar, clean, animated);
 }
 
 BOOL DKMusicDiscIsCleanMode(void) {
@@ -731,17 +743,17 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 }
 
 - (void)buildOuterArcTargets {
-    // 4 个外圈弧形玻璃按钮：保存、原声、文案、倍速，沿左侧半圆分布
-    // UIKit 坐标：pi = 正左，114°..142° 为左上方，218°..246° 为左下方
+    // 4 个外圈弧形玻璃按钮：自上而下依次为 保存、原声、文案、倍速，沿左侧半圆分布
+    // UIKit 坐标（Y 向下）：pi = 正左，218°..246° 为左上方，114°..142° 为左下方
     CGFloat rMid = 158.0;
     CGFloat halfThickness = 21.0;
 
     NSArray<NSDictionary *> *arcs = @[
-        @{@"kind": @(DKRadialTargetSave),     @"title": @"保存", @"sym": @"arrow.down.circle.fill", @"s": @(114.0), @"e": @(142.0)},
-        @{@"kind": @(DKRadialTargetAudio),    @"title": @"原声", @"sym": @"music.note",             @"s": @(148.5), @"e": @(176.5)},
-        @{@"kind": @(DKRadialTargetCopyText), @"title": @"文案", @"sym": @"doc.text.fill",          @"s": @(183.5), @"e": @(211.5)},
+        @{@"kind": @(DKRadialTargetSave),     @"title": @"保存", @"sym": @"arrow.down.circle.fill", @"s": @(218.0), @"e": @(246.0)},
+        @{@"kind": @(DKRadialTargetAudio),    @"title": @"原声", @"sym": @"music.note",             @"s": @(183.5), @"e": @(211.5)},
+        @{@"kind": @(DKRadialTargetCopyText), @"title": @"文案", @"sym": @"doc.text.fill",          @"s": @(148.5), @"e": @(176.5)},
         @{@"kind": @(DKRadialTargetSpeed),    @"title": (fabs(gDKDiscSpeed - 1.0) > 0.05 ? [NSString stringWithFormat:@"%.2gx", gDKDiscSpeed] : @"倍速"),
-          @"sym": @"speedometer", @"s": @(218.0), @"e": @(246.0)},
+          @"sym": @"speedometer", @"s": @(114.0), @"e": @(142.0)},
     ];
 
     for (NSDictionary *arc in arcs) {
@@ -1040,12 +1052,23 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
     }
 }
 
+- (void)restorePausedScrollViews {
+    NSUInteger count = MIN(_pausedScrollViews.count, _pausedScrollStates.count);
+    for (NSUInteger i = 0; i < count; i++) {
+        _pausedScrollViews[i].scrollEnabled = _pausedScrollStates[i].boolValue;
+    }
+    [_pausedScrollViews removeAllObjects];
+    [_pausedScrollStates removeAllObjects];
+}
+
+- (void)dealloc {
+    [self restorePausedScrollViews];
+}
+
 - (void)finishDragAtPoint:(CGPoint)pointInWindow {
     CGPoint pt = [self convertPoint:pointInWindow fromView:nil];
     DKRadialTargetProxy *target = [self hitTestTargetForPoint:pt];
-    if (_pausedScrollView) {
-        _pausedScrollView.scrollEnabled = _scrollWasEnabled;
-    }
+    [self restorePausedScrollViews];
 
     if (target) {
         [self executeTarget:target];
@@ -1091,10 +1114,18 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)other {
+    if (!other || !gestureRecognizer.view) return NO;
+    // 仅屏蔽同一唱片视图或其祖先链上的宿主手势，避免单双击暂停/原生长按菜单抢占唱片交互。
+    BOOL isSameOrAncestor = (other.view == gestureRecognizer.view) || [gestureRecognizer.view isDescendantOfView:other.view];
+    if (!isSameOrAncestor) return NO;
+
     if ([gestureRecognizer isKindOfClass:UITapGestureRecognizer.class] && DKDiscTapCleanEnabled()) {
-        if ([other isKindOfClass:UITapGestureRecognizer.class] &&
-            ((UITapGestureRecognizer *)other).numberOfTapsRequired == 1 &&
-            (other.view == gestureRecognizer.view || other.view == gestureRecognizer.view.superview)) {
+        if ([other isKindOfClass:UITapGestureRecognizer.class]) {
+            return YES;
+        }
+    }
+    if ([gestureRecognizer isKindOfClass:UILongPressGestureRecognizer.class] && DKDiscMenuEnabled()) {
+        if ([other isKindOfClass:UILongPressGestureRecognizer.class]) {
             return YES;
         }
     }
@@ -1149,12 +1180,14 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
                                                                 musicButton:button
                                                                  discCenter:center];
         overlay.startedFromCleanMode = wasClean;
-        for (UIView *p = rightStack.superview; p; p = p.superview) {
+        overlay.pausedScrollViews = [NSMutableArray array];
+        overlay.pausedScrollStates = [NSMutableArray array];
+        for (UIView *p = (rightStack ? rightStack.superview : button.superview); p; p = p.superview) {
             if ([p isKindOfClass:UIScrollView.class]) {
-                overlay.pausedScrollView = (UIScrollView *)p;
-                overlay.scrollWasEnabled = ((UIScrollView *)p).scrollEnabled;
-                ((UIScrollView *)p).scrollEnabled = NO;
-                break;
+                UIScrollView *sv = (UIScrollView *)p;
+                [overlay.pausedScrollViews addObject:sv];
+                [overlay.pausedScrollStates addObject:@(sv.scrollEnabled)];
+                sv.scrollEnabled = NO;
             }
         }
 
@@ -1175,25 +1208,36 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 
 - (void)attachToMusicButton:(AWEMusicCoverButton *)button stack:(AWEElementStackView *)stack {
     if (!button) return;
+    if (!gDKDiscButtons) gDKDiscButtons = [NSHashTable weakObjectsHashTable];
+    [gDKDiscButtons addObject:button];
+
+    BOOL wantTap = DKDiscTapCleanEnabled();
+    BOOL wantMenu = DKDiscMenuEnabled();
+    if (wantTap || wantMenu) {
+        button.userInteractionEnabled = YES;
+    }
+
     UITapGestureRecognizer *tap = objc_getAssociatedObject(button, &kDKDiscTapGestureKey);
     if (!tap) {
         tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(handleDiscTap:)];
+        tap.cancelsTouchesInView = YES;
         tap.delegate = self;
         [button addGestureRecognizer:tap];
         objc_setAssociatedObject(button, &kDKDiscTapGestureKey, tap, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    tap.enabled = DKDiscTapCleanEnabled();
+    tap.enabled = wantTap;
 
     UILongPressGestureRecognizer *press = objc_getAssociatedObject(button, &kDKDiscPressGestureKey);
     if (!press) {
         press = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(handleDiscLongPress:)];
         press.minimumPressDuration = 0.20;
         press.allowableMovement = 2500.0;
+        press.cancelsTouchesInView = YES;
         press.delegate = self;
         [button addGestureRecognizer:press];
         objc_setAssociatedObject(button, &kDKDiscPressGestureKey, press, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    press.enabled = DKDiscMenuEnabled();
+    press.enabled = wantMenu;
 
     if (tap && press) [tap requireGestureRecognizerToFail:press];
 }
@@ -1201,6 +1245,19 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 @end
 
 #pragma mark - 外部入口
+
+void DKMusicDiscAttachButton(AWEMusicCoverButton *button) {
+    if (!button || !DKPlayInteractionControllerForView(button)) return;
+    AWEElementStackView *stack = nil;
+    Class stackCls = NSClassFromString(@"AWEElementStackView");
+    for (UIView *p = button.superview; p; p = p.superview) {
+        if (stackCls && [p isKindOfClass:stackCls]) {
+            stack = (AWEElementStackView *)p;
+            break;
+        }
+    }
+    [[DKMusicDiscGestureHandler shared] attachToMusicButton:button stack:stack];
+}
 
 void DKMusicDiscRadialApplyStack(AWEElementStackView *stack) {
     if (!DKIsRightStack(stack)) return;
@@ -1258,5 +1315,8 @@ void DKMusicDiscRadialRefresh(void) {
     }
     for (AWEElementStackView *stack in gDKDiscStacks.allObjects) {
         DKMusicDiscRadialApplyStack(stack);
+    }
+    for (AWEMusicCoverButton *button in gDKDiscButtons.allObjects) {
+        DKMusicDiscAttachButton(button);
     }
 }

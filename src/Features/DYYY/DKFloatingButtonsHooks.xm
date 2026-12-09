@@ -287,51 +287,6 @@ static void DKFloatSyncInteractionController(UIViewController *controller) {
 #pragma mark - 构造器与设置注册
 
 %ctor {
-    DYYYStartExactInteractionCountHooks();
-
-    Class innerClass = objc_getClass("AWECommentPanelContainerSwiftImpl.CommentContainerInnerViewController");
-    if (innerClass && [innerClass isSubclassOfClass:UIViewController.class]) {
-        %init(DKCommentBlurCompatInnerGroup,
-              AWECommentPanelContainerSwiftImpl_CommentContainerInnerViewController = innerClass);
-    }
-
-    Class speedClass = objc_getClass("AWEPlayInteractionSpeedController");
-    if (speedClass && class_getInstanceMethod(speedClass, @selector(longPressSpeedControlDidChangeSpeed:))) {
-        %init(DKFloatLongPressSpeedGroup);
-    }
-
-    %init;
-
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [DYYYFloatingButtonCoordinator reloadConfiguration];
-        NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
-        if (!gDKFloatKeyWindowToken) {
-            gDKFloatKeyWindowToken = [center addObserverForName:UIWindowDidBecomeKeyNotification
-                                                         object:nil
-                                                          queue:NSOperationQueue.mainQueue
-                                                     usingBlock:^(__unused NSNotification *note) {
-                [DYYYFloatingButtonCoordinator reloadConfiguration];
-            }];
-        }
-        if (!gDKFloatActiveToken) {
-            gDKFloatActiveToken = [center addObserverForName:UIApplicationDidBecomeActiveNotification
-                                                      object:nil
-                                                       queue:NSOperationQueue.mainQueue
-                                                  usingBlock:^(__unused NSNotification *note) {
-                [DYYYFloatingButtonCoordinator setApplicationActive:YES];
-                [DYYYFloatingButtonCoordinator reloadConfiguration];
-            }];
-        }
-        if (!gDKFloatResignToken) {
-            gDKFloatResignToken = [center addObserverForName:UIApplicationWillResignActiveNotification
-                                                      object:nil
-                                                       queue:NSOperationQueue.mainQueue
-                                                  usingBlock:^(__unused NSNotification *note) {
-                [DYYYFloatingButtonCoordinator setApplicationActive:NO];
-            }];
-        }
-    });
-
     DKSettingsRegister(DKKeyFloatSpeedButton, ^AWESettingItemModel * {
         return DKSettingsOnChange(DKMakeSwitch(DKKeyFloatSpeedButton, @"启用悬浮倍速按钮",
             @"在播放界面显示可拖动悬浮倍速球，点击轮换倍速，长按锁定位置"), ^{
@@ -444,5 +399,50 @@ static void DKFloatSyncInteractionController(UIViewController *controller) {
             }
             [DKShimUtils showToast:@"已重置悬浮清屏按钮位置"];
         }));
+    });
+
+    DYYYStartExactInteractionCountHooks();
+
+    Class innerClass = objc_getClass("AWECommentPanelContainerSwiftImpl.CommentContainerInnerViewController");
+    if (innerClass && [innerClass isSubclassOfClass:UIViewController.class]) {
+        %init(DKCommentBlurCompatInnerGroup,
+              AWECommentPanelContainerSwiftImpl_CommentContainerInnerViewController = innerClass);
+    }
+
+    Class speedClass = objc_getClass("AWEPlayInteractionSpeedController");
+    if (speedClass && class_getInstanceMethod(speedClass, @selector(longPressSpeedControlDidChangeSpeed:))) {
+        %init(DKFloatLongPressSpeedGroup);
+    }
+
+    %init;
+
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [DYYYFloatingButtonCoordinator reloadConfiguration];
+        NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+        if (!gDKFloatKeyWindowToken) {
+            gDKFloatKeyWindowToken = [center addObserverForName:UIWindowDidBecomeKeyNotification
+                                                         object:nil
+                                                          queue:NSOperationQueue.mainQueue
+                                                     usingBlock:^(__unused NSNotification *note) {
+                [DYYYFloatingButtonCoordinator reloadConfiguration];
+            }];
+        }
+        if (!gDKFloatActiveToken) {
+            gDKFloatActiveToken = [center addObserverForName:UIApplicationDidBecomeActiveNotification
+                                                      object:nil
+                                                       queue:NSOperationQueue.mainQueue
+                                                  usingBlock:^(__unused NSNotification *note) {
+                [DYYYFloatingButtonCoordinator setApplicationActive:YES];
+                [DYYYFloatingButtonCoordinator reloadConfiguration];
+            }];
+        }
+        if (!gDKFloatResignToken) {
+            gDKFloatResignToken = [center addObserverForName:UIApplicationWillResignActiveNotification
+                                                      object:nil
+                                                       queue:NSOperationQueue.mainQueue
+                                                  usingBlock:^(__unused NSNotification *note) {
+                [DYYYFloatingButtonCoordinator setApplicationActive:NO];
+            }];
+        }
     });
 }

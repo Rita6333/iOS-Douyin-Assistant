@@ -496,33 +496,39 @@ static IMP DKHReplaceMethod(Class cls, Method m, SEL sel, IMP replacement) {
 }
 
 static void DKHInstallTypedRuntimeHooks(void) {
-    Class fansCls = objc_getClass("IESLivePrivilegeEntranceProfileViewModel");
-    if (fansCls) {
-        Method m = class_getInstanceMethod(fansCls, @selector(fansclubLevel));
-        if (m) {
-            NSMethodSignature *sig = [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(m)];
-            const char r = sig.methodReturnType[0];
-            if (sig.numberOfArguments == 2 && (r == 'q' || r == 'Q' || r == 'i' || r == 'I')) {
-                gOrigFansLevel = (NSInteger (*)(id, SEL))DKHReplaceMethod(fansCls, m, @selector(fansclubLevel), (IMP)DKHCustomFansLevel);
-            }
-        }
-    }
-
-    Class voiceCls = objc_getClass("AWEIMMessageAudioContent");
-    if (voiceCls) {
-        Method m = class_getInstanceMethod(voiceCls, @selector(setDuration:));
-        if (m) {
-            NSMethodSignature *sig = [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(m)];
-            if (sig.numberOfArguments == 3 && sig.methodReturnType[0] == 'v') {
-                const char arg = [sig getArgumentTypeAtIndex:2][0];
-                if (arg == 'q' || arg == 'Q' || arg == 'i' || arg == 'l') {
-                    gOrigVoiceSetDurationLL = (void (*)(id, SEL, long long))DKHReplaceMethod(voiceCls, m, @selector(setDuration:), (IMP)DKHCustomVoiceDurationLL);
-                } else if (arg == 'd' || arg == 'f') {
-                    gOrigVoiceSetDurationD = (void (*)(id, SEL, double))DKHReplaceMethod(voiceCls, m, @selector(setDuration:), (IMP)DKHCustomVoiceDurationD);
+    @try {
+        Class fansCls = objc_getClass("IESLivePrivilegeEntranceProfileViewModel");
+        if (fansCls) {
+            Method m = class_getInstanceMethod(fansCls, @selector(fansclubLevel));
+            const char *enc = m ? method_getTypeEncoding(m) : NULL;
+            if (m && enc && enc[0] != '\0') {
+                NSMethodSignature *sig = [NSMethodSignature signatureWithObjCTypes:enc];
+                const char r = sig.methodReturnType[0];
+                if (sig.numberOfArguments == 2 && (r == 'q' || r == 'Q' || r == 'i' || r == 'I')) {
+                    gOrigFansLevel = (NSInteger (*)(id, SEL))DKHReplaceMethod(fansCls, m, @selector(fansclubLevel), (IMP)DKHCustomFansLevel);
                 }
             }
         }
-    }
+    } @catch (__unused NSException *e) {}
+
+    @try {
+        Class voiceCls = objc_getClass("AWEIMMessageAudioContent");
+        if (voiceCls) {
+            Method m = class_getInstanceMethod(voiceCls, @selector(setDuration:));
+            const char *enc = m ? method_getTypeEncoding(m) : NULL;
+            if (m && enc && enc[0] != '\0') {
+                NSMethodSignature *sig = [NSMethodSignature signatureWithObjCTypes:enc];
+                if (sig.numberOfArguments == 3 && sig.methodReturnType[0] == 'v') {
+                    const char arg = [sig getArgumentTypeAtIndex:2][0];
+                    if (arg == 'q' || arg == 'Q' || arg == 'i' || arg == 'l') {
+                        gOrigVoiceSetDurationLL = (void (*)(id, SEL, long long))DKHReplaceMethod(voiceCls, m, @selector(setDuration:), (IMP)DKHCustomVoiceDurationLL);
+                    } else if (arg == 'd' || arg == 'f') {
+                        gOrigVoiceSetDurationD = (void (*)(id, SEL, double))DKHReplaceMethod(voiceCls, m, @selector(setDuration:), (IMP)DKHCustomVoiceDurationD);
+                    }
+                }
+            }
+        }
+    } @catch (__unused NSException *e) {}
 }
 
 static DKColorSample *DKHelperCommentColorSample(void) {
@@ -533,9 +539,6 @@ static DKColorSample *DKHelperCommentColorSample(void) {
 }
 
 %ctor {
-    DKHInstallTypedRuntimeHooks();
-    %init;
-
     DKSettingsRegister(DKKeyJailbreakBypass, ^AWESettingItemModel * {
         return DKMakeSwitch(DKKeyJailbreakBypass, @"屏蔽越狱与环境检测",
             @"拦截支付/安全组件、FileExists 及设备越狱状态探测（共 14 项探针）");
@@ -595,4 +598,7 @@ static DKColorSample *DKHelperCommentColorSample(void) {
         return DKMakeSwitch(DKKeyExchangeMediaUnlock, @"免交换查看私信交换媒体",
             @"将私信「问答/交换看图视频」消息标记为已解锁状态");
     });
+
+    DKHInstallTypedRuntimeHooks();
+    %init;
 }

@@ -42,6 +42,7 @@ static char kFoldMaskedHiddenKey;       // 被折叠条盖住的兄弟：抖音�
 // 会话内是否接管过槽位，用于未开启时跳过查找与还原。
 static BOOL gEverAttached = NO;
 static NSHashTable *gGlassCarriers = nil;
+static NSHashTable<UIView *> *gGlassSlots = nil;
 static NSHashTable *gClearedCovers = nil;
 static NSHashTable *gFoldMaskedViews = nil;
 static __weak UIWindowScene *gObservedScene = nil;
@@ -54,6 +55,8 @@ static __weak UIView *gLastInputContainer = nil;
 static NSHashTable<UIView *> *gEmoticonBars = nil;
 // 最近同步的评论控制器，供附件栏路径触发补同步。
 static __weak UIViewController *gLastController = nil;
+// 保存当前出现过的评论控制器，设置变更时立即同步仍在屏上的面板。
+static NSHashTable<UIViewController *> *gCommentControllers = nil;
 
 UIView *DKCommentGlassCurrentSlot(void) {
     return gLastPanelSlot;
@@ -462,6 +465,7 @@ static UIView *DKAttachGlass(UIView *slot, DKGlassShape shape, BOOL requireOpaqu
         [gGlassCarriers addObject:glass];
         gEverAttached = YES;
     }
+    [gGlassSlots addObject:slot];
 
     ((DKGlassFlexView *)glass).flexSourceView = slot;
     DKApplyGlassShape((UIVisualEffectView *)glass, slot, shape);
@@ -474,10 +478,12 @@ static void DKDetachGlass(UIView *slot) {
     if (!glass && !original) return;
 
     [glass removeFromSuperview];
-    if (original) slot.backgroundColor = original;
-
+    // 先解除接管标记，避免 UIView 底色钩子再次把还原色改成透明。
     objc_setAssociatedObject(slot, &kSlotOriginalColorKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     objc_setAssociatedObject(slot, &kSlotGlassKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [gGlassSlots removeObject:slot];
+    if (glass) [gGlassCarriers removeObject:glass];
+    if (original) slot.backgroundColor = original;
 }
 
 #pragma mark - 让位
@@ -678,6 +684,8 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
     if (panelGlass) {
         gLastPanelSlot = panel;
         gLastController = controller;
+        gLastInputContainer = inputContainer;
+        gLastFieldSlot = nil;
 
         DKEnsureBackmost(panel, panelGlass);
         DKClearCoverLayers(panel, kDKPanelCoverWalkDepth);
@@ -700,6 +708,26 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
     }
 }
 
+static void DKCommentGlassRefreshAll(void) API_AVAILABLE(ios(26.0)) {
+    if (!DKCommentGlassEnabled()) {
+        // 输入栏重建或控制器更换后，旧槽位可能已不在当前视图树内。
+        for (UIView *slot in gGlassSlots.allObjects) DKDetachGlass(slot);
+        DKRestoreAllCovers();
+        DKRestoreAllFoldMasks();
+        gLastPanelSlot = nil;
+        gLastInputContainer = nil;
+        gLastFieldSlot = nil;
+        return;
+    }
+    NSArray<UIViewController *> *controllers = gCommentControllers.allObjects;
+    for (UIViewController *controller in controllers) {
+        if (controller.viewIfLoaded.window) DKCommentGlassSync(controller);
+    }
+    if (gLastController.viewIfLoaded.window && ![controllers containsObject:gLastController]) {
+        DKCommentGlassSync(gLastController);
+    }
+}
+
 #pragma mark - Hook
 
 %group DKCommentGlassHooks
@@ -708,6 +736,7 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
 
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
+    [gCommentControllers addObject:self];
     DKCommentPadBackdropSync(self);
     if (@available(iOS 26.0, *)) DKCommentGlassSync(self);
 }
@@ -715,10 +744,13 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
     DKCommentPadBackdropSync(self);
+    [gCommentControllers addObject:self];
+    if (@available(iOS 26.0, *)) DKCommentGlassSync(self);
 }
 
 - (void)viewDidLayoutSubviews {
     %orig;
+    [gCommentControllers addObject:self];
     DKCommentPadBackdropSync(self);
     if (@available(iOS 26.0, *)) DKCommentGlassSync(self);
 }
@@ -728,9 +760,12 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
 %hook UIView
 
 - (void)setBackgroundColor:(UIColor *)color {
-    if ((objc_getAssociatedObject(self, &kCoverOriginalColorKey)
-         || objc_getAssociatedObject(self, &kSlotOriginalColorKey))
-        && DKColorIsOpaque(color)) {
+    BOOL cover = objc_getAssociatedObject(self, &kCoverOriginalColorKey) != nil;
+    BOOL slot = objc_getAssociatedObject(self, &kSlotOriginalColorKey) != nil;
+    if ((cover || slot) && DKCommentGlassEnabled() && DKColorIsOpaque(color)) {
+        // 记住宿主随主题和评论状态写入的最新颜色，关闭玻璃时据此还原。
+        if (cover) objc_setAssociatedObject(self, &kCoverOriginalColorKey, color, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (slot) objc_setAssociatedObject(self, &kSlotOriginalColorKey, color, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         %orig(UIColor.clearColor);
         return;
     }
@@ -830,19 +865,24 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
 
 %ctor {
     gGlassCarriers = [NSHashTable weakObjectsHashTable];
+    gGlassSlots = [NSHashTable weakObjectsHashTable];
     gClearedCovers = [NSHashTable weakObjectsHashTable];
     gFoldMaskedViews = [NSHashTable weakObjectsHashTable];
     gEmoticonBars = [NSHashTable weakObjectsHashTable];
+    gCommentControllers = [NSHashTable weakObjectsHashTable];
 
     DKSettingsRegister(DKKeyCommentGlass, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeGlassChoice(DKKeyCommentGlass, DKKeyCommentGlassClear, @"评论区液态玻璃", ^{
             void (^refresh)(void) = ^{
                 DKCommentPadBackdropRefresh();
-                UIView *slot = gLastPanelSlot;
-                UIUserInterfaceStyle current = gGlassStyle;
-                if (slot.window.windowScene) current = DKGlassStyleForView(slot);
-                else if (current == UIUserInterfaceStyleUnspecified && slot) current = DKGlassStyleForView(slot);
-                if (@available(iOS 26.0, *)) DKApplyGlassStyle(current, YES);
+                if (@available(iOS 26.0, *)) {
+                    DKCommentGlassRefreshAll();
+                    UIView *slot = gLastPanelSlot;
+                    UIUserInterfaceStyle current = gGlassStyle;
+                    if (slot.window.windowScene) current = DKGlassStyleForView(slot);
+                    else if (current == UIUserInterfaceStyleUnspecified && slot) current = DKGlassStyleForView(slot);
+                    DKApplyGlassStyle(current, YES);
+                }
             };
             if ([NSThread isMainThread]) refresh();
             else dispatch_async(dispatch_get_main_queue(), refresh);

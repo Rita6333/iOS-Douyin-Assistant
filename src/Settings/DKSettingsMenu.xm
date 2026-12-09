@@ -308,7 +308,8 @@ static AWESettingBaseViewController *DKMakeMainPage(void) {
     AWESettingSectionModel *unplaced = DKBuildUnplacedSection();
     if (unplaced) [sections addObject:unplaced];
 
-    AWESettingBaseViewController *page = DKMakeSettingsPage(@"抖音助手", sections);
+    NSString *title = [NSString stringWithFormat:@"抖音助手 v%@", DK_VERSION];
+    AWESettingBaseViewController *page = DKMakeSettingsPage(title, sections);
     DKSearchSetPagePath(page, @[]);
     gSettingsPresenter = page;
     return page;

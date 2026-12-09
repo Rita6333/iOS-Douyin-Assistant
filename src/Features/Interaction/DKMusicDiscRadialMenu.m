@@ -1,6 +1,7 @@
 // DKMusicDiscRadialMenu.m — 音乐唱片交互盘核心视图、弧形玻璃菜单绘制、星空粒子与滑选拖拽动效。
 
 #import "DKMusicDiscRadialMenu.h"
+#import "DYYYFloatingButtonCoordinator.h"
 #import "DKInteractionIconRules.h"
 #import "DKKeys.h"
 #import "DKMediaResolver.h"
@@ -51,6 +52,7 @@ static char kDKDiscPressGestureKey;
 static char kDKDiscButtonRoleKey;
 static char kDKDiscOriginalAlphaKey;
 static char kDKDiscCleanHiddenAppliedKey;
+static char kDKDiscOriginalTransformKey;
 
 #pragma mark - 工具与数据提取
 
@@ -210,6 +212,53 @@ static DKRadialTargetKind DKRoleForVideoButton(AWEFeedVideoButton *button, NSUIn
         case 3: return DKRadialTargetShare;
         default: return DKRadialTargetNone;
     }
+}
+
+static BOOL DKDiscActivateShareButton(UIControl *button) {
+    if (![button isKindOfClass:UIControl.class] || !button.enabled) return NO;
+    void (^block)(void) = DKSafeKVC(button, @"touchUpInsideBlock");
+    if (block) {
+        block();
+        return YES;
+    }
+    if (!(button.allControlEvents & UIControlEventTouchUpInside)) return NO;
+    [button sendActionsForControlEvents:UIControlEventTouchUpInside];
+    return YES;
+}
+
+BOOL DKMusicDiscShareCurrentVideo(UIWindowScene *scene) {
+    if (!NSThread.isMainThread || !scene) return NO;
+    UIWindow *window = DKPromptWindowForScene(scene);
+    if (!window) return NO;
+
+    CGPoint center = CGPointMake(CGRectGetMidX(window.bounds), CGRectGetMidY(window.bounds));
+    UIView *hit = [window hitTest:center withEvent:nil];
+    UIViewController *current = nil;
+    for (UIViewController *controller in gDKDiscControllers.allObjects) {
+        UIView *root = controller.viewIfLoaded;
+        if (root.window != window || ![DYYYFloatingButtonCoordinator isControllerVisible:controller]) continue;
+        if (!CGRectContainsPoint(root.bounds, [root convertPoint:center fromView:window])) continue;
+        // 播放画面和交互层可以是同一 cell 的兄弟视图。用实际命中的 cell 排除预载或被遮盖的作品。
+        UIView *page = root;
+        for (UIView *view = root; view && view != window; view = view.superview) {
+            if ([view isKindOfClass:UITableViewCell.class] || [view isKindOfClass:UICollectionViewCell.class]) {
+                page = view;
+                break;
+            }
+        }
+        if (![hit isDescendantOfView:page]) continue;
+        if (current) return NO;
+        current = controller;
+    }
+    NSMutableArray<AWEFeedVideoButton *> *buttons = [NSMutableArray array];
+    DKCollectViewsOfClass(current.viewIfLoaded, NSClassFromString(@"AWEFeedVideoButton"), buttons);
+    for (AWEFeedVideoButton *button in buttons) {
+        if (DKPlayInteractionControllerForView(button) != current) continue;
+        // 允许从清屏模式分享。按钮须由资源名识别，行顺序会随宿主配置变化。
+        if (DKRoleForVideoButton(button, NSNotFound) == DKRadialTargetShare &&
+            DKDiscActivateShareButton(button)) return YES;
+    }
+    return NO;
 }
 
 #pragma mark - 倍速统一工具
@@ -471,18 +520,27 @@ static void DKApplyCleanChromeForVC(UIViewController *vc, BOOL clean, BOOL anima
                     if (row == musicRow) {
                         // 清屏模式下始终确保唱片行可见：VC 首次布局前 musicRow 可能为 nil，
                         // 导致该行被意外隐藏（kDKDiscCleanHiddenAppliedKey 已置），此处显式恢复。
-                        // 对本就可见的行无副作用（clean=NO 时下方 else 分支负责恢复，无需干预）。
-                        if (clean) DKDiscSetViewCleanState(row, NO, animated);
+                        DKDiscSetViewCleanState(row, NO, animated);
                         continue;
                     }
                     DKDiscSetViewCleanState(row, clean, animated);
                     // 收拢进唱片动效：隐藏时朝唱片中心平移并缩放聚拢，恢复时弹回原位
-                    CGAffineTransform targetT = CGAffineTransformIdentity;
+                    NSValue *originalValue = objc_getAssociatedObject(row, &kDKDiscOriginalTransformKey);
+                    if (clean && !originalValue) {
+                        originalValue = [NSValue valueWithCGAffineTransform:row.transform];
+                        objc_setAssociatedObject(row, &kDKDiscOriginalTransformKey, originalValue, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                    }
+                    CGAffineTransform original = originalValue ? originalValue.CGAffineTransformValue : row.transform;
+                    CGAffineTransform targetT = original;
                     if (clean && musicRow) {
                         CGFloat dx = targetMusicCenter.x - row.center.x;
                         CGFloat dy = targetMusicCenter.y - row.center.y;
-                        targetT = CGAffineTransformConcat(CGAffineTransformMakeScale(0.32, 0.32),
-                                                          CGAffineTransformMakeTranslation(dx, dy));
+                        CGAffineTransform collapse = CGAffineTransformConcat(CGAffineTransformMakeScale(0.32, 0.32),
+                                                                             CGAffineTransformMakeTranslation(dx, dy));
+                        targetT = CGAffineTransformConcat(original, collapse);
+                    }
+                    if (!clean) {
+                        objc_setAssociatedObject(row, &kDKDiscOriginalTransformKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
                     }
                     if (animated) {
                         [UIView animateWithDuration:0.32 delay:0 usingSpringWithDamping:0.84 initialSpringVelocity:0.45
@@ -493,13 +551,27 @@ static void DKApplyCleanChromeForVC(UIViewController *vc, BOOL clean, BOOL anima
                         row.transform = targetT;
                     }
                 }
-                if (musicRow && stack.window) {
-                    CGFloat screenH = CGRectGetHeight(stack.window.bounds);
-                    CGFloat targetWindowY = screenH * 0.62;
-                    CGPoint musicInWindow = [stack convertPoint:musicRow.center toView:stack.window];
-                    CGFloat deltaY = clean ? (targetWindowY - (musicInWindow.y - musicRow.transform.ty)) : 0.0;
+                if (musicRow) {
+                    NSValue *originalValue = objc_getAssociatedObject(musicRow, &kDKDiscOriginalTransformKey);
+                    if (clean && !originalValue) {
+                        originalValue = [NSValue valueWithCGAffineTransform:musicRow.transform];
+                        objc_setAssociatedObject(musicRow, &kDKDiscOriginalTransformKey, originalValue, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                    }
+                    CGAffineTransform original = originalValue ? originalValue.CGAffineTransformValue : musicRow.transform;
+                    CGAffineTransform target = original;
+                    if (clean && stack.window) {
+                        CGPoint nativeCenter = CGPointMake(musicRow.center.x + original.tx, musicRow.center.y + original.ty);
+                        CGPoint targetWindowPoint = [stack convertPoint:nativeCenter toView:stack.window];
+                        targetWindowPoint.y = CGRectGetHeight(stack.window.bounds) * 0.62;
+                        CGPoint targetInStack = [stack convertPoint:targetWindowPoint fromView:stack.window];
+                        // row.center 不含 transform，直接计算目标平移，重复布局不会累加上次位移。
+                        target.ty = targetInStack.y - musicRow.center.y;
+                    }
+                    if (!clean) {
+                        objc_setAssociatedObject(musicRow, &kDKDiscOriginalTransformKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                    }
                     void (^moveBlock)(void) = ^{
-                        musicRow.transform = clean ? CGAffineTransformMakeTranslation(0, deltaY) : CGAffineTransformIdentity;
+                        musicRow.transform = target;
                     };
                     if (animated) {
                         [UIView animateWithDuration:0.36 delay:0 usingSpringWithDamping:0.82 initialSpringVelocity:0.4 options:UIViewAnimationOptionBeginFromCurrentState animations:moveBlock completion:nil];
@@ -1180,9 +1252,11 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
             }
             break;
         }
+        case DKRadialTargetShare:
+            DKDiscActivateShareButton((UIControl *)proxy.nativeControl);
+            break;
         case DKRadialTargetLike:
         case DKRadialTargetFavorite:
-        case DKRadialTargetShare:
         case DKRadialTargetAvatar: {
             UIView *ctrl = proxy.nativeControl;
             void (^block)(void) = DKSafeKVC(ctrl, @"touchUpInsideBlock");

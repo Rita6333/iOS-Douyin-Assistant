@@ -7,6 +7,7 @@
 #import "DouyinHeaders.h"
 
 #import <PhotosUI/PhotosUI.h>
+#import <math.h>
 #import <objc/runtime.h>
 
 typedef NS_ENUM(NSInteger, DKProgressPetStyle) {
@@ -188,14 +189,22 @@ static NSArray<UIImage *> *DKPetFramesForStyle(DKProgressPetStyle style) {
 
 @interface DKProgressPetView : UIImageView
 @property (nonatomic, weak) AWEFeedProgressSlider *slider;
-@property (nonatomic) double ratio;
+@property (nonatomic) double fallbackRatio;
 @property (nonatomic) BOOL wakeup;
 @property (nonatomic, strong) NSTimer *animTimer;
 @property (nonatomic) NSUInteger step;
 @property (nonatomic, copy) NSArray<UIImage *> *frames;
-- (void)updateRatioWithElapsed:(double)elapsed total:(double)total;
 - (void)syncPositionAndStyle;
 @end
+
+// 宿主滑块的 value 按实际类型装箱。无法取得归一化值时使用播放器时间。
+static double DKPetSliderRatio(AWEFeedProgressSlider *slider, double fallback) {
+    if (![slider respondsToSelector:@selector(value)]) return fallback;
+    id value = [slider valueForKey:@"value"];
+    if (![value isKindOfClass:NSNumber.class]) return fallback;
+    double raw = [value doubleValue];
+    return isfinite(raw) && raw >= 0 && raw <= 1 ? raw : fallback;
+}
 
 @implementation DKProgressPetView
 
@@ -266,63 +275,68 @@ static NSArray<UIImage *> *DKPetFramesForStyle(DKProgressPetStyle style) {
     }
 }
 
-- (void)updateRatioWithElapsed:(double)elapsed total:(double)total {
-    double ratio = (total > 0.0) ? MAX(0.0, MIN(1.0, elapsed / total)) : 0.0;
-    _ratio = ratio;
-    [self syncPositionAndStyle];
-}
-
 - (void)syncPositionAndStyle {
     AWEFeedProgressSlider *slider = self.slider;
-    if (!slider || !self.superview) return;
-    UIView *sliderSuper = slider.superview;
-    if (!sliderSuper) return;
-    CGRect bar = [self.superview convertRect:slider.frame fromView:sliderSuper];
-    if (CGRectIsEmpty(bar)) return;
+    UIView *container = self.superview;
+    if (!slider || !container || ![slider isDescendantOfView:container] || CGRectIsEmpty(slider.bounds)) {
+        self.hidden = YES;
+        return;
+    }
 
-    // 抖音可视进度线贴在 AWEFeedProgressSlider 底边（maxY - 1.5），小宠物紧贴进度线上方奔跑，不侵入上方相关搜索栏。
+    double ratio = DKPetSliderRatio(slider, _fallbackRatio);
+    UIView *track = [slider respondsToSelector:@selector(sliderRightView)] ? slider.sliderRightView : nil;
+    BOOL hasTrack = [track isDescendantOfView:slider] && !CGRectIsEmpty(track.bounds);
+    UIView *source = hasTrack ? track : slider;
+    CGRect bounds = source.bounds;
+    CGFloat x = CGRectGetMinX(bounds) + CGRectGetWidth(bounds) * ratio;
+    CGFloat y = hasTrack ? CGRectGetMidY(bounds) : CGRectGetMaxY(bounds) - 1.5;
+    CGPoint tip = [source convertPoint:CGPointMake(x, y) toView:container];
     CGFloat petSize = 18.0;
-    CGFloat x = CGRectGetMinX(bar) + MAX(petSize * 0.5, MIN(CGRectGetWidth(bar) - petSize * 0.5, CGRectGetWidth(bar) * _ratio));
-    CGFloat trackY = CGRectGetMaxY(bar) - 1.5;
-    CGFloat y = trackY - petSize * 0.44;
     self.bounds = CGRectMake(0, 0, petSize, petSize);
-    self.center = CGPointMake(x, y);
+    self.center = CGPointMake(tip.x, tip.y - petSize * 0.44);
     AWEDProgressCoreContainer *core = DKPetProgressCore(slider);
     BOOL stableTransparent = !_wakeup && core && [core respondsToSelector:@selector(shouldTransparentProgressSliderOnStableState)]
         && [core shouldTransparentProgressSliderOnStableState];
-    self.hidden = slider.hidden;
-    self.alpha = (stableTransparent || slider.alpha > 0.01) ? 1.0 : 0.0;
+    CGFloat alpha = stableTransparent ? 1.0 : slider.alpha;
+    BOOL hidden = slider.hidden || DKPrefBool(DKKeyHideVideoProgress);
+    for (UIView *v = slider.superview; v != container; v = v.superview) {
+        hidden |= v.hidden;
+        alpha *= v.alpha;
+    }
+    self.hidden = hidden;
+    self.alpha = alpha;
 }
 
 @end
 
-static AWEFeedProgressSlider *DKPetSliderSearch(UIView *view, NSInteger depth) {
-    if (!view || depth <= 0) return nil;
+static AWEFeedProgressSlider *DKPetSliderIn(UIView *view) {
     Class sliderClass = NSClassFromString(@"AWEFeedProgressSlider");
-    if (!sliderClass) return nil;
+    Class containerClass = NSClassFromString(@"AWEDPlayerProgressContainerView");
     for (UIView *sub in view.subviews) {
         if ([sub isKindOfClass:sliderClass]) return (AWEFeedProgressSlider *)sub;
     }
-    if (depth > 1) {
-        for (UIView *sub in view.subviews) {
-            AWEFeedProgressSlider *found = DKPetSliderSearch(sub, depth - 1);
-            if (found) return found;
-        }
+    for (UIView *sub in view.subviews) {
+        if ([sub isKindOfClass:containerClass]) continue;
+        AWEFeedProgressSlider *found = DKPetSliderIn(sub);
+        if (found) return found;
     }
     return nil;
 }
 
-static AWEFeedProgressSlider *DKPetSliderIn(UIView *container) {
-    return DKPetSliderSearch(container, 3);
-}
-
-static DKProgressPetView *DKPetViewOf(UIView *container) {
-    for (UIView *v = container; v; v = v.superview) {
+static DKProgressPetView *DKPetForSlider(AWEFeedProgressSlider *slider) {
+    for (UIView *v = slider.superview; v; v = v.superview) {
         DKProgressPetView *pet = objc_getAssociatedObject(v, &kDKProgressPetViewKey);
-        if (pet) return pet;
-        if (v.superview == nil || [v isKindOfClass:NSClassFromString(@"AWEDPlayerProgressContainerView")]) break;
+        if (pet) return pet.slider == slider ? pet : nil;
+        if ([v isKindOfClass:NSClassFromString(@"AWEDPlayerProgressContainerView")]) break;
     }
     return nil;
+}
+
+static double DKPetPlaybackRatio(AWEDProgressCoreContainer *core, double elapsed, double duration) {
+    double milliseconds = [core respondsToSelector:@selector(videoDuration)] ? [core videoDuration] : 0.0;
+    double seconds = isfinite(milliseconds) && milliseconds > 0 ? milliseconds / 1000.0 : duration;
+    if (!isfinite(seconds) || seconds <= 0 || !isfinite(elapsed)) return 0;
+    return MAX(0.0, MIN(1.0, elapsed / seconds));
 }
 
 void DKProgressPetLayoutContainer(UIView *container) {
@@ -339,23 +353,18 @@ void DKProgressPetLayoutContainer(UIView *container) {
         }
         return;
     }
-    BOOL newlyCreated = (pet == nil);
     if (!pet) {
         pet = [[DKProgressPetView alloc] initWithFrame:CGRectZero];
         objc_setAssociatedObject(container, &kDKProgressPetViewKey, pet, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [container addSubview:pet];
     }
-    pet.slider = slider;
-    if (newlyCreated) {
+    if (pet.slider != slider) {
+        pet.slider = slider;
         AWEDProgressCoreContainer *core = DKPetProgressCore(slider);
-        double totalMs = [core respondsToSelector:@selector(videoDuration)] ? [core videoDuration] : 0.0;
-        double lastSec = [core respondsToSelector:@selector(lastProgressDuration)] ? [core lastProgressDuration] : 0.0;
-        if (totalMs > 0.0 && lastSec >= 0.0) {
-            pet.ratio = MAX(0.0, MIN(1.0, lastSec / (totalMs / 1000.0)));
-        } else if ([slider respondsToSelector:@selector(value)]) {
-            float v = [(UISlider *)slider value];
-            if (v >= 0.0f && v <= 1.0f) pet.ratio = v;
-        }
+        double elapsed = [core respondsToSelector:@selector(lastProgressDuration)] ? [core lastProgressDuration] : 0.0;
+        pet.fallbackRatio = DKPetPlaybackRatio(core, elapsed, 0.0);
+        AWEDProgressStateChangeContainer *state = [core respondsToSelector:@selector(stateChangeContainer)] ? [core stateChangeContainer] : nil;
+        pet.wakeup = [state respondsToSelector:@selector(currentState)] && [state currentState] == kDKPetProgressStateWakeup;
     }
     [pet syncPositionAndStyle];
     [container bringSubviewToFront:pet];
@@ -367,7 +376,7 @@ void DKProgressPetRefresh(void) {
         return;
     }
     for (UIView *container in gDKProgressPetContainers.allObjects) {
-        DKProgressPetView *pet = DKPetViewOf(container);
+        DKProgressPetView *pet = objc_getAssociatedObject(container, &kDKProgressPetViewKey);
         if (pet) [pet reloadFrames];
         DKProgressPetLayoutContainer(container);
     }
@@ -378,18 +387,17 @@ void DKProgressPetRefresh(void) {
 - (void)updateProgressSliderWithTime:(double)time totalDuration:(double)duration {
     %orig;
     if (!DKPrefBool(DKKeyProgressPet)) return;
-    AWEFeedProgressSlider *slider = self.progressSlider;
-    double totalSec = [self videoDuration] > 0 ? [self videoDuration] / 1000.0 : duration;
-    DKProgressPetView *pet = DKPetViewOf(slider);
+    DKProgressPetView *pet = DKPetForSlider(self.progressSlider);
     if (pet) {
-        [pet updateRatioWithElapsed:time total:totalSec];
+        pet.fallbackRatio = DKPetPlaybackRatio(self, time, duration);
+        [pet syncPositionAndStyle];
     }
 }
 
 - (void)setProgressState:(long long)state {
     %orig;
     if (!DKPrefBool(DKKeyProgressPet)) return;
-    DKProgressPetView *pet = DKPetViewOf(self.progressSlider);
+    DKProgressPetView *pet = DKPetForSlider(self.progressSlider);
     if (pet) pet.wakeup = (state == kDKPetProgressStateWakeup);
 }
 
@@ -397,10 +405,15 @@ void DKProgressPetRefresh(void) {
 
 %hook AWEFeedProgressSlider
 
+- (void)layoutSubviews {
+    %orig;
+    if (DKPrefBool(DKKeyProgressPet)) [DKPetForSlider(self) syncPositionAndStyle];
+}
+
 - (void)setFrame:(CGRect)frame {
     %orig;
     if (DKPrefBool(DKKeyProgressPet)) {
-        DKProgressPetView *pet = DKPetViewOf(self);
+        DKProgressPetView *pet = DKPetForSlider(self);
         if (pet) [pet syncPositionAndStyle];
     }
 }
@@ -408,7 +421,7 @@ void DKProgressPetRefresh(void) {
 - (void)setAlpha:(CGFloat)alpha {
     %orig;
     if (DKPrefBool(DKKeyProgressPet)) {
-        DKProgressPetView *pet = DKPetViewOf(self);
+        DKProgressPetView *pet = DKPetForSlider(self);
         if (pet) [pet syncPositionAndStyle];
     }
 }
@@ -416,11 +429,25 @@ void DKProgressPetRefresh(void) {
 - (void)setHidden:(BOOL)hidden {
     %orig;
     if (DKPrefBool(DKKeyProgressPet)) {
-        DKProgressPetView *pet = DKPetViewOf(self);
+        DKProgressPetView *pet = DKPetForSlider(self);
         if (pet) [pet syncPositionAndStyle];
     }
 }
 
+%end
+
+%group DKProgressPetValueHooks
+%hook AWEFeedProgressSlider
+
+- (void)setValue:(float)value {
+    %orig;
+    if (!DKPrefBool(DKKeyProgressPet)) return;
+    DKProgressPetView *pet = DKPetForSlider(self);
+    if (isfinite(value) && value >= 0 && value <= 1) pet.fallbackRatio = value;
+    [pet syncPositionAndStyle];
+}
+
+%end
 %end
 
 @interface DKProgressPetPickerDelegate : NSObject <PHPickerViewControllerDelegate>
@@ -485,4 +512,13 @@ void DKProgressPetRefresh(void) {
         return DKSettingsWithoutBackup(item);
     });
     %init;
+    Method setter = class_getInstanceMethod(NSClassFromString(@"AWEFeedProgressSlider"), @selector(setValue:));
+    if (setter && method_getNumberOfArguments(setter) == 3) {
+        char argType[16], retType[16];
+        method_getArgumentType(setter, 2, argType, sizeof(argType));
+        method_getReturnType(setter, retType, sizeof(retType));
+        if (argType[0] == 'f' && retType[0] == 'v') {
+            %init(DKProgressPetValueHooks);
+        }
+    }
 }

@@ -45,6 +45,7 @@ static const CGFloat kDKPlusIconInset = 14.0;
 static const CGFloat kDKPlusIconCustomInset = 7.0;
 static const CGFloat kDKPlusIconCameraInset = 15.0;
 static const CGFloat kDKItemIconSide = 26.0;
+static const CGFloat kDKQuickPillWidthRatio = 1.72;
 static const CGFloat kDKItemIconTextSide = 24.0;
 // 收缩圆键未读红点直径（随宿主缩放）及相对图标边长的偏移比。
 static const CGFloat kDKCollapseDotSide = 10.0;
@@ -92,13 +93,13 @@ static UIImage *gPlusSourceIcon = nil;
 static UIVisualEffectView *gQuickPill = nil;
 static UIButton *gQuickBoltBtn = nil;
 static UIButton *gQuickPlaneBtn = nil;
-static UILabel *gQuickBadgeLabel = nil;
 static UIVisualEffectView *gProfileKey = nil;
 static UIImageView *gProfileAvatar = nil;
 static UIButton *gProfileHit = nil;
 static __weak UIView *gProfileButton = nil;
 static NSInteger gProfileKind = -1;
 static BOOL gProfileAvatarLoaded = NO;
+static BOOL gProfileSelected = NO;
 
 UITabBar *DKGlassTabBarCurrent(void) {
     return gBar;
@@ -315,6 +316,7 @@ static UIImage *DKGlassTitleImage(NSString *title, UIColor *color);
 static UIUserInterfaceStyle gInkStyle = UIUserInterfaceStyleUnspecified;
 // 宿主文字色指针缓存，避免逐帧重复解析。
 static UIColor *gInkHostColor = nil;
+static UIUserInterfaceStyle gInkHostStyle = UIUserInterfaceStyleUnspecified;
 static BOOL gInkHostIsLight = NO;
 // 诊断计数与取色来源，供状态接口输出。
 static NSString *gInkSource = nil;
@@ -358,11 +360,12 @@ static void DKGlassApplyItemImages(void) {
         if (![tabID isKindOfClass:NSString.class]) tabID = nil;
         // 收缩态圆键显示选中项图标，其余项保持原样。
         if (gCollapsed && item == gBar.selectedItem && DKTabBarHasIcon(tabID)) {
-            item.image = item.selectedImage = DKGlassCircleImage(tabID);
+            item.image = item.selectedImage = DKGlassCircleImage(gProfileSelected ? @"homepage_profile" : tabID);
             return;
         }
         item.image = DKGlassItemImage(tabID, title, NO, normal);
-        item.selectedImage = DKGlassItemImage(tabID, title, YES, selected);
+        item.selectedImage = gProfileSelected ? item.image
+            : DKGlassItemImage(tabID, title, YES, selected);
     }];
 }
 
@@ -375,7 +378,9 @@ static UIColor *DKGlassHostTitleColor(NSArray *buttons, NSInteger selectedIndex)
         if ([DKGlassValue(button, @"type") longLongValue] == kDKPlusButtonType) continue;
         if ([DKGlassValue(button, @"validIndex") integerValue] != selectedIndex) continue;
         id inner = DKGlassValue(button, @"innerView");
-        return DKGlassValue(DKGlassValue(inner, @"label"), @"textColor");
+        id color = DKGlassValue(DKGlassValue(inner, @"config"), @"textColor");
+        if (![color isKindOfClass:UIColor.class]) color = DKGlassValue(DKGlassValue(inner, @"label"), @"textColor");
+        return [color isKindOfClass:UIColor.class] ? color : nil;
     }
     return nil;
 }
@@ -387,8 +392,9 @@ static UIUserInterfaceStyle DKGlassInkStyleFor(NSArray *buttons, NSInteger selec
         gInkSource = @"宿主文字色取不到，回落场景 trait";
         return gInkStyle != UIUserInterfaceStyleUnspecified ? gInkStyle : fallback;
     }
-    if (host == gInkHostColor) return gInkHostIsLight ? UIUserInterfaceStyleLight
-                                                      : UIUserInterfaceStyleDark;
+    if (host == gInkHostColor && fallback == gInkHostStyle) {
+        return gInkHostIsLight ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark;
+    }
 
     // 宿主给的可能是动态色，按当前场景解析后才是真值。
     UIColor *resolved = [host resolvedColorWithTraitCollection:
@@ -400,6 +406,7 @@ static UIUserInterfaceStyle DKGlassInkStyleFor(NSArray *buttons, NSInteger selec
     }
 
     gInkHostColor = host;
+    gInkHostStyle = fallback;
     gInkHostIsLight = DKGlassColorIsInk(resolved);
     gInkSource = [NSString stringWithFormat:@"宿主文字色 %@", resolved];
     gInkResolveCount++;
@@ -589,6 +596,8 @@ static void DKGlassSyncPlusIcon(UIView *button) {
 
 @interface DKGlassTabBarProxy : NSObject <UITabBarDelegate, UITabBarControllerDelegate>
 - (void)plusKeyDidTap;
+- (void)openSettings;
+- (void)profileDidLongPress:(UILongPressGestureRecognizer *)gesture;
 - (void)quickBoltDidTap;
 - (void)quickBoltDidLongPress:(UILongPressGestureRecognizer *)gesture;
 - (void)quickPlaneDidTap;
@@ -606,8 +615,14 @@ static void DKGlassSyncPlusIcon(UIView *button) {
     }
 }
 
+- (void)openSettings {
+    UITabBarController *controller = gDouyinBar ? DKGlassControllerForView(gDouyinBar) : nil;
+    if (controller) DKSettingsOpenMain(controller);
+}
+
 - (void)quickBoltDidTap {
-    [self plusKeyDidTap];
+    // 闪电是插件功能入口，拍摄入口仍由独立圆键承载。
+    [self openSettings];
 }
 
 - (void)quickBoltDidLongPress:(UILongPressGestureRecognizer *)gesture {
@@ -622,10 +637,16 @@ static void DKGlassSyncPlusIcon(UIView *button) {
 }
 
 - (void)quickPlaneDidTap {
-    UITabBarController *controller = gDouyinBar ? DKGlassControllerForView(gDouyinBar) : nil;
-    if (controller) {
-        DKSettingsOpenMain(controller);
-    }
+    UIWindowScene *scene = DKPromptSceneForResponder(gDouyinBar);
+    if (DKMusicDiscShareCurrentVideo(scene)) return;
+    DKPromptContent *content = [DKPromptContent new];
+    content.title = @"当前页面没有可分享的作品";
+    content.tone = DKPromptToneInformation;
+    DKPromptPostResult(content, scene, @"tripod_share");
+}
+
+- (void)profileDidLongPress:(UILongPressGestureRecognizer *)gesture {
+    if (gesture.state == UIGestureRecognizerStateBegan) [self openSettings];
 }
 
 - (void)profileKeyDidTap {
@@ -776,6 +797,11 @@ static BOOL DKGlassSyncItems(UITabBarController *controller, NSArray *buttons) {
     gPlusButton = plus;
     gProfileButton = profileBtn;
     gProfileKind = profileKind;
+    BOOL profileSelected = triPod && profileBtn && (NSInteger)controller.selectedIndex == profileKind;
+    BOOL profileChanged = gProfileSelected != profileSelected;
+    gProfileSelected = profileSelected;
+    gProfileAvatar.layer.borderWidth = profileSelected ? 1.8 : 0.0;
+    gProfileAvatar.layer.borderColor = DKGlassInkColor(YES).CGColor;
 
     if (mirrored.count == 0) return NO;
     // 按钮引用每次都刷新：抖音可能重建出标题相同的新按钮，签名察觉不到，
@@ -798,6 +824,8 @@ static BOOL DKGlassSyncItems(UITabBarController *controller, NSArray *buttons) {
         gItemTabIDs = tabIDs;
         gSignature = [signature copy];
         DKGlassApplyItemImages();
+    } else if (profileChanged) {
+        DKGlassApplyItemImages();
     }
 
     NSUInteger current = [gItemKinds indexOfObject:@((NSInteger)controller.selectedIndex)];
@@ -811,6 +839,8 @@ static BOOL DKGlassSyncItems(UITabBarController *controller, NSArray *buttons) {
             UITabBarItem *item = gBar.items[current];
             if (gBar.selectedItem != item) gBar.selectedItem = item;
         }
+    } else if (!gBarHost && gBar.selectedItem) {
+        gBar.selectedItem = nil;
     }
 
     DKGlassSyncBadges();
@@ -842,6 +872,39 @@ static void DKGlassScheduleMirror(void) {
 
 #pragma mark - 拍摄圆键
 
+// 与底栏图标共用 26 pt 画布，按不透明边界统一 SF Symbol 的可视高度。
+static UIImage *DKGlassQuickIcon(NSString *name) {
+    UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration
+        configurationWithPointSize:kDKItemIconSide weight:UIImageSymbolWeightSemibold];
+    UIImage *symbol = [UIImage systemImageNamed:name withConfiguration:configuration];
+    if (!symbol) return nil;
+    if (!symbol.CGImage) {
+        UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:symbol.size];
+        UIImage *source = symbol;
+        symbol = [renderer imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
+            [source drawInRect:(CGRect){CGPointZero, source.size}];
+        }];
+    }
+    CGRect pixels = DKImageOpaquePixelRect(symbol);
+    if (!symbol.CGImage || CGRectIsNull(pixels) || CGRectIsEmpty(pixels)) return symbol;
+    CGImageRef cropped = CGImageCreateWithImageInRect(symbol.CGImage, pixels);
+    if (!cropped) return symbol;
+    UIImage *body = [UIImage imageWithCGImage:cropped scale:symbol.scale orientation:UIImageOrientationUp];
+    CGImageRelease(cropped);
+    CGFloat visibleSide = kDKItemIconSide * 0.8;
+    CGFloat factor = visibleSide / MAX(body.size.width, body.size.height);
+    CGSize size = CGSizeMake(body.size.width * factor, body.size.height * factor);
+    UIGraphicsImageRendererFormat *format = UIGraphicsImageRendererFormat.preferredFormat;
+    format.opaque = NO;
+    UIImage *image = [[[UIGraphicsImageRenderer alloc]
+        initWithSize:CGSizeMake(kDKItemIconSide, kDKItemIconSide) format:format]
+        imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
+            [body drawInRect:CGRectMake((kDKItemIconSide - size.width) * 0.5,
+                                       (kDKItemIconSide - size.height) * 0.5, size.width, size.height)];
+        }];
+    return [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+}
+
 // interactive 是玻璃自带的按压反馈，无需自绘；capsuleConfiguration 作用在正方形 frame 上即为正圆。
 // 触发用铺满的透明 UIButton：touchUpInside 同时满足轻点触发与长按后松手仍触发。
 // 材质必须与胶囊同档，否则会出现胶囊清透、圆键磨砂的割裂。
@@ -871,41 +934,23 @@ static UIVisualEffectView *DKGlassMakeQuickPill(id target) API_AVAILABLE(ios(26.
         [[UIVisualEffectView alloc] initWithEffect:DKGlassMakeGlassEffect(gGlassStyle, YES)];
     pill.cornerConfiguration = [UICornerConfiguration capsuleConfiguration];
 
-    UIImageSymbolConfiguration *boltCfg =
-        [UIImageSymbolConfiguration configurationWithPointSize:19.0 weight:UIImageSymbolWeightSemibold];
     gQuickBoltBtn = [UIButton buttonWithType:UIButtonTypeCustom];
-    [gQuickBoltBtn setImage:[UIImage systemImageNamed:@"bolt.fill" withConfiguration:boltCfg] forState:UIControlStateNormal];
+    [gQuickBoltBtn setImage:DKGlassQuickIcon(@"bolt.fill") forState:UIControlStateNormal];
     gQuickBoltBtn.tintColor = DKGlassInkColor(YES);
-    gQuickBoltBtn.accessibilityLabel = @"快拍与倍速";
+    gQuickBoltBtn.accessibilityLabel = @"功能设置";
+    gQuickBoltBtn.accessibilityHint = @"长按切换播放倍速";
     [gQuickBoltBtn addTarget:target action:@selector(quickBoltDidTap) forControlEvents:UIControlEventTouchUpInside];
     UILongPressGestureRecognizer *lp = [[UILongPressGestureRecognizer alloc] initWithTarget:target action:@selector(quickBoltDidLongPress:)];
     lp.minimumPressDuration = 0.35;
     [gQuickBoltBtn addGestureRecognizer:lp];
     [pill.contentView addSubview:gQuickBoltBtn];
 
-    UIImageSymbolConfiguration *planeCfg =
-        [UIImageSymbolConfiguration configurationWithPointSize:18.0 weight:UIImageSymbolWeightSemibold];
     gQuickPlaneBtn = [UIButton buttonWithType:UIButtonTypeCustom];
-    [gQuickPlaneBtn setImage:[UIImage systemImageNamed:@"paperplane.fill" withConfiguration:planeCfg] forState:UIControlStateNormal];
+    [gQuickPlaneBtn setImage:DKGlassQuickIcon(@"paperplane.fill") forState:UIControlStateNormal];
     gQuickPlaneBtn.tintColor = DKGlassInkColor(YES);
     gQuickPlaneBtn.accessibilityLabel = @"分享视频";
     [gQuickPlaneBtn addTarget:target action:@selector(quickPlaneDidTap) forControlEvents:UIControlEventTouchUpInside];
-    // 飞机长按：打开分享菜单
-    UILongPressGestureRecognizer *planeLp = [[UILongPressGestureRecognizer alloc] initWithTarget:target action:@selector(quickPlaneDidLongPress:)];
-    planeLp.minimumPressDuration = 0.35;
-    [gQuickPlaneBtn addGestureRecognizer:planeLp];
     [pill.contentView addSubview:gQuickPlaneBtn];
-
-    // 快捷胶囊红色徽章：显示消息计数
-    gQuickBadgeLabel = [[UILabel alloc] init];
-    gQuickBadgeLabel.font = [UIFont systemFontOfSize:11.0 weight:UIFontWeightBold];
-    gQuickBadgeLabel.textColor = [UIColor whiteColor];
-    gQuickBadgeLabel.backgroundColor = [UIColor colorWithRed:0.98 green:0.32 blue:0.32 alpha:0.95];
-    gQuickBadgeLabel.textAlignment = NSTextAlignmentCenter;
-    gQuickBadgeLabel.layer.cornerRadius = 9.0;
-    gQuickBadgeLabel.clipsToBounds = YES;
-    gQuickBadgeLabel.hidden = YES;
-    [pill.contentView addSubview:gQuickBadgeLabel];
 
     return pill;
 }
@@ -925,7 +970,7 @@ static UIVisualEffectView *DKGlassMakeProfileKey(id target) API_AVAILABLE(ios(26
     gProfileHit = [UIButton buttonWithType:UIButtonTypeCustom];
     gProfileHit.accessibilityLabel = @"我";
     [gProfileHit addTarget:target action:@selector(profileKeyDidTap) forControlEvents:UIControlEventTouchUpInside];
-    UILongPressGestureRecognizer *lp = [[UILongPressGestureRecognizer alloc] initWithTarget:target action:@selector(quickPlaneDidTap)];
+    UILongPressGestureRecognizer *lp = [[UILongPressGestureRecognizer alloc] initWithTarget:target action:@selector(profileDidLongPress:)];
     lp.minimumPressDuration = 0.45;
     [gProfileHit addGestureRecognizer:lp];
     [key.contentView addSubview:gProfileHit];
@@ -1156,35 +1201,6 @@ static void DKGlassPlaceCollapsePlatter(UIView *collapse, CGFloat barWidth, CGFl
 // 胶囊高由 UIKit 决定（改 platter 或 frame 都会被写回），只能对整个 UITabBar 等比缩放；圆键是自建视图直接改直径；两者都以默认几何底边为锚。
 // 带变换后 UITabBar 的 frame 无定义，宽度写 bounds、位置写 center；写入先比较，避免形成布局环。
 
-// 更新消息徽章计数
-static void DKGlassUpdateQuickBadge(void) {
-    if (!gQuickBadgeLabel) return;
-
-    // 尝试从 UITabBar 的 badgeValue 或其他渠道获取未读消息计数
-    // 这里使用示例值，实际应该从抖音 API 或通知系统获取
-    NSInteger unreadCount = 0;
-
-    // 从 tabBarItem 的 badge 信息获取
-    if (gBar && gBar.items.count > 0) {
-        for (UITabBarItem *item in gBar.items) {
-            if (item.badgeValue && item.badgeValue.length > 0) {
-                NSScanner *scanner = [NSScanner scannerWithString:item.badgeValue];
-                NSInteger count = 0;
-                if ([scanner scanInteger:&count]) {
-                    unreadCount += count;
-                }
-            }
-        }
-    }
-
-    if (unreadCount > 0) {
-        gQuickBadgeLabel.text = unreadCount > 99 ? @"99+" : [NSString stringWithFormat:@"%ld", (long)unreadCount];
-        gQuickBadgeLabel.hidden = NO;
-    } else {
-        gQuickBadgeLabel.hidden = YES;
-    }
-}
-
 static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger reference) API_AVAILABLE(ios(26.0)) {
     CGSize size = douyinBar.bounds.size;
     if (DKGlassMetricChanged(size.width, gMetricsBarWidth)) {
@@ -1241,16 +1257,13 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
         if (gProfileKey.isHidden) gProfileKey.hidden = NO;
 
         CGFloat gap = 8.0;
-        CGFloat podH = gMetrics.height * capsuleScale;
-        CGFloat profileD = podH;
-        CGFloat quickW = round(podH * 1.72);
-        CGFloat maxMainW = MAX(podH * 2.0, size.width - 24.0 - quickW - profileD - gap * 2.0);
-        CGFloat effectiveScale = (capsuleWidth > maxMainW && capsuleWidth > 1.0)
-            ? capsuleScale * (maxMainW / capsuleWidth) : capsuleScale;
+        CGFloat naturalGroupWidth = capsule + gMetrics.height * (kDKQuickPillWidthRatio + 1.0);
+        CGFloat availableWidth = MAX(1.0, size.width - 24.0 - gap * 2.0);
+        CGFloat effectiveScale = MIN(capsuleScale, availableWidth / MAX(naturalGroupWidth, 1.0));
         CGFloat actualCapsuleW = capsule * effectiveScale;
-        // 实际视觉高度：胶囊被 effectiveScale 均匀缩放后的真实高度，
-        // 快捷胶囊与头像圆钮必须与此对齐，否则在胶囊被压缩时出现错位。
-        CGFloat actualPodH = gMetrics.height * effectiveScale;
+        CGFloat podH = gMetrics.height * effectiveScale;
+        CGFloat profileD = podH;
+        CGFloat quickW = podH * kDKQuickPillWidthRatio;
         CGFloat totalGroup = actualCapsuleW + gap + quickW + gap + profileD;
         CGRect groupFrame = CGRectMake((size.width - totalGroup) / 2.0, gMetrics.top, totalGroup, gMetrics.height);
         groupFrame.origin.x = DKGlassPadGroupLeft(douyinBar, groupFrame);
@@ -1269,35 +1282,31 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
         if (gQuickPill.alpha != podAlpha) gQuickPill.alpha = podAlpha;
         if (gProfileKey.alpha != podAlpha) gProfileKey.alpha = podAlpha;
 
-        CGRect quickFrame = CGRectMake(left + actualCapsuleW + gap, bottom - podH, quickW, podH);
-        if (!CGRectEqualToRect(gQuickPill.frame, quickFrame)) gQuickPill.frame = quickFrame;
-        CGFloat halfW = quickW * 0.5;
-        gQuickBoltBtn.frame = CGRectMake(2.0, 0.0, halfW - 2.0, podH);
-        gQuickPlaneBtn.frame = CGRectMake(halfW, 0.0, halfW - 2.0, podH);
+        // 快捷键与头像在原始尺寸中布局，再和主胶囊一起等比缩放。
+        CGSize quickSize = CGSizeMake(gMetrics.height * kDKQuickPillWidthRatio, gMetrics.height);
+        CGRect quickBounds = (CGRect){CGPointZero, quickSize};
+        if (!CGRectEqualToRect(gQuickPill.bounds, quickBounds)) gQuickPill.bounds = quickBounds;
+        CGPoint quickCenter = CGPointMake(left + actualCapsuleW + gap + quickW * 0.5, bottom - podH * 0.5);
+        if (!CGPointEqualToPoint(gQuickPill.center, quickCenter)) gQuickPill.center = quickCenter;
+        if (!CGAffineTransformEqualToTransform(gQuickPill.transform, transform)) gQuickPill.transform = transform;
+        CGFloat halfW = quickSize.width * 0.5;
+        CGRect boltFrame = CGRectMake(0.0, 0.0, halfW, quickSize.height);
+        CGRect planeFrame = CGRectMake(halfW, 0.0, halfW, quickSize.height);
+        if (!CGRectEqualToRect(gQuickBoltBtn.frame, boltFrame)) gQuickBoltBtn.frame = boltFrame;
+        if (!CGRectEqualToRect(gQuickPlaneBtn.frame, planeFrame)) gQuickPlaneBtn.frame = planeFrame;
 
-        // 徽章位置：快捷胶囊右上角
-        if (gQuickBadgeLabel && gQuickBadgeLabel.text.length) {
-            CGFloat badgeSize = 18.0;
-            gQuickBadgeLabel.bounds = CGRectMake(0, 0, badgeSize, badgeSize);
-            gQuickBadgeLabel.center = CGPointMake(CGRectGetMaxX(gQuickPill.bounds) - 6.0, CGRectGetMinY(gQuickPill.bounds) + 6.0);
-        }
-
-        // 更新消息徽章
-        DKGlassUpdateQuickBadge();
-
-        CGRect profFrame = CGRectMake(CGRectGetMaxX(quickFrame) + gap, bottom - profileD, profileD, profileD);
-        if (!CGRectEqualToRect(gProfileKey.frame, profFrame)) gProfileKey.frame = profFrame;
+        CGRect profileBounds = CGRectMake(0.0, 0.0, gMetrics.height, gMetrics.height);
+        if (!CGRectEqualToRect(gProfileKey.bounds, profileBounds)) gProfileKey.bounds = profileBounds;
+        CGPoint profileCenter = CGPointMake(left + actualCapsuleW + gap + quickW + gap + profileD * 0.5,
+                                            bottom - profileD * 0.5);
+        if (!CGPointEqualToPoint(gProfileKey.center, profileCenter)) gProfileKey.center = profileCenter;
+        if (!CGAffineTransformEqualToTransform(gProfileKey.transform, transform)) gProfileKey.transform = transform;
         CGRect avFrame = CGRectInset(gProfileKey.bounds, 4.5, 4.5);
         if (!CGRectEqualToRect(gProfileAvatar.frame, avFrame)) {
             gProfileAvatar.frame = avFrame;
             gProfileAvatar.layer.cornerRadius = CGRectGetWidth(avFrame) * 0.5;
         }
         if (!CGRectEqualToRect(gProfileHit.frame, gProfileKey.bounds)) gProfileHit.frame = gProfileKey.bounds;
-
-        UITabBarController *ctrl = DKGlassControllerForView(douyinBar);
-        BOOL profSelected = (ctrl && gProfileKind >= 0 && (NSInteger)ctrl.selectedIndex == gProfileKind);
-        gProfileAvatar.layer.borderWidth = profSelected ? 1.8 : 0.0;
-        gProfileAvatar.layer.borderColor = UIColor.whiteColor.CGColor;
 
         if (!gProfileAvatarLoaded) {
             gProfileAvatarLoaded = YES;
@@ -1418,6 +1427,7 @@ static void DKGlassTeardown(AWENormalModeTabBar *douyinBar, NSArray *buttons) {
     gProfileButton = nil;
     gProfileKind = -1;
     gProfileAvatarLoaded = NO;
+    gProfileSelected = NO;
     gProxy = nil;
     gItemKinds = nil;
     gItemButtons = nil;
@@ -1428,6 +1438,7 @@ static void DKGlassTeardown(AWENormalModeTabBar *douyinBar, NSArray *buttons) {
     gGlassStyle = UIUserInterfaceStyleUnspecified;
     gInkStyle = UIUserInterfaceStyleUnspecified;
     gInkHostColor = nil;
+    gInkHostStyle = UIUserInterfaceStyleUnspecified;
     gPlusIconInkStyle = UIUserInterfaceStyleUnspecified;
     // 玻璃底栏是可视化的落位基准，它一撤可视化必须跟着撤，否则会留下一层孤儿视图。
     DKAudioVisualizerLayout(douyinBar);
@@ -1530,7 +1541,12 @@ void DKGlassTabBarRefresh(void) {
 static void DKGlassAnimatePlusKey(void) {
     [UIView animateWithDuration:0.4 delay:0.0 usingSpringWithDamping:0.86 initialSpringVelocity:0.0
                         options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
-                     animations:^{ gPlusKey.alpha = gCollapsed ? 0.0 : 1.0; } completion:nil];
+                     animations:^{
+        CGFloat alpha = gCollapsed ? 0.0 : 1.0;
+        gPlusKey.alpha = alpha;
+        gQuickPill.alpha = alpha;
+        gProfileKey.alpha = alpha;
+    } completion:nil];
     DKAudioVisualizerLayout(gDouyinBar);
 }
 
@@ -1627,6 +1643,15 @@ UIView *DKGlassTabBarCollapsedHitView(void) {
 
 %end
 
+%hook AWENormalModeTabBarInnerViewUIConfig
+
+- (void)setTextColor:(UIColor *)textColor {
+    %orig;
+    DKGlassScheduleMirror();
+}
+
+%end
+
 %hook AWENormalModeTabBarBadgeContainerView
 
 - (void)layoutSubviews {
@@ -1671,7 +1696,7 @@ UIView *DKGlassTabBarCollapsedHitView(void) {
 
     DKSettingsRegister(DKKeyGlassTabBarTriPod, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeSwitch(DKKeyGlassTabBarTriPod, @"三段式液态玻璃底栏",
-            @"将底栏拆分为「左：首页/朋友/消息单图标胶囊 + 中：⚡快拍 / ✈设置双胶囊 + 右：个人头像圆钮」（需先开启悬浮玻璃底栏）。");
+            @"将底栏拆分为「左：首页/朋友/消息单图标胶囊 + 中：功能设置 / 分享当前视频 + 右：个人头像圆钮」，尺寸统一跟随胶囊高度（需先开启悬浮玻璃底栏）。");
         return DKSettingsOnChange(item, ^{
             gProfileAvatarLoaded = NO;
             DKGlassTabBarRefresh();

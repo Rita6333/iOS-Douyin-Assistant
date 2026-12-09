@@ -30,6 +30,9 @@ void DKMusicDiscSyncInteractionController(UIViewController *controller);
 /// 设置变更时刷新全部可见交互栈。
 void DKMusicDiscRadialRefresh(void);
 
+/// 打开指定场景中当前作品的原生分享面板；没有可用的分享按钮时返回 NO。
+BOOL DKMusicDiscShareCurrentVideo(UIWindowScene *scene);
+
 /// 统一设置当前视频倍速（供弧形菜单「倍速」与外部模块共享）。
 double DKMusicDiscCyclePlaybackSpeed(UIViewController *interactionVC);
 BOOL DKMusicDiscApplyPlaybackSpeed(UIViewController *interactionVC, double speed);

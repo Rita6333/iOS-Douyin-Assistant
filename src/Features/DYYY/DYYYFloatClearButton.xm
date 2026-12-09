@@ -381,6 +381,65 @@ void reloadClearButtonConfiguration(void) {
         [hideButton hideUIElements];
     }
 }
+
+// 清屏时保留右侧互动栈中的音乐行。右侧栈本身不能隐藏，否则即使跳过唱片行，
+// 父视图的 alpha 仍会让唱片一起消失。其他互动行仍按原有目标类逐行隐藏。
+static BOOL DYYYViewContainsClass(UIView *root, Class targetClass) {
+    if (!root || !targetClass) return NO;
+    if ([root isKindOfClass:targetClass]) return YES;
+    for (UIView *subview in root.subviews) {
+        if (DYYYViewContainsClass(subview, targetClass)) return YES;
+    }
+    return NO;
+}
+
+static BOOL DYYYIsMusicRightStack(UIView *view) {
+    Class stackClass = NSClassFromString(@"AWEElementStackView");
+    Class musicClass = NSClassFromString(@"AWEMusicCoverButton");
+    Class videoButtonClass = NSClassFromString(@"AWEFeedVideoButton");
+    if (!stackClass || !musicClass || ![view isKindOfClass:stackClass] ||
+        !DYYYViewContainsClass(view, musicClass)) {
+        return NO;
+    }
+    if ([view.accessibilityLabel isEqualToString:@"right"]) return YES;
+    NSUInteger videoButtonCount = 0;
+    NSMutableArray<UIView *> *pending = [NSMutableArray arrayWithObject:view];
+    while (pending.count && videoButtonCount < 2) {
+        UIView *current = pending.lastObject;
+        [pending removeLastObject];
+        if (videoButtonClass && [current isKindOfClass:videoButtonClass]) videoButtonCount++;
+        [pending addObjectsFromArray:current.subviews];
+    }
+    return videoButtonCount >= 2;
+}
+
+static BOOL DYYYIsMusicRowView(UIView *view) {
+    Class musicClass = NSClassFromString(@"AWEMusicCoverButton");
+    Class stackClass = NSClassFromString(@"AWEElementStackView");
+    if (!view || !musicClass || !stackClass) return NO;
+
+    // 向上确认右侧栈，再检查它的直接子行。唱片行的后代也需要保留，
+    // 否则嵌在行内的 AWEBaseElementView 仍可能被单独隐藏。
+    UIView *branch = view;
+    for (UIView *ancestor = view; ancestor; ancestor = ancestor.superview) {
+        if ([ancestor isKindOfClass:stackClass] && DYYYIsMusicRightStack(ancestor)) {
+            return ancestor == view || DYYYViewContainsClass(branch, musicClass);
+        }
+        branch = ancestor;
+    }
+
+    // 某些版本在右侧栈外还包一层 AWEBaseElementView。这个祖先也须保留，
+    // 让栈内其他行各自隐藏，才能保证唱片行的可见链完整。
+    if (!DYYYViewContainsClass(view, musicClass)) return NO;
+    NSMutableArray<UIView *> *pending = [view.subviews mutableCopy];
+    while (pending.count) {
+        UIView *candidate = pending.lastObject;
+        [pending removeLastObject];
+        if ([candidate isKindOfClass:stackClass] && DYYYIsMusicRightStack(candidate)) return YES;
+        [pending addObjectsFromArray:candidate.subviews];
+    }
+    return NO;
+}
 @implementation HideUIButton
 - (instancetype)initWithFrame:(CGRect)frame {
     self = [super initWithFrame:frame];
@@ -790,6 +849,11 @@ void reloadClearButtonConfiguration(void) {
     }
     if (!self.isElementsHidden || !view || view == self) return;
     NSUInteger classification = [self classificationForView:view];
+    if ((classification & 1) && DYYYIsMusicRowView(view)) {
+        DYYYPerformClearButtonMutation(^{ DYYYRestoreClearTargetViewStateIfNeeded(view); });
+        [self.hiddenViewsList removeObject:view];
+        return;
+    }
     DYYYPerformClearButtonMutation(^{
         if (classification & 2) {
             [self.progressViews addObject:view];
@@ -815,7 +879,15 @@ void reloadClearButtonConfiguration(void) {
 - (void)applyCachedHiding {
     if (!self.isElementsHidden) return;
     DYYYPerformClearButtonMutation(^{
-        for (UIView *view in self.hiddenViewsList.allObjects) if (view.window) [self applyHiddenStateToView:view];
+        for (UIView *view in self.hiddenViewsList.allObjects) {
+            // 预加载时音乐按钮可能尚未挂入栈。子树补齐后撤销先前捕获的隐藏状态。
+            if (DYYYIsMusicRowView(view)) {
+                DYYYRestoreClearTargetViewStateIfNeeded(view);
+                [self.hiddenViewsList removeObject:view];
+            } else if (view.window) {
+                [self applyHiddenStateToView:view];
+            }
+        }
         for (UIView *view in self.progressViews.allObjects) if (view.window) DYYYApplyClearProgressViewState(view, DYYYCurrentClearProgressMode());
         if (self.superview && self.superview.subviews.lastObject != self) [self.superview bringSubviewToFront:self];
     });

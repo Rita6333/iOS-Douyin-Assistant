@@ -99,10 +99,6 @@ static __weak UIView *gProfileButton = nil;
 static NSInteger gProfileKind = -1;
 static BOOL gProfileAvatarLoaded = NO;
 
-static BOOL DKGlassTriPodEnabled(void) {
-    return DKGlassTabBarEnabled() && DKPrefBool(DKKeyGlassTabBarTriPod);
-}
-
 UITabBar *DKGlassTabBarCurrent(void) {
     return gBar;
 }
@@ -160,6 +156,10 @@ static UITabBarController *DKGlassControllerForView(UIView *view) {
 
 static BOOL DKGlassTabBarEnabled(void) {
     return DKGlassOSAvailable() && DKPrefBool(DKKeyGlassTabBar);
+}
+
+static BOOL DKGlassTriPodEnabled(void) {
+    return DKGlassTabBarEnabled() && DKPrefBool(DKKeyGlassTabBarTriPod);
 }
 
 BOOL DKGlassTabBarActive(void) {

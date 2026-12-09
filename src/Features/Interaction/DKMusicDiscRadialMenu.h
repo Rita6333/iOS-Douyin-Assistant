@@ -1,0 +1,39 @@
+// DKMusicDiscRadialMenu.h — 音乐唱片悬浮交互盘：点击进退清屏、长按展开双层弧形快捷菜单与滑动拖尾。
+
+#ifndef DKMusicDiscRadialMenu_h
+#define DKMusicDiscRadialMenu_h
+
+#import <UIKit/UIKit.h>
+
+@class AWEElementStackView;
+@class AWEMusicCoverButton;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/// 右侧元素栈布局后挂载唱片手势并同步清屏态。
+void DKMusicDiscRadialApplyStack(AWEElementStackView *stack);
+
+/// 返回当前是否处于唱片快捷清屏模式。
+BOOL DKMusicDiscIsCleanMode(void);
+
+/// 供 AWEElementStackView hitTest: 调用，确保清屏上移后的音乐唱片可稳定响应触摸。
+UIView *DKMusicDiscStackHitTest(AWEElementStackView *stack, CGPoint point, UIEvent *event);
+
+/// 播放页控制器显示/复用时同步清屏态与当前倍速。
+void DKMusicDiscSyncInteractionController(UIViewController *controller);
+
+/// 设置变更时刷新全部可见交互栈。
+void DKMusicDiscRadialRefresh(void);
+
+/// 统一设置当前视频倍速（供弧形菜单「倍速」与外部模块共享）。
+double DKMusicDiscCyclePlaybackSpeed(UIViewController *interactionVC);
+BOOL DKMusicDiscApplyPlaybackSpeed(UIViewController *interactionVC, double speed);
+double DKMusicDiscCurrentPlaybackSpeed(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* DKMusicDiscRadialMenu_h */

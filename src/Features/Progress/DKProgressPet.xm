@@ -1,0 +1,369 @@
+// DKProgressPet.xm — 在视频进度条当前进度点上方绘制并驱动奔跑小宠物动画。
+
+#import "DKProgressPet.h"
+#import "DKKeys.h"
+#import "DKSettings.h"
+#import "DKUtils.h"
+#import "DouyinHeaders.h"
+
+#import <PhotosUI/PhotosUI.h>
+#import <objc/runtime.h>
+
+typedef NS_ENUM(NSInteger, DKProgressPetStyle) {
+    DKProgressPetStyleCat = 0,
+    DKProgressPetStyleDog = 1,
+    DKProgressPetStyleStar = 2,
+    DKProgressPetStyleCustom = 3,
+};
+
+static char kDKProgressPetViewKey;
+static NSHashTable<UIView *> *gDKProgressPetContainers;
+static NSString *const kDKPetCustomImageFile = @"progress_pet_custom.png";
+
+static NSString *DKProgressPetCustomPath(void) {
+    NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+    NSString *dir = [docs stringByAppendingPathComponent:@"DYKiller"];
+    return [dir stringByAppendingPathComponent:kDKPetCustomImageFile];
+}
+
+static UIImage *DKDrawCatFrame(NSUInteger step) {
+    CGSize size = CGSizeMake(24.0, 24.0);
+    UIGraphicsImageRendererFormat *fmt = UIGraphicsImageRendererFormat.preferredFormat;
+    fmt.opaque = NO;
+    return [[[UIGraphicsImageRenderer alloc] initWithSize:size format:fmt] imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        CGFloat bob = (step % 2 == 0) ? 0.0 : -1.4;
+        // 身体与头（软萌紫白配色，贴合视频小猫效果）
+        UIColor *bodyColor = [UIColor colorWithRed:0.93 green:0.92 blue:0.99 alpha:1.0];
+        UIColor *accent = [UIColor colorWithRed:0.65 green:0.56 blue:0.95 alpha:1.0];
+        [bodyColor setFill];
+
+        // 尾巴（摆动）
+        UIBezierPath *tail = [UIBezierPath bezierPath];
+        [tail moveToPoint:CGPointMake(6.5, 16.5 + bob)];
+        [tail addQuadCurveToPoint:CGPointMake(2.0, (step % 2 == 0) ? 10.5 : 13.0)
+                     controlPoint:CGPointMake(2.5, 16.0)];
+        tail.lineWidth = 2.4;
+        tail.lineCapStyle = kCGLineCapRound;
+        [accent setStroke];
+        [tail stroke];
+
+        // 身体椭圆
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(6.0, 12.0 + bob, 11.5, 7.5) cornerRadius:3.75] fill];
+        // 头
+        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(10.5, 5.5 + bob, 9.5, 8.5)] fill];
+
+        // 耳朵
+        UIBezierPath *ear1 = [UIBezierPath bezierPath];
+        [ear1 moveToPoint:CGPointMake(11.5, 7.2 + bob)];
+        [ear1 addLineToPoint:CGPointMake(12.2, 3.0 + bob)];
+        [ear1 addLineToPoint:CGPointMake(15.0, 6.2 + bob)];
+        [ear1 closePath];
+        [accent setFill];
+        [ear1 fill];
+
+        UIBezierPath *ear2 = [UIBezierPath bezierPath];
+        [ear2 moveToPoint:CGPointMake(16.0, 6.2 + bob)];
+        [ear2 addLineToPoint:CGPointMake(18.6, 3.0 + bob)];
+        [ear2 addLineToPoint:CGPointMake(19.2, 7.2 + bob)];
+        [ear2 closePath];
+        [ear2 fill];
+
+        // 小脚（前后交替奔跑）
+        CGFloat legShift = (step % 2 == 0) ? 1.5 : -1.5;
+        [bodyColor setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(7.2 + legShift, 18.2 + bob, 2.4, 3.4) cornerRadius:1.2] fill];
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(14.0 - legShift, 18.2 + bob, 2.4, 3.4) cornerRadius:1.2] fill];
+
+        // 眼睛
+        [[UIColor colorWithRed:0.18 green:0.16 blue:0.32 alpha:1.0] setFill];
+        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(16.2, 8.8 + bob, 1.8, 2.1)] fill];
+    }];
+}
+
+static UIImage *DKDrawDogFrame(NSUInteger step) {
+    CGSize size = CGSizeMake(24.0, 24.0);
+    UIGraphicsImageRendererFormat *fmt = UIGraphicsImageRendererFormat.preferredFormat;
+    fmt.opaque = NO;
+    return [[[UIGraphicsImageRenderer alloc] initWithSize:size format:fmt] imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        CGFloat bob = (step % 2 == 0) ? 0.0 : -1.5;
+        UIColor *fur = [UIColor colorWithRed:0.98 green:0.80 blue:0.45 alpha:1.0];
+        UIColor *ear = [UIColor colorWithRed:0.72 green:0.44 blue:0.20 alpha:1.0];
+        [fur setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(5.5, 12.0 + bob, 12.0, 7.2) cornerRadius:3.5] fill];
+        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(11.0, 5.5 + bob, 9.5, 8.5)] fill];
+        [ear setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(11.0, 6.2 + bob, 3.2, 5.5) cornerRadius:1.6] fill];
+        CGFloat legShift = (step % 2 == 0) ? 1.6 : -1.6;
+        [fur setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(6.8 + legShift, 18.0 + bob, 2.5, 3.5) cornerRadius:1.2] fill];
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(14.0 - legShift, 18.0 + bob, 2.5, 3.5) cornerRadius:1.2] fill];
+        [[UIColor blackColor] setFill];
+        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(16.8, 8.6 + bob, 1.8, 1.8)] fill];
+        [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(19.2, 9.8 + bob, 1.8, 1.6)] fill];
+    }];
+}
+
+static UIImage *DKDrawStarFrame(NSUInteger step) {
+    CGSize size = CGSizeMake(24.0, 24.0);
+    UIGraphicsImageRendererFormat *fmt = UIGraphicsImageRendererFormat.preferredFormat;
+    fmt.opaque = NO;
+    return [[[UIGraphicsImageRenderer alloc] initWithSize:size format:fmt] imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        CGFloat bob = (step % 2 == 0) ? 0.0 : -1.8;
+        CGPoint c = CGPointMake(12.0, 12.0 + bob);
+        UIBezierPath *star = [UIBezierPath bezierPath];
+        for (int i = 0; i < 10; i++) {
+            CGFloat r = (i % 2 == 0) ? 8.5 : 3.8;
+            CGFloat angle = -M_PI_2 + i * (M_PI / 5.0) + (step % 2 == 0 ? 0.0 : 0.14);
+            CGPoint p = CGPointMake(c.x + r * cos(angle), c.y + r * sin(angle));
+            if (i == 0) [star moveToPoint:p]; else [star addLineToPoint:p];
+        }
+        [star closePath];
+        [[UIColor colorWithRed:1.0 green:0.86 blue:0.35 alpha:1.0] setFill];
+        [star fill];
+    }];
+}
+
+static NSArray<UIImage *> *DKPetFramesForStyle(DKProgressPetStyle style) {
+    if (style == DKProgressPetStyleCustom) {
+        NSData *data = [NSData dataWithContentsOfFile:DKProgressPetCustomPath()];
+        UIImage *img = data ? [UIImage imageWithData:data] : nil;
+        if (img) return @[img];
+    }
+    if (style == DKProgressPetStyleDog) return @[DKDrawDogFrame(0), DKDrawDogFrame(1)];
+    if (style == DKProgressPetStyleStar) return @[DKDrawStarFrame(0), DKDrawStarFrame(1)];
+    return @[DKDrawCatFrame(0), DKDrawCatFrame(1)];
+}
+
+@interface DKProgressPetView : UIImageView
+@property (nonatomic, weak) AWEFeedProgressSlider *slider;
+@property (nonatomic) double ratio;
+@property (nonatomic, strong) NSTimer *animTimer;
+@property (nonatomic) NSUInteger step;
+@property (nonatomic, copy) NSArray<UIImage *> *frames;
+- (void)updateRatioWithElapsed:(double)elapsed total:(double)total;
+- (void)syncPositionAndStyle;
+@end
+
+@implementation DKProgressPetView
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        self.userInteractionEnabled = NO;
+        self.contentMode = UIViewContentModeScaleAspectFit;
+        self.clipsToBounds = NO;
+        self.layer.shadowColor = [UIColor blackColor].CGColor;
+        self.layer.shadowOffset = CGSizeMake(0, 1);
+        self.layer.shadowOpacity = 0.28;
+        self.layer.shadowRadius = 2.0;
+        [self reloadFrames];
+    }
+    return self;
+}
+
+- (void)dealloc {
+    [_animTimer invalidate];
+    _animTimer = nil;
+}
+
+- (void)reloadFrames {
+    DKProgressPetStyle style = (DKProgressPetStyle)DKPrefInteger(DKKeyProgressPetStyle);
+    _frames = DKPetFramesForStyle(style);
+    if (_frames.count) self.image = _frames[_step % _frames.count];
+}
+
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    [self syncTimer];
+}
+
+- (void)setHidden:(BOOL)hidden {
+    [super setHidden:hidden];
+    [self syncTimer];
+}
+
+- (void)syncTimer {
+    BOOL active = self.window && !self.hidden && self.alpha > 0.01;
+    if (active && !_animTimer) {
+        __weak typeof(self) weakSelf = self;
+        _animTimer = [NSTimer scheduledTimerWithTimeInterval:0.22 repeats:YES block:^(__unused NSTimer *t) {
+            DKProgressPetView *s = weakSelf;
+            if (!s || !s.frames.count) return;
+            s.step = (s.step + 1) % MAX((NSUInteger)2, s.frames.count);
+            if (s.frames.count > 1) {
+                s.image = s.frames[s.step % s.frames.count];
+            } else {
+                CGFloat bob = (s.step % 2 == 0) ? 0.0 : -1.8;
+                s.transform = CGAffineTransformMakeTranslation(0, bob);
+            }
+        }];
+    } else if (!active && _animTimer) {
+        [_animTimer invalidate];
+        _animTimer = nil;
+    }
+}
+
+- (void)updateRatioWithElapsed:(double)elapsed total:(double)total {
+    double ratio = (total > 0.0) ? MAX(0.0, MIN(1.0, elapsed / total)) : 0.0;
+    _ratio = ratio;
+    [self syncPositionAndStyle];
+}
+
+- (void)syncPositionAndStyle {
+    AWEFeedProgressSlider *slider = self.slider;
+    if (!slider || !self.superview) return;
+    CGRect bar = [self.superview convertRect:slider.bounds fromView:slider];
+    if (CGRectIsEmpty(bar)) return;
+
+    CGFloat petSize = 22.0;
+    CGFloat x = CGRectGetMinX(bar) + MAX(petSize * 0.5, MIN(CGRectGetWidth(bar) - petSize * 0.5, CGRectGetWidth(bar) * _ratio));
+    CGFloat y = CGRectGetMidY(bar) - petSize * 0.52;
+    self.bounds = CGRectMake(0, 0, petSize, petSize);
+    self.center = CGPointMake(x, y);
+    self.hidden = slider.hidden;
+    self.alpha = slider.alpha > 0.01 ? 1.0 : 0.0;
+}
+
+@end
+
+static AWEFeedProgressSlider *DKPetSliderIn(UIView *container) {
+    Class sliderClass = NSClassFromString(@"AWEFeedProgressSlider");
+    for (UIView *sub in container.subviews) {
+        if (sliderClass && [sub isKindOfClass:sliderClass]) return (AWEFeedProgressSlider *)sub;
+    }
+    return nil;
+}
+
+static DKProgressPetView *DKPetViewOf(UIView *container) {
+    return container ? objc_getAssociatedObject(container, &kDKProgressPetViewKey) : nil;
+}
+
+void DKProgressPetLayoutContainer(UIView *container) {
+    if (!container) return;
+    if (!gDKProgressPetContainers) gDKProgressPetContainers = [NSHashTable weakObjectsHashTable];
+    [gDKProgressPetContainers addObject:container];
+
+    DKProgressPetView *pet = DKPetViewOf(container);
+    AWEFeedProgressSlider *slider = DKPrefBool(DKKeyProgressPet) ? DKPetSliderIn(container) : nil;
+    if (!slider) {
+        if (pet) {
+            [pet removeFromSuperview];
+            objc_setAssociatedObject(container, &kDKProgressPetViewKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        return;
+    }
+    if (!pet) {
+        pet = [[DKProgressPetView alloc] initWithFrame:CGRectZero];
+        objc_setAssociatedObject(container, &kDKProgressPetViewKey, pet, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [container addSubview:pet];
+    }
+    pet.slider = slider;
+    [pet syncPositionAndStyle];
+    [container bringSubviewToFront:pet];
+}
+
+void DKProgressPetRefresh(void) {
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ DKProgressPetRefresh(); });
+        return;
+    }
+    for (UIView *container in gDKProgressPetContainers.allObjects) {
+        DKProgressPetView *pet = DKPetViewOf(container);
+        if (pet) [pet reloadFrames];
+        DKProgressPetLayoutContainer(container);
+    }
+}
+
+%hook AWEDProgressCoreContainer
+
+- (void)updateProgressSliderWithTime:(double)time totalDuration:(double)duration {
+    %orig;
+    if (!DKPrefBool(DKKeyProgressPet)) return;
+    AWEFeedProgressSlider *slider = self.progressSlider;
+    double totalSec = [self videoDuration] > 0 ? [self videoDuration] / 1000.0 : duration;
+    [DKPetViewOf(slider.superview) updateRatioWithElapsed:time total:totalSec];
+}
+
+%end
+
+%hook AWEFeedProgressSlider
+
+- (void)setFrame:(CGRect)frame {
+    %orig;
+    if (DKPrefBool(DKKeyProgressPet)) [DKPetViewOf(self.superview) syncPositionAndStyle];
+}
+
+- (void)setAlpha:(CGFloat)alpha {
+    %orig;
+    if (DKPrefBool(DKKeyProgressPet)) [DKPetViewOf(self.superview) syncPositionAndStyle];
+}
+
+- (void)setHidden:(BOOL)hidden {
+    %orig;
+    if (DKPrefBool(DKKeyProgressPet)) [DKPetViewOf(self.superview) syncPositionAndStyle];
+}
+
+%end
+
+@interface DKProgressPetPickerDelegate : NSObject <PHPickerViewControllerDelegate>
+@property (nonatomic, copy) dispatch_block_t completion;
++ (instancetype)shared;
+@end
+
+@implementation DKProgressPetPickerDelegate
++ (instancetype)shared {
+    static DKProgressPetPickerDelegate *d;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ d = [DKProgressPetPickerDelegate new]; });
+    return d;
+}
+- (void)picker:(PHPickerViewController *)picker didFinishPicking:(NSArray<PHPickerResult *> *)results {
+    [picker dismissViewControllerAnimated:YES completion:nil];
+    if (!results.count) return;
+    NSItemProvider *provider = results.firstObject.itemProvider;
+    if (![provider canLoadObjectOfClass:UIImage.class]) return;
+    [provider loadObjectOfClass:UIImage.class completionHandler:^(id<NSItemProviderReading> obj, NSError *err) {
+        if (err || ![obj isKindOfClass:UIImage.class]) return;
+        UIImage *img = (UIImage *)obj;
+        NSData *png = UIImagePNGRepresentation(img);
+        if (!png.length) return;
+        NSString *path = DKProgressPetCustomPath();
+        [NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent
+                               withIntermediateDirectories:YES attributes:nil error:nil];
+        [png writeToFile:path atomically:YES];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (self.completion) self.completion();
+            DKProgressPetRefresh();
+        });
+    }];
+}
+@end
+
+%ctor {
+    %init;
+    DKSettingsRegister(DKKeyProgressPet, ^AWESettingItemModel *{
+        AWESettingItemModel *item = DKSettingsWithInfo(
+            DKMakeSwitch(DKKeyProgressPet, @"进度条奔跑小宠物", @"在视频底部进度条当前位置上方显示奔跑动画小宠物，随播放进度实时移动。"),
+            @"与「显示视频时长」完全兼容；清屏状态下会自动隐藏。");
+        return DKSettingsOnChange(item, ^{ DKProgressPetRefresh(); });
+    });
+    DKSettingsRegister(DKKeyProgressPetStyle, ^AWESettingItemModel *{
+        AWESettingItemModel *item = DKMakeChoice(DKKeyProgressPetStyle, @"宠物形象", @[ @"灵动萌猫", @"像素小狗", @"星光精灵", @"自定义图片" ]);
+        return DKSettingsOnChange(item, ^{ DKProgressPetRefresh(); });
+    });
+    DKSettingsRegister(DKKeyProgressPetIcon, ^AWESettingItemModel *{
+        AWESettingItemModel *item = DKMakeAction(DKKeyProgressPetIcon, @"选择自定义宠物图片", @"从相册选图（透明底 PNG 最佳）",
+                                                 ^(__unused AWESettingItemModel *m, UIViewController *presenter) {
+            PHPickerConfiguration *cfg = [[PHPickerConfiguration alloc] init];
+            cfg.filter = [PHPickerFilter imagesFilter];
+            cfg.selectionLimit = 1;
+            PHPickerViewController *picker = [[PHPickerViewController alloc] initWithConfiguration:cfg];
+            [DKProgressPetPickerDelegate shared].completion = ^{
+                [NSUserDefaults.standardUserDefaults setInteger:DKProgressPetStyleCustom forKey:DKKeyProgressPetStyle];
+                DKSettingsReloadCurrentPage();
+            };
+            picker.delegate = [DKProgressPetPickerDelegate shared];
+            [presenter presentViewController:picker animated:YES completion:nil];
+        });
+        return DKSettingsWithoutBackup(item);
+    });
+}

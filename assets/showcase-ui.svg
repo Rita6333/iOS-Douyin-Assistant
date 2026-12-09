@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 400" width="1160" height="400" role="img" aria-label="DYKiller Interactive UI Layout Diagram">
+  <defs>
+    <linearGradient id="panelBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1120" />
+      <stop offset="100%" stop-color="#111827" />
+    </linearGradient>
+    <linearGradient id="phoneScreen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#141C2F" />
+      <stop offset="100%" stop-color="#0A0F1D" />
+    </linearGradient>
+    <linearGradient id="cyanPink" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#25F4EE" />
+      <stop offset="100%" stop-color="#FE2C55" />
+    </linearGradient>
+    <linearGradient id="violetGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#EC4899" stop-opacity="0.3" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1160" height="400" rx="22" fill="url(#panelBg)" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.2" />
+
+  <!-- Header label inside diagram -->
+  <text x="40" y="42" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="700">Interactive Overlay Architecture</text>
+  <text x="40" y="64" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="13">iOS 26 UIGlassEffect &amp; Custom Gesture Layers</text>
+
+  <!-- Central Phone Frame -->
+  <g transform="translate(425, 22)">
+    <rect x="0" y="0" width="310" height="356" rx="34" fill="url(#phoneScreen)" stroke="#334155" stroke-width="2.5" />
+    <!-- Dynamic Island / Notch -->
+    <rect x="115" y="12" width="80" height="18" rx="9" fill="#020617" stroke="#1E293B" stroke-width="1" />
+
+    <!-- AppBadge Pill below island -->
+    <rect x="108" y="36" width="94" height="22" rx="11" fill="#1E293B" fill-opacity="0.9" stroke="#8B5CF6" stroke-width="1" />
+    <circle cx="121" cy="47" r="5" fill="#7C3AED" />
+    <text x="160" y="51" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, sans-serif" font-size="9.5" font-weight="600">AppBadge Pill</text>
+
+    <!-- TopBar Channel Strip + FPS Badge -->
+    <rect x="20" y="68" width="212" height="28" rx="14" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.18" />
+    <text x="126" y="86" text-anchor="middle" fill="#CBD5E1" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11" font-weight="600">关注   商城   推荐</text>
+    <!-- FPS Circle Capsule -->
+    <circle cx="262" cy="82" r="18" fill="#0EA5E9" fill-opacity="0.22" stroke="#38BDF8" stroke-width="1.3" />
+    <circle cx="262" cy="75" r="2.2" fill="#22C55E" />
+    <text x="262" y="88" text-anchor="middle" fill="#E0F2FE" font-family="monospace, sans-serif" font-size="8.5" font-weight="700">60Hz</text>
+
+    <!-- Floating Speed + Clear Buttons on Left -->
+    <circle cx="32" cy="186" r="14" fill="#1E293B" fill-opacity="0.88" stroke="#38BDF8" stroke-width="1.1" />
+    <text x="32" y="190" text-anchor="middle" fill="#38BDF8" font-family="-apple-system, sans-serif" font-size="9" font-weight="700">1.5x</text>
+    <circle cx="32" cy="224" r="14" fill="#1E293B" fill-opacity="0.88" stroke="#94A3B8" stroke-width="1.1" />
+    <rect x="26" y="218" width="12" height="12" rx="3" fill="none" stroke="#CBD5E1" stroke-width="1.3" />
+
+    <!-- Dual Radial Menu Fan around Disc (Bottom Right) -->
+    <g transform="translate(270, 286)">
+      <!-- Outer arc petals -->
+      <path d="M -98,-12 A 98,98 0 0 1 -78,-62" fill="none" stroke="#25F4EE" stroke-width="24" stroke-opacity="0.24" stroke-linecap="round" />
+      <path d="M -70,-70 A 98,98 0 0 1 -16,-96" fill="none" stroke="#818CF8" stroke-width="24" stroke-opacity="0.26" stroke-linecap="round" />
+      <!-- Outer petal pills -->
+      <rect x="-132" y="-34" width="40" height="20" rx="10" fill="#0F172A" stroke="#25F4EE" stroke-width="1.1" />
+      <text x="-112" y="-21" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="9" font-weight="600">保存</text>
+      <rect x="-116" y="-66" width="40" height="20" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.1" />
+      <text x="-96" y="-53" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="9" font-weight="600">原声</text>
+      <rect x="-86" y="-94" width="40" height="20" rx="10" fill="#0F172A" stroke="#818CF8" stroke-width="1.1" />
+      <text x="-66" y="-81" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="9" font-weight="600">文案</text>
+      <rect x="-46" y="-110" width="40" height="20" rx="10" fill="#0F172A" stroke="#FE2C55" stroke-width="1.1" />
+      <text x="-26" y="-97" text-anchor="middle" fill="#E2E8F0" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="9" font-weight="600">倍速</text>
+
+      <!-- Inner arc interaction orbs -->
+      <circle cx="-54" cy="-10" r="11" fill="#1E293B" stroke="#EC4899" stroke-width="1.2" />
+      <circle cx="-46" cy="-36" r="11" fill="#1E293B" stroke="#818CF8" stroke-width="1.2" />
+      <circle cx="-24" cy="-54" r="11" fill="#1E293B" stroke="#38BDF8" stroke-width="1.2" />
+      <!-- Drag beam trail -->
+      <path d="M 0,0 Q -32,-22 -64,-52" fill="none" stroke="url(#cyanPink)" stroke-width="2" stroke-dasharray="4 3" />
+      <!-- Music Disc Anchor -->
+      <circle cx="0" cy="0" r="17" fill="#0F172A" stroke="url(#cyanPink)" stroke-width="2.2" />
+      <circle cx="0" cy="0" r="5" fill="#FFFFFF" />
+    </g>
+
+    <!-- Right Action Glass Stack -->
+    <g transform="translate(270, 128)">
+      <circle cx="0" cy="0" r="13" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.28" />
+      <circle cx="0" cy="34" r="13" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.28" />
+      <circle cx="0" cy="68" r="13" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.28" />
+      <circle cx="0" cy="102" r="13" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.28" />
+    </g>
+
+    <!-- Progress Bar + Running Pet -->
+    <g transform="translate(20, 330)">
+      <line x1="0" y1="0" x2="270" y2="0" stroke="#334155" stroke-width="3" stroke-linecap="round" />
+      <line x1="0" y1="0" x2="150" y2="0" stroke="#25F4EE" stroke-width="3" stroke-linecap="round" />
+      <!-- Pet Icon -->
+      <circle cx="150" cy="-11" r="8" fill="#8B5CF6" stroke="#FFFFFF" stroke-width="1.2" />
+      <polygon points="145,-17 147,-22 150,-17" fill="#8B5CF6" />
+      <polygon points="150,-17 153,-22 155,-17" fill="#8B5CF6" />
+    </g>
+  </g>
+
+  <!-- Callouts Left -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif">
+    <!-- Left Card 1: AppBadge -->
+    <rect x="40" y="96" width="320" height="68" rx="14" fill="#FFFFFF" fill-opacity="0.04" stroke="#8B5CF6" stroke-opacity="0.45" />
+    <text x="58" y="122" fill="#E2E8F0" font-size="14" font-weight="700">1. AppBadge Top Safe-Area Pill</text>
+    <text x="58" y="144" fill="#94A3B8" font-size="12">Notch &amp; Dynamic Island adaptive custom pill</text>
+    <line x1="360" y1="130" x2="533" y2="69" stroke="#8B5CF6" stroke-opacity="0.6" stroke-dasharray="4 4" />
+
+    <!-- Left Card 2: Floating Speed/Clear -->
+    <rect x="40" y="182" width="320" height="68" rx="14" fill="#FFFFFF" fill-opacity="0.04" stroke="#38BDF8" stroke-opacity="0.45" />
+    <text x="58" y="208" fill="#E2E8F0" font-size="14" font-weight="700">2. Float Speed &amp; Clear Controls</text>
+    <text x="58" y="230" fill="#94A3B8" font-size="12">Edge snap · Speed sync · Home purification mode</text>
+    <line x1="360" y1="216" x2="443" y2="216" stroke="#38BDF8" stroke-opacity="0.6" stroke-dasharray="4 4" />
+
+    <!-- Left Card 3: Running Pet -->
+    <rect x="40" y="268" width="320" height="68" rx="14" fill="#FFFFFF" fill-opacity="0.04" stroke="#A855F7" stroke-opacity="0.45" />
+    <text x="58" y="294" fill="#E2E8F0" font-size="14" font-weight="700">3. Progress Track Running Pet</text>
+    <text x="58" y="316" fill="#94A3B8" font-size="12">Cat / Dog / Star / Custom PNG following playback</text>
+    <line x1="360" y1="302" x2="575" y2="341" stroke="#A855F7" stroke-opacity="0.6" stroke-dasharray="4 4" />
+  </g>
+
+  <!-- Callouts Right -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif">
+    <!-- Right Card 1: FPS Badge -->
+    <rect x="800" y="56" width="320" height="68" rx="14" fill="#FFFFFF" fill-opacity="0.04" stroke="#0EA5E9" stroke-opacity="0.45" />
+    <text x="818" y="82" fill="#E2E8F0" font-size="14" font-weight="700">4. Live FPS Glass Capsule</text>
+    <text x="818" y="104" fill="#94A3B8" font-size="12">Replace or beside search · Adaptive / Rainbow / Tint</text>
+    <line x1="800" y1="90" x2="705" y2="104" stroke="#0EA5E9" stroke-opacity="0.6" stroke-dasharray="4 4" />
+
+    <!-- Right Card 2: Interaction Glass -->
+    <rect x="800" y="148" width="320" height="68" rx="14" fill="#FFFFFF" fill-opacity="0.04" stroke="#06B6D4" stroke-opacity="0.45" />
+    <text x="818" y="174" fill="#E2E8F0" font-size="14" font-weight="700">5. Liquid Glass Action Orbs</text>
+    <text x="818" y="196" fill="#94A3B8" font-size="12">iOS 26 UIGlassEffect + iOS 14-25 blur fallback</text>
+    <line x1="800" y1="182" x2="708" y2="184" stroke="#06B6D4" stroke-opacity="0.6" stroke-dasharray="4 4" />
+
+    <!-- Right Card 3: Radial Music Disc -->
+    <rect x="800" y="240" width="320" height="84" rx="14" fill="#FFFFFF" fill-opacity="0.04" stroke="#EC4899" stroke-opacity="0.45" />
+    <text x="818" y="268" fill="#E2E8F0" font-size="14" font-weight="700">6. Dual-Ring Radial Disc Menu</text>
+    <text x="818" y="290" fill="#94A3B8" font-size="12">Tap: particle clean screen · Long press: radial menu</text>
+    <text x="818" y="308" fill="#94A3B8" font-size="12">Drag trail: Beam / Worm / Sparkle + 4 glass petals</text>
+    <line x1="800" y1="282" x2="712" y2="306" stroke="#EC4899" stroke-opacity="0.6" stroke-dasharray="4 4" />
+  </g>
+</svg>

@@ -9,6 +9,7 @@
 #import "DKMediaSaveRuntime.h"
 #import "DKMediaSaveTask.h"
 #import "DKMediaSelect.h"
+#import "DKOriginalQualityAPI.h"
 #import <objc/runtime.h>
 
 // 原生「保存至相册」与「倍速」的 actionType；插件项用 7701 起的专用段。
@@ -22,10 +23,16 @@ typedef NS_ENUM(NSUInteger, DKFeedSaveKind) {
     DKFeedSaveAll,
     DKFeedSaveCover,
     DKFeedSaveMusic,
+    DKFeedSaveOriginalQuality,  // 原画接口
 };
 
-static NSArray<DKMediaSaveItem *> *DKFeedItems(id aweme, DKFeedSaveKind kind) {
-    NSDictionary *dict = DKResolveAweme(aweme);
+static NSArray<DKMediaSaveItem *> *DKFeedItems(id aweme, DKFeedSaveKind kind, BOOL useOriginalAPI) {
+    NSDictionary *dict = nil;
+    if (useOriginalAPI) {
+        dict = DKResolveAwemeWithOriginalQuality(aweme, YES);
+    } else {
+        dict = DKResolveAweme(aweme);
+    }
     DKMediaSaveItem *item = nil;
     switch (kind) {
         case DKFeedSaveCurrent: return DKSelectAlbumItems(dict, NO);
@@ -33,18 +40,32 @@ static NSArray<DKMediaSaveItem *> *DKFeedItems(id aweme, DKFeedSaveKind kind) {
         case DKFeedSaveMain: item = DKSelectAwemeMain(dict); break;
         case DKFeedSaveCover: item = DKSelectAwemeCover(dict); break;
         case DKFeedSaveMusic: item = DKSelectAwemeMusic(dict); break;
+        case DKFeedSaveOriginalQuality: {
+            // 原画接口：获取 video_id 并请求 302 重定向地址
+            NSString *videoID = DKMediaValue(aweme, @"awemeId");
+            if (videoID.length) {
+                NSString *originalURL = DKGetOriginalQualityURL(videoID);
+                if (originalURL.length) {
+                    // 创建仅含原画地址的候选
+                    DKMediaCandidate *candidate = [DKMediaCandidate candidateWithURLs:@[originalURL] tag:@"original_quality_api"];
+                    item = [DKMediaSaveItem itemWithKind:DKMediaKindVideo primary:@[candidate]];
+                    item.music = DKSelectPlainCandidates(DKDict(DKMediaValue(aweme, @"music"))[@"playURL"]?[@"urls"], @"music");
+                }
+            }
+            break;
+        }
     }
     return item ? @[item] : @[];
 }
 
 // 先收起面板再开始保存；收起回调缺失时延时兜底，只执行一次。
-static void DKFeedRun(id aweme, DKFeedSaveKind kind, NSString *source, UIWindowScene *scene) {
+static void DKFeedRun(id aweme, DKFeedSaveKind kind, NSString *source, UIWindowScene *scene, BOOL useOriginalAPI) {
     __block BOOL started = NO;
     void (^run)(void) = ^{
         if (started) return;
         started = YES;
         DKMediaLibrarySetPendingAlbumDescription(DKMediaBuildAlbumDescription(aweme));
-        DKMediaSaveRun(DKFeedItems(aweme, kind), source, scene);
+        DKMediaSaveRun(DKFeedItems(aweme, kind, useOriginalAPI), source, scene);
     };
     Class managerClass = NSClassFromString(@"AWELongPressPanelManager");
     AWELongPressPanelManager *manager = [managerClass respondsToSelector:@selector(shareInstance)] ? [managerClass shareInstance] : nil;
@@ -54,7 +75,7 @@ static void DKFeedRun(id aweme, DKFeedSaveKind kind, NSString *source, UIWindowS
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.6 * NSEC_PER_SEC)), dispatch_get_main_queue(), run);
 }
 
-static AWELongPressPanelBaseViewModel *DKFeedViewModel(id aweme, NSString *title, unsigned long long action, DKFeedSaveKind kind, UIViewController *panel) {
+static AWELongPressPanelBaseViewModel *DKFeedViewModel(id aweme, NSString *title, unsigned long long action, DKFeedSaveKind kind, UIViewController *panel, BOOL useOriginalAPI) {
     Class cls = NSClassFromString(@"AWELongPressPanelBaseViewModel");
     if (!cls) return nil;
     AWELongPressPanelBaseViewModel *model = [cls new];
@@ -64,7 +85,7 @@ static AWELongPressPanelBaseViewModel *DKFeedViewModel(id aweme, NSString *title
     model.describeString = title;
     NSString *source = [@"长按面板·" stringByAppendingString:title];
     __weak UIViewController *weakPanel = panel;
-    model.action = ^{ DKFeedRun(aweme, kind, source, DKPromptSceneForResponder(weakPanel)); };
+    model.action = ^{ DKFeedRun(aweme, kind, source, DKPromptSceneForResponder(weakPanel), useOriginalAPI); };
     return model;
 }
 
@@ -131,6 +152,7 @@ static char kDKFeedPanelCacheKey;
 static NSArray *DKFeedPanelData(UIViewController *panel, NSArray *original, DKMediaSaveEntry entry) {
     BOOL video = DKPrefBool(DKKeyMediaSaveVideo), current = DKPrefBool(DKKeyMediaSaveCurrentImage);
     BOOL all = DKPrefBool(DKKeyMediaSaveAllImages), cover = DKPrefBool(DKKeyMediaSaveCover), music = DKPrefBool(DKKeyMediaSaveMusic);
+    BOOL originalAPI = DKPrefBool(DKKeyOriginalQualityAPI), qualitySelector = DKPrefBool(DKKeyQualitySelector);
     if (!(video || current || all || cover || music) || ![original isKindOfClass:NSArray.class]) return original;
     id aweme = DKMediaValue(panel, @"awemeModel");
     if (![aweme isKindOfClass:NSClassFromString(@"AWEAwemeModel")]) return original;
@@ -145,19 +167,29 @@ static NSArray *DKFeedPanelData(UIViewController *panel, NSArray *original, DKMe
     }
     DKMediaSaveHit(entry);
 
-    NSDictionary *dict = DKResolveAweme(aweme);
+    // 多画质选择器：使用带 qualitySelector 标记的解析
+    NSDictionary *dict = nil;
+    if (qualitySelector) {
+        dict = DKResolveAwemeWithOriginalQuality(aweme, NO);
+    } else {
+        dict = DKResolveAweme(aweme);
+    }
     BOOL album = DKSelectAwemeIsAlbum(dict);
     NSMutableArray *added = [NSMutableArray array];
     BOOL removeNative = NO;
-    void (^add)(NSString *, NSUInteger, DKFeedSaveKind) = ^(NSString *title, NSUInteger offset, DKFeedSaveKind kind) {
-        AWELongPressPanelBaseViewModel *model = DKFeedViewModel(aweme, title, DKFeedActionBase + offset, kind, panel);
+    void (^add)(NSString *, NSUInteger, DKFeedSaveKind, BOOL) = ^(NSString *title, NSUInteger offset, DKFeedSaveKind kind, BOOL useOriginal) {
+        AWELongPressPanelBaseViewModel *model = DKFeedViewModel(aweme, title, DKFeedActionBase + offset, kind, panel, useOriginal);
         if (model) [added addObject:model];
     };
-    if (!album && video && DKSelectAwemeMain(dict)) { add(DKSelectMainTitle(dict), 0, DKFeedSaveMain); removeNative = YES; }
-    if (album && current && DKSelectAlbumItems(dict, NO).count) { add(DKSelectAlbumCurrentTitle(dict), 1, DKFeedSaveCurrent); removeNative = YES; }
-    if (album && all && [dict[@"images"] count] > 1) add(DKSelectAlbumAllTitle(dict), 2, DKFeedSaveAll);
-    if (!album && cover && DKSelectAwemeCover(dict)) add(@"保存封面", 3, DKFeedSaveCover);
-    if (music && DKSelectAwemeMusic(dict)) add(@"保存音乐", 4, DKFeedSaveMusic);
+    if (!album && video && DKSelectAwemeMain(dict)) { add(DKSelectMainTitle(dict), 0, DKFeedSaveMain, NO); removeNative = YES; }
+    // 原画接口：需配合「接口解析下载」使用，显示原画选项
+    if (originalAPI && DKPrefBool(DKKeyParseApiDownload) && !album && DKSelectAwemeMain(dict)) {
+        add(@"原画接口", 5, DKFeedSaveOriginalQuality, YES);
+    }
+    if (album && current && DKSelectAlbumItems(dict, NO).count) { add(DKSelectAlbumCurrentTitle(dict), 1, DKFeedSaveCurrent, NO); removeNative = YES; }
+    if (album && all && [dict[@"images"] count] > 1) add(DKSelectAlbumAllTitle(dict), 2, DKFeedSaveAll, NO);
+    if (!album && cover && DKSelectAwemeCover(dict)) add(@"保存封面", 3, DKFeedSaveCover, NO);
+    if (music && DKSelectAwemeMusic(dict)) add(@"保存音乐", 4, DKFeedSaveMusic, NO);
     objc_setAssociatedObject(panel, &kDKFeedPanelCacheKey, @{@"signature": signature, @"added": [added copy], @"remove": @(removeNative)},
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return added.count ? DKFeedMerge(original, added, removeNative) : original;

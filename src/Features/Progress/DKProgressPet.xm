@@ -275,7 +275,9 @@ static NSArray<UIImage *> *DKPetFramesForStyle(DKProgressPetStyle style) {
 - (void)syncPositionAndStyle {
     AWEFeedProgressSlider *slider = self.slider;
     if (!slider || !self.superview) return;
-    CGRect bar = [self.superview convertRect:slider.bounds fromView:slider];
+    UIView *sliderSuper = slider.superview;
+    if (!sliderSuper) return;
+    CGRect bar = [self.superview convertRect:slider.frame fromView:sliderSuper];
     if (CGRectIsEmpty(bar)) return;
 
     // 抖音可视进度线贴在 AWEFeedProgressSlider 底边（maxY - 1.5），小宠物紧贴进度线上方奔跑，不侵入上方相关搜索栏。
@@ -378,13 +380,17 @@ void DKProgressPetRefresh(void) {
     if (!DKPrefBool(DKKeyProgressPet)) return;
     AWEFeedProgressSlider *slider = self.progressSlider;
     double totalSec = [self videoDuration] > 0 ? [self videoDuration] / 1000.0 : duration;
-    [DKPetViewOf(slider.superview) updateRatioWithElapsed:time total:totalSec];
+    DKProgressPetView *pet = DKPetViewOf(slider);
+    if (pet) {
+        [pet updateRatioWithElapsed:time total:totalSec];
+    }
 }
 
 - (void)setProgressState:(long long)state {
     %orig;
     if (!DKPrefBool(DKKeyProgressPet)) return;
-    DKPetViewOf(self.progressSlider.superview).wakeup = (state == kDKPetProgressStateWakeup);
+    DKProgressPetView *pet = DKPetViewOf(self.progressSlider);
+    if (pet) pet.wakeup = (state == kDKPetProgressStateWakeup);
 }
 
 %end
@@ -393,17 +399,26 @@ void DKProgressPetRefresh(void) {
 
 - (void)setFrame:(CGRect)frame {
     %orig;
-    if (DKPrefBool(DKKeyProgressPet)) [DKPetViewOf(self.superview) syncPositionAndStyle];
+    if (DKPrefBool(DKKeyProgressPet)) {
+        DKProgressPetView *pet = DKPetViewOf(self);
+        if (pet) [pet syncPositionAndStyle];
+    }
 }
 
 - (void)setAlpha:(CGFloat)alpha {
     %orig;
-    if (DKPrefBool(DKKeyProgressPet)) [DKPetViewOf(self.superview) syncPositionAndStyle];
+    if (DKPrefBool(DKKeyProgressPet)) {
+        DKProgressPetView *pet = DKPetViewOf(self);
+        if (pet) [pet syncPositionAndStyle];
+    }
 }
 
 - (void)setHidden:(BOOL)hidden {
     %orig;
-    if (DKPrefBool(DKKeyProgressPet)) [DKPetViewOf(self.superview) syncPositionAndStyle];
+    if (DKPrefBool(DKKeyProgressPet)) {
+        DKProgressPetView *pet = DKPetViewOf(self);
+        if (pet) [pet syncPositionAndStyle];
+    }
 }
 
 %end

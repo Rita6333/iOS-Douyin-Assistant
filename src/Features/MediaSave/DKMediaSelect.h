@@ -17,6 +17,8 @@ NSArray<NSString *> *DKSelectCleanURLs(NSArray *urls);
 // URLKey 里的编码段：h264 / bytevc1 / bytevc2，识别不出返回 nil。
 NSString *DKSelectCodecOfKey(NSString *key);
 
+// video[@"bitrates"] 可选 quality: 指定画质或 nil（默认最高画质）
+DKMediaSaveItem *DKSelectVideoWithQuality(NSDictionary *video, NSString *quality);
 NSArray<DKMediaCandidate *> *DKSelectVideoCandidates(NSDictionary *video);
 NSArray<DKMediaCandidate *> *DKSelectImageCandidates(NSArray *urls, NSArray *free);
 NSArray<DKMediaCandidate *> *DKSelectPlainCandidates(NSArray *urls, NSString *tag);

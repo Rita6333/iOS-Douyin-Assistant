@@ -126,6 +126,62 @@ NSArray<DKMediaCandidate *> *DKSelectVideoCandidates(NSDictionary *video) {
     return out;
 }
 
+// 从 bitrates 选择指定画质（或默认最高画质）
+NSArray<DKMediaCandidate *> *DKSelectVideoWithQualityCandidates(NSDictionary *video, NSString *quality) {
+    NSMutableArray<DKMediaCandidate *> *out = [NSMutableArray array];
+    NSMutableSet<NSString *> *seen = [NSMutableSet set];
+
+    // 内部 add 函数
+    void (^add)(NSDictionary *, NSString *) = ^(NSDictionary *addr, NSString *tag) {
+        NSArray<NSString *> *urls = DKSelectCleanURLs(addr[@"urls"]);
+        if (!urls.count || [seen containsObject:urls.firstObject]) return;
+        [seen addObject:urls.firstObject];
+        [out addObject:[DKMediaCandidate candidateWithURLs:urls tag:tag]];
+    };
+
+    // 从 bitrates 找匹配的画质
+    for (id value in DKArray(video[@"bitrates"])) {
+        NSDictionary *gear = DKDict(value);
+        NSDictionary *addr = DKDict(gear[@"addr"]);
+        if (!addr) continue;
+
+        NSString *gearName = DKString(gear[@"gear"]) ?: @"";
+        // 匹配画质：exact (严格匹配), high (>=1080p), medium (>=720p), low (>=540p)
+        BOOL matched = NO;
+        if (!quality.length || [quality isEqualToString:@"default"]) {
+            matched = YES;  // 默认返回最高画质（已排序）
+        } else if ([quality isEqualToString:@"exact"]) {
+            matched = YES;  // exact 模式下任一有效画质均可
+        } else if ([gearName containsString:quality]) {
+            matched = YES;
+        } else if ([quality isEqualToString:@"4K"] && (DKInteger(addr[@"w"]) >= 3840 || DKInteger(addr[@"h"]) >= 2160)) {
+            matched = YES;
+        } else if ([quality isEqualToString:@"2K"] && (DKInteger(addr[@"w"]) >= 2560 || DKInteger(addr[@"h"]) >= 1440)) {
+            matched = YES;
+        } else if ([quality isEqualToString:@"1080p"] && (DKInteger(addr[@"w"]) >= 1920 || DKInteger(addr[@"h"]) >= 1080)) {
+            matched = YES;
+        } else if ([quality isEqualToString:@"720p"] && (DKInteger(addr[@"w"]) >= 1280 || DKInteger(addr[@"h"]) >= 720)) {
+            matched = YES;
+        } else if ([quality isEqualToString:@"540p"] && (DKInteger(addr[@"w"]) >= 960 || DKInteger(addr[@"h"]) >= 540)) {
+            matched = YES;
+        }
+
+        if (matched) {
+            NSString *tag = [NSString stringWithFormat:@"%@ %lldx%lld %@", DKInteger(gear[@"codec"]) == 1 ? @"bytevc1" : @"h264",
+                             DKInteger(addr[@"w"]), DKInteger(addr[@"h"]), gearName];
+            add(addr, tag);
+            break;  // 找到匹配画质后返回
+        }
+    }
+    return out;
+}
+
+DKMediaSaveItem *DKSelectVideoWithQuality(NSDictionary *video, NSString *quality) {
+    NSArray<DKMediaCandidate *> *candidates = DKSelectVideoWithQualityCandidates(video, quality);
+    if (!candidates.count) return nil;
+    return [DKMediaSaveItem itemWithKind:DKMediaKindVideo primary:candidates];
+}
+
 #pragma mark - 作品
 
 BOOL DKSelectAwemeIsAlbum(NSDictionary *aweme) {

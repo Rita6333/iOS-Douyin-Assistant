@@ -595,6 +595,10 @@ static NSString *const DKKeySaveAvatarEnabled        = @"DYKillerSaveAvatarEnabl
 static NSString *const DKKeyAutoSelectOriginalPhoto  = @"DYKillerAutoSelectOriginalPhoto";
 static NSString *const DKKeyParseApiURL              = @"DYKillerParseApiURL";
 static NSString *const DKKeyParseApiDownload         = @"DYKillerParseApiDownload";
+
+// 抖音原画与多画质接口：原画使用 snssdk 接口获取 302 重定向地址，多画质使用 douyin.com 接口获取全部 bit_rate
+static NSString *const DKKeyOriginalQualityAPI       = @"DYKillerOriginalQualityAPI";
+static NSString *const DKKeyQualitySelector          = @"DYKillerQualitySelector";
 static NSString *const DKKeyFakeFansClubLevel        = @"DYKillerFakeFansClubLevel";
 static NSString *const DKKeyVoiceCustomDuration      = @"DYKillerVoiceCustomDuration";
 static NSString *const DKKeyExchangeMediaUnlock      = @"DYKillerExchangeMediaUnlock";

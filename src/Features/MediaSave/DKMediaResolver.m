@@ -1,5 +1,8 @@
 // DKMediaResolver.m — 把抖音的作品、评论与表情模型摊平成选址用的字典。
 #import "DKMediaResolver.h"
+#import "DKKeys.h"
+#import "DKSettings.h"
+#import "DKOriginalQualityAPI.h"
 
 id DKMediaValue(id object, NSString *key) {
     if (!object || !key.length) return nil;
@@ -57,14 +60,50 @@ static NSDictionary *DKVideo(id video) {
 }
 
 NSDictionary *DKResolveAweme(id aweme) {
+    return DKResolveAwemeWithOriginalQuality(aweme, NO);
+}
+
+NSDictionary *DKResolveAwemeWithOriginalQuality(id aweme, BOOL useOriginalAPI) {
     if (!aweme) return @{};
     NSMutableDictionary *dict = [NSMutableDictionary dictionary];
     id type = DKMediaValue(aweme, @"awemeType"), index = DKMediaValue(aweme, @"currentImageIndex");
     if (type) dict[@"type"] = type;
     if (index) dict[@"currentIndex"] = index;
     dict[@"animated"] = @(DKMediaValue(aweme, @"animatedImageVideoInfo") != nil);
-    NSDictionary *video = DKVideo(DKMediaValue(aweme, @"video"));
-    if (video) dict[@"video"] = video;
+
+    NSMutableDictionary *videoDict = nil;
+    if (useOriginalAPI && DKPrefBool(DKKeyOriginalQualityAPI)) {
+        // 原画接口模式：获取原画 URL 并包装成唯一码率的视频字典
+        NSString *videoID = DKMediaValue(aweme, @"awemeId");
+        if (videoID.length) {
+            NSString *originalURL = DKGetOriginalQualityURL(videoID);
+            if (originalURL.length) {
+                videoDict = [NSMutableDictionary dictionary];
+                NSMutableArray *gears = [NSMutableArray array];
+                NSMutableDictionary *gear = [NSMutableDictionary dictionary];
+                NSMutableDictionary *addr = [NSMutableDictionary dictionary];
+                addr[@"urls"] = @[originalURL];
+                addr[@"key"] = @"original_quality_api";
+                gear[@"addr"] = addr;
+                gear[@"bitrate"] = @(999999);  // 最高码率
+                gear[@"gear"] = @"原画";
+                gear[@"codec"] = @(0);  // H.264
+                [gears addObject:gear];
+                videoDict[@"bitrates"] = gears;
+            }
+        }
+    }
+
+    // 如果原画接口失败或未启用，回退到正常解析
+    if (!videoDict) {
+        videoDict = DKVideo(DKMediaValue(aweme, @"video"));
+        // 多画质选择器：添加 quality 字段供后续选择
+        if (DKPrefBool(DKKeyQualitySelector) && videoDict) {
+            videoDict[@"qualitySelector"] = @YES;
+        }
+    }
+    if (videoDict) dict[@"video"] = videoDict;
+
     NSDictionary *music = DKURLModel(DKMediaValue(DKMediaValue(aweme, @"music"), @"playURL"));
     if (music) dict[@"music"] = music;
     NSMutableArray *images = [NSMutableArray array];

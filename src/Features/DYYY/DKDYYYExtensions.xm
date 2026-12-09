@@ -883,6 +883,14 @@ static void DKPresentCustomDoubleTapMenu(AWEPlayInteractionViewController *vc) {
         return DKMakeSwitch(DKKeyParseApiDownload, @"双击菜单显示「接口解析下载」",
             @"开启双击菜单并在接口解析可用时提供解析下载入口");
     });
+    DKSettingsRegister(DKKeyOriginalQualityAPI, ^AWESettingItemModel * {
+        return DKMakeSwitch(DKKeyOriginalQualityAPI, @"原画接口",
+            @"开启后通过 snssdk 原画接口获取无水印最高画质视频；需配合「接口解析下载」使用");
+    });
+    DKSettingsRegister(DKKeyQualitySelector, ^AWESettingItemModel * {
+        return DKMakeSwitch(DKKeyQualitySelector, @"多画质选择器",
+            @"在视频详情页显示 4K/2K/1080p/720p/540p 等可选画质");
+    });
 
     Class exactTimeCls = objc_getClass("AWECommentSwiftBizUI.CommentInteractionBaseLabel");
     if (exactTimeCls) {

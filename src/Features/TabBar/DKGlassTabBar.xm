@@ -92,6 +92,7 @@ static UIImage *gPlusSourceIcon = nil;
 static UIVisualEffectView *gQuickPill = nil;
 static UIButton *gQuickBoltBtn = nil;
 static UIButton *gQuickPlaneBtn = nil;
+static UILabel *gQuickBadgeLabel = nil;
 static UIVisualEffectView *gProfileKey = nil;
 static UIImageView *gProfileAvatar = nil;
 static UIButton *gProfileHit = nil;
@@ -887,9 +888,24 @@ static UIVisualEffectView *DKGlassMakeQuickPill(id target) API_AVAILABLE(ios(26.
     gQuickPlaneBtn = [UIButton buttonWithType:UIButtonTypeCustom];
     [gQuickPlaneBtn setImage:[UIImage systemImageNamed:@"paperplane.fill" withConfiguration:planeCfg] forState:UIControlStateNormal];
     gQuickPlaneBtn.tintColor = DKGlassInkColor(YES);
-    gQuickPlaneBtn.accessibilityLabel = @"抖音助手设置";
+    gQuickPlaneBtn.accessibilityLabel = @"分享视频";
     [gQuickPlaneBtn addTarget:target action:@selector(quickPlaneDidTap) forControlEvents:UIControlEventTouchUpInside];
+    // 飞机长按：打开分享菜单
+    UILongPressGestureRecognizer *planeLp = [[UILongPressGestureRecognizer alloc] initWithTarget:target action:@selector(quickPlaneDidLongPress:)];
+    planeLp.minimumPressDuration = 0.35;
+    [gQuickPlaneBtn addGestureRecognizer:planeLp];
     [pill.contentView addSubview:gQuickPlaneBtn];
+
+    // 快捷胶囊红色徽章：显示消息计数
+    gQuickBadgeLabel = [[UILabel alloc] init];
+    gQuickBadgeLabel.font = [UIFont systemFontOfSize:11.0 weight:UIFontWeightBold];
+    gQuickBadgeLabel.textColor = [UIColor whiteColor];
+    gQuickBadgeLabel.backgroundColor = [UIColor colorWithRed:0.98 green:0.32 blue:0.32 alpha:0.95];
+    gQuickBadgeLabel.textAlignment = NSTextAlignmentCenter;
+    gQuickBadgeLabel.layer.cornerRadius = 9.0;
+    gQuickBadgeLabel.clipsToBounds = YES;
+    gQuickBadgeLabel.hidden = YES;
+    [pill.contentView addSubview:gQuickBadgeLabel];
 
     return pill;
 }
@@ -1139,6 +1155,36 @@ static void DKGlassPlaceCollapsePlatter(UIView *collapse, CGFloat barWidth, CGFl
 // 胶囊与圆键作为一组水平居中，项目少了只缩短胶囊。UITabBar 宽度按目标胶囊宽 + 两侧内缩写入后立即布局再量。
 // 胶囊高由 UIKit 决定（改 platter 或 frame 都会被写回），只能对整个 UITabBar 等比缩放；圆键是自建视图直接改直径；两者都以默认几何底边为锚。
 // 带变换后 UITabBar 的 frame 无定义，宽度写 bounds、位置写 center；写入先比较，避免形成布局环。
+
+// 更新消息徽章计数
+static void DKGlassUpdateQuickBadge(void) {
+    if (!gQuickBadgeLabel) return;
+
+    // 尝试从 UITabBar 的 badgeValue 或其他渠道获取未读消息计数
+    // 这里使用示例值，实际应该从抖音 API 或通知系统获取
+    NSInteger unreadCount = 0;
+
+    // 从 tabBarItem 的 badge 信息获取
+    if (gBar && gBar.items.count > 0) {
+        for (UITabBarItem *item in gBar.items) {
+            if (item.badgeValue && item.badgeValue.length > 0) {
+                NSScanner *scanner = [NSScanner scannerWithString:item.badgeValue];
+                NSInteger count = 0;
+                if ([scanner scanInteger:&count]) {
+                    unreadCount += count;
+                }
+            }
+        }
+    }
+
+    if (unreadCount > 0) {
+        gQuickBadgeLabel.text = unreadCount > 99 ? @"99+" : [NSString stringWithFormat:@"%ld", (long)unreadCount];
+        gQuickBadgeLabel.hidden = NO;
+    } else {
+        gQuickBadgeLabel.hidden = YES;
+    }
+}
+
 static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger reference) API_AVAILABLE(ios(26.0)) {
     CGSize size = douyinBar.bounds.size;
     if (DKGlassMetricChanged(size.width, gMetricsBarWidth)) {
@@ -1202,6 +1248,9 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
         CGFloat effectiveScale = (capsuleWidth > maxMainW && capsuleWidth > 1.0)
             ? capsuleScale * (maxMainW / capsuleWidth) : capsuleScale;
         CGFloat actualCapsuleW = capsule * effectiveScale;
+        // 实际视觉高度：胶囊被 effectiveScale 均匀缩放后的真实高度，
+        // 快捷胶囊与头像圆钮必须与此对齐，否则在胶囊被压缩时出现错位。
+        CGFloat actualPodH = gMetrics.height * effectiveScale;
         CGFloat totalGroup = actualCapsuleW + gap + quickW + gap + profileD;
         CGRect groupFrame = CGRectMake((size.width - totalGroup) / 2.0, gMetrics.top, totalGroup, gMetrics.height);
         groupFrame.origin.x = DKGlassPadGroupLeft(douyinBar, groupFrame);
@@ -1225,6 +1274,16 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
         CGFloat halfW = quickW * 0.5;
         gQuickBoltBtn.frame = CGRectMake(2.0, 0.0, halfW - 2.0, podH);
         gQuickPlaneBtn.frame = CGRectMake(halfW, 0.0, halfW - 2.0, podH);
+
+        // 徽章位置：快捷胶囊右上角
+        if (gQuickBadgeLabel && gQuickBadgeLabel.text.length) {
+            CGFloat badgeSize = 18.0;
+            gQuickBadgeLabel.bounds = CGRectMake(0, 0, badgeSize, badgeSize);
+            gQuickBadgeLabel.center = CGPointMake(CGRectGetMaxX(gQuickPill.bounds) - 6.0, CGRectGetMinY(gQuickPill.bounds) + 6.0);
+        }
+
+        // 更新消息徽章
+        DKGlassUpdateQuickBadge();
 
         CGRect profFrame = CGRectMake(CGRectGetMaxX(quickFrame) + gap, bottom - profileD, profileD, profileD);
         if (!CGRectEqualToRect(gProfileKey.frame, profFrame)) gProfileKey.frame = profFrame;

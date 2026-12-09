@@ -468,7 +468,13 @@ static void DKApplyCleanChromeForVC(UIViewController *vc, BOOL clean, BOOL anima
                 UIView *musicRow = DKMusicRowInStack(stack);
                 CGPoint targetMusicCenter = musicRow ? musicRow.center : CGPointZero;
                 for (UIView *row in stack.arrangedSubviews) {
-                    if (row == musicRow) continue;
+                    if (row == musicRow) {
+                        // 清屏模式下始终确保唱片行可见：VC 首次布局前 musicRow 可能为 nil，
+                        // 导致该行被意外隐藏（kDKDiscCleanHiddenAppliedKey 已置），此处显式恢复。
+                        // 对本就可见的行无副作用（clean=NO 时下方 else 分支负责恢复，无需干预）。
+                        if (clean) DKDiscSetViewCleanState(row, NO, animated);
+                        continue;
+                    }
                     DKDiscSetViewCleanState(row, clean, animated);
                     // 收拢进唱片动效：隐藏时朝唱片中心平移并缩放聚拢，恢复时弹回原位
                     CGAffineTransform targetT = CGAffineTransformIdentity;

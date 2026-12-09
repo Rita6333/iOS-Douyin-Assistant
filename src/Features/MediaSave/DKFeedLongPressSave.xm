@@ -49,7 +49,10 @@ static NSArray<DKMediaSaveItem *> *DKFeedItems(id aweme, DKFeedSaveKind kind, BO
                     // 创建仅含原画地址的候选
                     DKMediaCandidate *candidate = [DKMediaCandidate candidateWithURLs:@[originalURL] tag:@"original_quality_api"];
                     item = [DKMediaSaveItem itemWithKind:DKMediaKindVideo primary:@[candidate]];
-                    item.music = DKSelectPlainCandidates(DKDict(DKMediaValue(aweme, @"music"))[@"playURL"]?[@"urls"], @"music");
+                    // 补用背景音乐地址
+                    id musicURLs = DKMediaValue(DKMediaValue(aweme, @"music"), @"playURL");
+                    id urls = DKMediaValue(musicURLs, @"originURLList");
+                    item.music = DKSelectPlainCandidates(urls, @"music");
                 }
             }
             break;

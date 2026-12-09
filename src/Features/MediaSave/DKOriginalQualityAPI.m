@@ -9,7 +9,7 @@ static NSString *const kDKQualityListAPIURL = @"https://www.douyin.com/aweme/v1/
 NSString *DKGetOriginalQualityURL(NSString *videoID) {
     if (!videoID || videoID.length == 0) return nil;
 
-    NSURLComponents *components = [NSURLComponents components];
+    NSURLComponents *components = [[NSURLComponents alloc] init];
     components.scheme = @"https";
     components.host = @"aweme.snssdk.com";
     components.path = @"/aweme/v1/play/";
@@ -53,7 +53,7 @@ NSString *DKGetOriginalQualityURL(NSString *videoID) {
 
     // 同步等待结果（最长等待 15 秒）
     NSDate *limit = [NSDate dateWithTimeIntervalSinceNow:15.0];
-    while (!finished && [NSDate date] < limit) {
+    while (!finished && [[NSDate date] compare:limit] == NSOrderedAscending) {
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, true);
     }
 
@@ -64,7 +64,7 @@ NSString *DKGetOriginalQualityURL(NSString *videoID) {
 NSDictionary *DKGetQualityList(NSString *videoID) {
     if (!videoID || videoID.length == 0) return nil;
 
-    NSURLComponents *components = [NSURLComponents components];
+    NSURLComponents *components = [[NSURLComponents alloc] init];
     components.scheme = @"https";
     components.host = @"www.douyin.com";
     components.path = @"/aweme/v1/web/aweme/detail/";
@@ -140,7 +140,7 @@ NSDictionary *DKGetQualityList(NSString *videoID) {
 
     // 同步等待结果（最长等待 15 秒）
     NSDate *limit = [NSDate dateWithTimeIntervalSinceNow:15.0];
-    while (!finished && [NSDate date] < limit) {
+    while (!finished && [[NSDate date] compare:limit] == NSOrderedAscending) {
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, true);
     }
 
@@ -165,17 +165,17 @@ NSString *DKSelectQualityURL(NSArray<NSDictionary *> *qualities, NSString *quali
             if (url.length == 0) continue;
 
             // 粗略匹配：检查 URL 是否包含画质标识
-            NSString *lowerURL = url.lowercaseString;
+            NSString *lowerURL = [url lowercaseString];
             if ([quality isEqualToString:@"4K"]) {
-                if (lowerURL.containsString(@"4k") || lowerURL.containsString(@"2160")) return url;
+                if ([lowerURL containsString:@"4k"] || [lowerURL containsString:@"2160"]) return url;
             } else if ([quality isEqualToString:@"2K"]) {
-                if (lowerURL.containsString(@"2k") || lowerURL.containsString(@"1440")) return url;
+                if ([lowerURL containsString:@"2k"] || [lowerURL containsString:@"1440"]) return url;
             } else if ([quality isEqualToString:@"1080p"]) {
-                if (lowerURL.containsString(@"1080") || lowerURL.containsString(@"full")) return url;
+                if ([lowerURL containsString:@"1080"] || [lowerURL containsString:@"full"]) return url;
             } else if ([quality isEqualToString:@"720p"]) {
-                if (lowerURL.containsString(@"720")) return url;
+                if ([lowerURL containsString:@"720"]) return url;
             } else if ([quality isEqualToString:@"540p"]) {
-                if (lowerURL.containsString(@"540")) return url;
+                if ([lowerURL containsString:@"540"]) return url;
             }
         }
     }

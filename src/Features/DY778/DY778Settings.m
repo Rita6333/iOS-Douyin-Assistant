@@ -194,7 +194,7 @@ static NSDictionary *DY778Section(NSString *title, NSString *footer, NSArray *ro
 }
 - (void)buildSections {
     if ([self.page isEqualToString:@"home"]) {
-        self.title = @"DY778";
+        self.title = @"Douyin-Assistant";
         self.sections = @[
             DY778Section(@"消息", @"", @[
                 DY778Row(@"消息留存", @"防撤回、会话记录与作品预览", @"nav", @"recall", @"tray.full.fill"),
@@ -215,10 +215,10 @@ static NSDictionary *DY778Section(NSString *title, NSString *footer, NSArray *ro
                 DY778Row(@"列表清理", @"长按本人主页标签，确认后清空对应列表", @"nav", @"listClear", @"rectangle.stack.badge.minus")]),
             DY778Section(@"测试功能", @"仅处理推荐页的视频和图文。综合原生广告标记、软广信息、交易信息与促销文案判断，不因品牌名直接跳过。保护已关注、点赞或收藏的作品；下滑可回看，近期已跳过的作品不会再次跳过。", @[
                 DY778Row(@"跳过疑似广告", @"谨慎识别 · 不确定时保留", @"switch", @"experimental.skipAds", @"line.3.horizontal.decrease.circle")]),
-            DY778Section(@"设置", @"DY778 1.0-3 · 设置即时生效", @[
+            DY778Section(@"设置", [NSString stringWithFormat:@"Douyin-Assistant %@ · 设置即时生效", DY778Version], @[
                 DY778Row(@"缓存管理", @"查看占用、手动清理与自动整理", @"nav", @"cache", @"internaldrive.fill"),
                 DY778Row(@"外观", @"主题与点缀色", @"nav", @"appearance", @"paintpalette.fill"),
-                DY778Row(@"关于 DY778", @"版本信息、开源项目与频道", @"nav", @"about", @"info.circle")])
+                DY778Row(@"关于 Douyin-Assistant", @"版本信息与开源项目", @"nav", @"about", @"info.circle")])
         ];
     } else if ([self.page isEqualToString:@"liveInfo"]) {
         self.title = @"直播信息";
@@ -373,23 +373,25 @@ static NSDictionary *DY778Section(NSString *title, NSString *footer, NSArray *ro
     } else if ([self.page isEqualToString:@"appearance"]) {
         self.title = @"外观";
         self.sections = @[
-            DY778Section(@"主题", @"跟随抖音时，插件页面会同步抖音的深浅色设置。独立主题仅作用于 DY778 界面。", @[
+            DY778Section(@"主题", @"跟随抖音时，插件页面会同步抖音的深浅色设置。独立主题仅作用于扩展设置页面。", @[
                 DY778Options(@"背景主题", @"appearance", @[@"跟随抖音", @"浅色", @"深色"], @[@"system", @"light", @"dark"]),
-                DY778Row(@"点缀色", @"按钮、图标与卡片的统一色彩", @"color", @"accent", @"paintpalette")])
+                DY778Row(@"点缀色", @"按钮、图标与卡片的统一色彩", @"color", @"accent", @"paintpalette")]),
+            DY778Section(@"偏好管理", @"恢复消息、直播、播放、主页数字与列表整理的默认设置，保留已保存的消息记录。", @[
+                DY778Row(@"恢复扩展默认设置", @"保留消息记录，关闭福袋自动参与", @"danger", @"reset", @"arrow.counterclockwise")])
         ];
     } else {
-        self.title = @"关于 DY778";
+        self.title = @"关于 Douyin-Assistant";
         self.sections = @[
             DY778Section(@"版本信息", @"", @[
-                DY778Row(@"插件名称", @"DY778", @"info", @"pluginName", @"app.badge"),
+                DY778Row(@"插件名称", @"Douyin-Assistant", @"info", @"pluginName", @"app.badge"),
                 DY778Row(@"版本号", DY778Version, @"info", @"pluginVersion", @"number.circle"),
                 DY778Row(@"构建时间", DY778BuildTimeLabel(), @"info", @"buildTime", @"clock")]),
-            DY778Section(@"项目与频道", @"", @[
-                DY778Row(@"开源项目", @"https://github.com/jijiang2333/DY778", @"link", @"https://github.com/jijiang2333/DY778", @"chevron.left.forwardslash.chevron.right"),
-                DY778Row(@"TG 频道", @"https://t.me/JiJiang_778", @"link", @"https://t.me/JiJiang_778", @"paperplane")]),
-            DY778Section(@"使用指南", @"仅在抖音 39.9.0 测试，其他版本请自行测试。", @[
+            DY778Section(@"项目", @"", @[
+                DY778Row(@"开源项目", @"GitHub · Douyin-Assistant", @"link", @"https://github.com/Rita6333/iOS-Douyin-Assistant", @"chevron.left.forwardslash.chevron.right"),
+                DY778Row(@"作者", @"RITA", @"info", @"projectAuthor", @"person.circle")]),
+            DY778Section(@"使用指南", @"适配情况请以当前版本说明与诊断信息为准。", @[
                 DY778Row(@"使用说明", @"消息留存、编辑历史与常用设置", @"action", @"help", @"book.closed")]),
-            DY778Section(@"偏好管理", @"重置仅恢复 DY778 设置，不删除已保存的消息。", @[
+            DY778Section(@"偏好管理", @"恢复消息、直播、播放、主页数字与列表整理的默认设置，保留已保存的消息记录。", @[
                 DY778Row(@"恢复默认设置", @"保留消息记录，关闭福袋自动参与", @"danger", @"reset", @"arrow.counterclockwise")])
         ];
     }
@@ -718,7 +720,7 @@ static NSDictionary *DY778Section(NSString *title, NSString *footer, NSArray *ro
     NSString *kind = row[@"kind"], *key = row[@"key"];
     if ([kind isEqual:@"link"]) {
         NSURL *url = [NSURL URLWithString:key];
-        if (![@[@"https://github.com/jijiang2333/DY778", @"https://t.me/JiJiang_778"] containsObject:key]) return;
+        if (![key isEqualToString:@"https://github.com/Rita6333/iOS-Douyin-Assistant"]) return;
         [UIApplication.sharedApplication openURL:url options:@{} completionHandler:^(BOOL opened) {
             if (!opened) dispatch_async(dispatch_get_main_queue(), ^{ DY778Toast(@"暂时无法打开链接，请稍后重试"); });
         }]; return;
@@ -870,7 +872,7 @@ static id DY778SettingsSections(id owner, SEL selector) {
     if (!itemClass || !sectionClass) return value;
     id item = [itemClass new]; __weak id weakOwner = owner;
     BOOL valid = DY778Write(item, @"identifier", @"DY778.Settings");
-    valid &= DY778Write(item, @"title", @"DY778");
+    valid &= DY778Write(item, @"title", @"Douyin-Assistant");
     DY778Write(item, @"detail", DY778Version);
     valid &= DY778Write(item, @"cellType", @26); valid &= DY778Write(item, @"isEnable", @YES);
     valid &= DY778Write(item, @"cellTappedBlock", ^{
@@ -903,5 +905,5 @@ void DY778InstallSettingsHook(void) {
         if (signature.numberOfArguments == 2 && signature.methodReturnType[0] == '@')
             installed = DY778Hook(cls, selector, (IMP)DY778SettingsSections, &DY778OriginalSections);
     }
-    DY778RecordHook(@"设置页 · DY778入口", installed);
+    DY778RecordHook(@"设置页 · 插件入口", installed);
 }

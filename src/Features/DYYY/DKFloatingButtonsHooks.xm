@@ -340,7 +340,7 @@ static void DKFloatSyncInteractionController(UIViewController *controller) {
         return DKSettingsWithInfo(DKSettingsOnChange(item, ^{
             DYYYNormalizeSpeedSettingsForRequiredSpeeds();
             [DYYYFloatingButtonCoordinator reloadConfiguration];
-        }), @"进入视频时的默认倍速（需开启悬浮倍速按钮生效，或作为未启用 DY778 默认倍速时的回退值）");
+        }), @"进入视频时使用的悬浮倍速。需开启悬浮倍速按钮；已开启「视频默认倍速」时优先使用该项设置。");
     });
 
     DKSettingsRegister(DKKeyFloatSpeedLongPress, ^AWESettingItemModel * {

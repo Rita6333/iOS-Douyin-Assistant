@@ -212,7 +212,7 @@ void DKRuntimeLogSetEnabled(BOOL enabled) {
 
 static NSString *DKLogReadOnQueue(void) {
     NSDictionary *environment = DKLogEnvironment();
-    NSMutableString *text = [NSMutableString stringWithFormat:@"DYKiller %@ 诊断日志\n记录状态：%@；总容量上限：512 KiB\nApp %@ (%@)；系统 %@\n丢弃的过量事件：%u\n\n",
+    NSMutableString *text = [NSMutableString stringWithFormat:@"Douyin-Assistant %@ 诊断日志\n记录状态：%@；总容量上限：512 KiB\nApp %@ (%@)；系统 %@\n丢弃的过量事件：%u\n\n",
                             DK_VERSION, DKRuntimeLogEnabled() ? @"开启" : @"关闭", environment[@"app"], environment[@"build"], environment[@"system"], atomic_load(&gDroppedEvents)];
     if (gLogStorageError) [text appendFormat:@"日志存储错误：%@\n\n", gLogStorageError];
     for (NSNumber *previous in @[@YES, @NO]) {

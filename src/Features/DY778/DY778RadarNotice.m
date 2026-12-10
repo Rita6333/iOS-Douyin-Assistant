@@ -143,7 +143,7 @@ static __weak DY778RadarNotice *DY778RadarVisibleNotice;
         [lines addObject:[details componentsJoinedByString:@"\n"]];
     }
     self.body.text = [lines componentsJoinedByString:@"\n\n"];
-    self.footer.text = [NSString stringWithFormat:@"共 %lu 条记录，已存入\nDY778 → 特别关注 → 动态档案", (unsigned long)self.total];
+    self.footer.text = [NSString stringWithFormat:@"共 %lu 条记录，已存入\n消息与聊天 → 特别关注雷达 → 动态档案", (unsigned long)self.total];
     if (newVideoID && ![newVideoID isEqual:self.videoID]) {
         self.videoID = newVideoID; self.videoButton.hidden = NO;
         [self.videoButton setTitle:self.total > 1 ? @"查看最新作品" : @"查看作品" forState:UIControlStateNormal];

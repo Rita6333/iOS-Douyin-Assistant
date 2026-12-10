@@ -171,7 +171,7 @@ static void DKStartExport(DKDebugExportContext *context, DKDebugExportMode mode)
     // 探针读 UIKit，必须在主线程生成后塞进上下文；后台任务只做序列化与压缩。
     context.probeText = DKTabBarProbeReport() ?: @"";
 
-    UIAlertController *progressAlert = [UIAlertController alertControllerWithTitle:@"DYKiller"
+    UIAlertController *progressAlert = [UIAlertController alertControllerWithTitle:@"Douyin-Assistant"
                                                                            message:@"准备导出..."
                                                                     preferredStyle:UIAlertControllerStyleAlert];
     [presenter presentViewController:progressAlert animated:YES completion:^{
@@ -244,7 +244,7 @@ static void DKEnsureDebugWindow(void) {
     self.wrenchButton.layer.shadowOpacity = 0.24;
     self.wrenchButton.layer.shadowRadius = 8;
     self.wrenchButton.layer.shadowOffset = CGSizeMake(0, 2);
-    self.wrenchButton.accessibilityLabel = @"DYKiller Debug";
+    self.wrenchButton.accessibilityLabel = @"Douyin-Assistant 调试工具";
 
     UIImage *image = nil;
     if ([UIImage respondsToSelector:@selector(systemImageNamed:)]) image = [UIImage systemImageNamed:@"wrench.fill"];
@@ -298,7 +298,7 @@ static void DKEnsureDebugWindow(void) {
 - (void)showDebugMenu {
     if (!DKPrefBool(DKKeyDebugInspectorEnabled)) return;
 
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"DYKiller Debug"
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Douyin-Assistant 调试工具"
                                                                    message:nil
                                                             preferredStyle:UIAlertControllerStyleActionSheet];
     [alert addAction:[UIAlertAction actionWithTitle:@"导出本页 zip"
@@ -389,7 +389,7 @@ static void DKEnsureDebugWindow(void) {
     NSMutableArray<NSDictionary *> *snapshots = [NSMutableArray arrayWithCapacity:3];
     [snapshots addObject:DKAudioStampedMediaSnapshot(0)];
 
-    UIAlertController *progressAlert = [UIAlertController alertControllerWithTitle:@"DYKiller 音频探针"
+    UIAlertController *progressAlert = [UIAlertController alertControllerWithTitle:@"Douyin-Assistant 音频探针"
                                                                            message:@"0/5 秒：稳定期，请保持当前播放状态"
                                                                     preferredStyle:UIAlertControllerStyleAlert];
     [self presentViewController:progressAlert animated:YES completion:nil];

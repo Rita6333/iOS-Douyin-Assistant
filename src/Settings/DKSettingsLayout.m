@@ -76,6 +76,10 @@ static DKSettingsPage *DKPage(NSString *title, NSString *icon, NSArray *sections
     return [[DKSettingsPage alloc] initWithTitle:title icon:icon identifier:nil sections:sections];
 }
 
+static DKSettingsLink *DKLink(NSString *title, NSString *icon, DKSettingsLinkAction action) {
+    return [[DKSettingsLink alloc] initWithTitle:title icon:icon action:action];
+}
+
 // 带顶部说明的子页；identifier 给前置关系表引用入口。
 static DKSettingsPage *DKNotedPage(NSString *title, NSString *icon, NSString *identifier, NSString *note, NSArray *sections) {
     return [[DKSettingsPage alloc] initWithTitle:title icon:icon identifier:identifier note:note sections:sections];
@@ -342,6 +346,9 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeyStoryIndicatorOffset, @"ic_doublearrowup_outlined_20"),
             DKRow(DKKeyRelatedBarOffset, @"ic_doublearrowup_outlined_20"),
         ]),
+        DKSection(@"扩展页面", @[
+            DKLink(@"扩展主题与重置", @"ic_magic_outlined_20", DKSettingsLinkModuleAppearance),
+        ]),
     ]);
 
     DKSettingsPage *glass = [[DKSettingsPage alloc] initWithTitle:@"液态玻璃 (iOS26+)"
@@ -403,7 +410,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
     ]];
 
-    DKSettingsPage *enhance = DKPage(@"功能增强", @"ic_squaresplit_outlined_20", @[
+    DKSettingsPage *enhance = DKPage(@"播放信息与手势", @"ic_squaresplit_outlined_20", @[
         DKSection(@"视频", @[
             DKRow(DKKeyVideoFullscreen, @"ic_fullscreen_outlined_16"),
             DKRow(DKKeyProgressAlwaysVisible, @"ic_playertime_outlined_20"),
@@ -455,15 +462,10 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
         DKSection(@"手势", @[
             DKRow(DKKeyDoubleTapOpenComment, @"ic_comment_outlined_20"),
-            DKRow(DKKeyLongPressCopyNickname, @"ic_user_outlined_20"),
-            DKRow(DKKeyLongPressCopyDescription, @"ic_text_outlined_20"),
-        ]),
-        DKSection(@"评论区", @[
-            DKRow(DKKeyCommentCopyWithoutName, @"ic_text_outlined_20"),
         ]),
     ]);
 
-    DKSettingsPage *media = DKPage(@"媒体保存", @"ic_boxarrowdown_outlined", @[
+    DKSettingsPage *media = DKPage(@"下载、保存与复制", @"ic_boxarrowdown_outlined", @[
         DKSection(@"作品长按面板", @[
             DKRow(DKKeyMediaSaveVideo, @"ic_video_outlined_20"),
             DKRow(DKKeyMediaSaveCurrentImage, @"ic_image_outlined_20"),
@@ -479,6 +481,13 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
         DKSection(@"私信与表情面板", @[
             DKRow(DKKeyMediaSaveChatSticker, @"ic_msg_outlined_20"),
+        ]),
+        DKSection(@"复制文本", @[
+            DKRow(DKKeyLongPressCopyDescription, @"ic_text_outlined_20"),
+            DKRow(DKKeyLongPressCopyNickname, @"ic_user_outlined_20"),
+            DKRow(DKKeyLongPressCopyBio, @"ic_text_outlined_20"),
+            DKRow(DKKeyCommentCopyWithoutName, @"ic_text_outlined_20"),
+            DKRow(DKKeyCommentCopyMusicText, @"ic_text_outlined_20"),
         ]),
         DKSection(@"反馈", @[
             DKRow(DKKeyMediaSaveHaptic, @"ic_bell_outlined_20"),
@@ -506,6 +515,19 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
         DKSection(@"广告", @[
             DKRow(DKKeyFilterAds, @"ic_ad_outlined_20"),
+            DKRow(DKKeyDY778SuspectedAds, @"ic_funnel_outlined_20"),
+        ]),
+        DKSection(@"内容与时长规则", @[
+            DKRow(DKKeyFilterFriendsVideo, @"ic_user_outlined_20"),
+            DKRow(DKKeyFilterPhotoWorks, @"ic_image_outlined_20"),
+            DKRow(DKKeyFilterPlainText, @"ic_text_outlined_20"),
+            DKRow(DKKeyFilterHotSpot, @"ic_fire_outlined_20"),
+            DKRow(DKKeyFilterAIInteraction, @"ic_magic_outlined_20"),
+            DKRow(DKKeyFilterKeywords, @"ic_funnel_outlined_20"),
+            DKRow(DKKeyFilterUsers, @"ic_user_outlined_20"),
+            DKRow(DKKeyFilterProp, @"ic_tag_outlined_20"),
+            DKRow(DKKeyFilterMinDuration, @"ic_playertime_outlined_20"),
+            DKRow(DKKeyFilterMaxDuration, @"ic_playertime_outlined_20"),
         ]),
     ]);
 
@@ -529,6 +551,12 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         DKSection(@"高级", @[
             DKRow(DKKeyAdjustRangeExtended, @"ic_fullscreen_outlined_16"),
         ]),
+        DKSection(@"存储管理", @[
+            DKRow(DKKeyDY778Cache, @"ic_memorycard_outlined_20"),
+        ]),
+        DKSection(@"帮助", @[
+            DKLink(@"消息与直播使用说明", @"ic_text_outlined_20", DKSettingsLinkMessageHelp),
+        ]),
     ]);
 
     DKSettingsPage *backup = DKPage(@"备份工具", @"ic_memorycard_outlined_20", @[
@@ -543,7 +571,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
     ]);
 
-    DKSettingsPage *videoShowcase = DKPage(@"视频特色交互", @"ic_magic_outlined_20", @[
+    DKSettingsPage *videoShowcase = DKPage(@"视频快捷交互", @"ic_magic_outlined_20", @[
         DKSection(@"顶栏帧率、三段底栏与互动玻璃", @[
             DKRow(DKKeyTopBarFPSBadge, @"ic_playertime_outlined_20"),
             DKRow(DKKeyTopBarFPSColorMode, @"ic_magic_outlined_20"),
@@ -564,8 +592,8 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
     ]);
 
-    DKSettingsPage *floatAndBadge = DKPage(@"悬浮球与顶栏药丸", @"ic_module_outlined_20", @[
-        DKSection(@"AppBadge 顶部药丸", @[
+    DKSettingsPage *floatAndBadge = DKPage(@"悬浮工具与信息胶囊", @"ic_module_outlined_20", @[
+        DKSection(@"顶部信息胶囊", @[
             DKRow(DKKeyAppBadgeEnabled, @"ic_tag_outlined_20"),
             DKRow(DKKeyAppBadgePage, @"ic_magic_outlined_20"),
         ]),
@@ -590,7 +618,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
     ]);
 
-    DKSettingsPage *privacySecurity = DKPage(@"隐私与免登录安全", @"ic_eyeslash_outlined_20", @[
+    DKSettingsPage *privacySecurity = DKPage(@"隐私与访问控制", @"ic_eyeslash_outlined_20", @[
         DKSection(@"免登录、升级与防检测", @[
             DKRow(DKKeyEnableLoginBypass, @"ic_user_outlined_20"),
             DKRow(DKKeyBlockAppUpdate, @"ic_bellslash_outlined"),
@@ -609,7 +637,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
     ]);
 
-    DKSettingsPage *dy778Suite = DKPage(@"消息、直播与数字 (DY778)", @"ic_msgheart_outlined_20", @[
+    DKSettingsPage *messages = DKPage(@"消息与聊天", @"ic_msgheart_outlined_20", @[
         DKSection(@"私信留存、雷达与火花", @[
             DKRow(DKKeyDY778Recall, @"ic_msg_outlined_20"),
             DKRow(DKKeyDY778EditHistory, @"ic_pensketch_outlined_20"),
@@ -618,6 +646,9 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeyDY778TimeLabel, @"ic_clock_outlined_20"),
             DKRow(DKKeyVoiceCustomDuration, @"ic_playbackquaver_outlined"),
         ]),
+    ]);
+
+    DKSettingsPage *live = DKPage(@"直播工具", @"ic_tv_outlined_20", @[
         DKSection(@"直播增强与粉丝等级", @[
             DKRow(DKKeyDY778LuckyBag, @"ic_bag_outlined_20"),
             DKRow(DKKeyDY778LiveLike, @"ic_thumbsup_outlined_20"),
@@ -627,19 +658,18 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeyDisableLivePCDN, @"ic_switch_outlined"),
             DKRow(DKKeyLiveDefaultQuality, @"ic_tv_outlined_20"),
         ]),
-        DKSection(@"防误触、数字修改与清理", @[
-            DKRow(DKKeyDY778Playback, @"ic_playerarrow_outlined"),
-            DKRow(DKKeyDY778Confirm, @"ic_thumbsup_outlined_20"),
+    ]);
+
+    DKSettingsPage *profileTools = DKPage(@"主页数字与列表整理", @"ic_user_outlined_20", @[
+        DKSection(@"显示与整理", @[
             DKRow(DKKeyDY778DisplayStats, @"ic_user_outlined_20"),
             DKRow(DKKeyDY778ListClear, @"ic_trash_outlined_20"),
-            DKRow(DKKeyDY778SuspectedAds, @"ic_funnel_outlined_20"),
-            DKRow(DKKeyDY778Cache, @"ic_memorycard_outlined_20"),
-            DKRow(DKKeyDY778Home, @"ic_gearsimplify_outlined_20"),
         ]),
     ]);
 
-    DKSettingsPage *playbackUIExt = DKPage(@"播放画质与交互扩展", @"ic_video_outlined_20", @[
+    DKSettingsPage *playbackUIExt = DKPage(@"播放速度、画质与控制", @"ic_video_outlined_20", @[
         DKSection(@"播放、HDR 与画质", @[
+            DKRow(DKKeyDY778Playback, @"ic_playerarrow_outlined"),
             DKRow(DKKeyEnableAutoPlayNext, @"ic_playsquarestack_outlined_20"),
             DKRow(DKKeyEnableBackgroundListen, @"ic_quaver_outlined_20"),
             DKRow(DKKeyDisableCastVPNCheck, @"ic_tv_outlined_20"),
@@ -654,14 +684,13 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeyGlobalTransparency, @"ic_magic_outlined_20"),
             DKRow(DKKeyCommentFontColorEnabled, @"ic_pensketch_outlined_20"),
             DKRow(DKKeyCommentFontColor, @"ic_pensketch_outlined_20"),
-            DKRow(DKKeyCommentCopyMusicText, @"ic_text_outlined_20"),
         ]),
         DKSection(@"手势、属地与界面控制", @[
+            DKRow(DKKeyDY778Confirm, @"ic_thumbsup_outlined_20"),
             DKRow(DKKeyDoubleTapMenu, @"ic_magic_outlined_20"),
             DKRow(DKKeyDisableDoubleTapLike, @"ic_xmark_outlined_20"),
             DKRow(DKKeyDisableHomeRefresh, @"ic_circlearrowin_outlined_20"),
             DKRow(DKKeyDefaultEnterWorks, @"ic_user_outlined_20"),
-            DKRow(DKKeyLongPressCopyBio, @"ic_text_outlined_20"),
             DKRow(DKKeyVirtualLocationEnabled, @"ic_location_outlined_20"),
             DKRow(DKKeyVirtualLocationCity, @"ic_location_outlined_20"),
             DKRow(DKKeyHideStatusBar, @"ic_eyeslash_outlined_20"),
@@ -673,7 +702,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
     ]);
 
-    DKSettingsPage *parseAndFilterExt = DKPage(@"解析下载与扩展过滤", @"ic_funnel_outlined_20", @[
+    DKSettingsPage *parseDownload = DKPage(@"下载解析与画质", @"ic_boxarrowdown_outlined", @[
         DKSection(@"下载解锁、元数据与接口解析", @[
             DKRow(DKKeyForceDownloadUnlock, @"ic_boxarrowdown_outlined"),
             DKRow(DKKeySaveAvatarEnabled, @"ic_personcircle_outlined"),
@@ -684,18 +713,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeyOriginalQualityAPI, @"ic_video_outlined_20"),
             DKRow(DKKeyQualitySelector, @"ic_video_outlined_20"),
         ]),
-        DKSection(@"推荐流扩展过滤规则", @[
-            DKRow(DKKeyFilterFriendsVideo, @"ic_user_outlined_20"),
-            DKRow(DKKeyFilterPhotoWorks, @"ic_image_outlined_20"),
-            DKRow(DKKeyFilterPlainText, @"ic_text_outlined_20"),
-            DKRow(DKKeyFilterHotSpot, @"ic_fire_outlined_20"),
-            DKRow(DKKeyFilterAIInteraction, @"ic_magic_outlined_20"),
-            DKRow(DKKeyFilterKeywords, @"ic_funnel_outlined_20"),
-            DKRow(DKKeyFilterUsers, @"ic_user_outlined_20"),
-            DKRow(DKKeyFilterProp, @"ic_tag_outlined_20"),
-            DKRow(DKKeyFilterMinDuration, @"ic_playertime_outlined_20"),
-            DKRow(DKKeyFilterMaxDuration, @"ic_playertime_outlined_20"),
-        ]),
     ]);
 
     DKSettingsLink *author = [[DKSettingsLink alloc] initWithTitle:@"作者信息"
@@ -703,12 +720,22 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                                                              action:DKSettingsLinkAuthor];
 
     return @[
-        DKSection(@"功能", @[
-            videoShowcase, floatAndBadge, privacySecurity, dy778Suite,
-            playbackUIExt, parseAndFilterExt,
-            interface, appearance, glass, enhance, media, filter
+        DKSection(@"界面与外观", @[
+            glass, appearance, interface, floatAndBadge
         ]),
-        [[DKSettingsSection alloc] initWithHeader:@"抖音助手" footer:kDKDisclaimer
+        DKSection(@"视频与播放", @[
+            videoShowcase, playbackUIExt, enhance
+        ]),
+        DKSection(@"媒体与复制", @[
+            media, parseDownload
+        ]),
+        DKSection(@"消息与直播", @[
+            messages, live, profileTools
+        ]),
+        DKSection(@"隐私与过滤", @[
+            privacySecurity, filter
+        ]),
+        [[DKSettingsSection alloc] initWithHeader:@"Douyin-Assistant" footer:kDKDisclaimer
                                              rows:@[ tools, backup, author ]],
     ];
 }
@@ -751,7 +778,7 @@ static NSArray<DKSettingsLayoutEntry *> *DKLayoutEntries(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         NSMutableArray<DKSettingsLayoutEntry *> *list = [NSMutableArray array];
-        DKCollectEntries(DKSettingsLayoutMain(), @"抖音助手", list);
+        DKCollectEntries(DKSettingsLayoutMain(), @"Douyin-Assistant", list);
         entries = [list copy];
     });
     return entries;

@@ -210,7 +210,7 @@ static void DY778FeedInstall(NSString *className, NSString *name, NSString *argu
     else replacement=imp_implementationWithBlock(^(id owner,id a){ perform(owner,a,nil,nil,NO); });
     BOOL installed=DY778Hook(cls,selector,replacement,&original);
     if (installed) [DY778FeedHooks addObject:hookName]; else imp_removeBlock(replacement);
-    DY778RecordHook([@"DY778 测试过滤 / " stringByAppendingString:hookName],installed);
+    DY778RecordHook([@"内容过滤 / " stringByAppendingString:hookName],installed);
 }
 void DY778InstallFeedFilterHooks(void) {
     if (!NSThread.isMainThread) { dispatch_async(dispatch_get_main_queue(),^{ DY778InstallFeedFilterHooks(); }); return; }

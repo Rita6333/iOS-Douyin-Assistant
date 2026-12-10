@@ -340,7 +340,7 @@ static void DKABResetSettings(void) {
     [super viewDidLoad];
     self.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
     self.view.backgroundColor = [UIColor systemGroupedBackgroundColor];
-    self.title = @"AppBadge 药丸外观";
+    self.title = @"信息胶囊外观";
 
     self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose
                                                                                            target:self action:@selector(closeSettings)];
@@ -729,13 +729,13 @@ void DKAppBadgePresentSettings(UIViewController *presenter) {
 %ctor {
     DKSettingsRegister(DKKeyAppBadgeEnabled, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKSettingsWithInfo(
-            DKMakeSwitch(DKKeyAppBadgeEnabled, @"顶部 AppBadge 药丸", @"在屏幕顶部刘海/灵动岛下方显示应用图标与名称药丸浮层，可自定义图标、配色与内边距。"),
-            @"来自 AppBadge v1.4.5，支持横屏自动隐藏与竖屏恢复。");
+            DKMakeSwitch(DKKeyAppBadgeEnabled, @"顶部信息胶囊", @"在屏幕顶部刘海/灵动岛下方显示应用图标与名称，可自定义图标、配色与内边距。"),
+            @"支持横屏自动隐藏与竖屏恢复。");
         return DKSettingsOnChange(item, ^{ DKAppBadgeRefresh(); });
     });
 
     DKSettingsRegister(DKKeyAppBadgePage, ^AWESettingItemModel *{
-        AWESettingItemModel *item = DKMakeAction(DKKeyAppBadgePage, @"AppBadge 药丸外观设置", @"图标、名称、颜色与边距",
+        AWESettingItemModel *item = DKMakeAction(DKKeyAppBadgePage, @"信息胶囊外观设置", @"图标、名称、颜色与边距",
                                                  ^(__unused AWESettingItemModel *m, UIViewController *presenter) {
             DKAppBadgePresentSettings(presenter);
         });

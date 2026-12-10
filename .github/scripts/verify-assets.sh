@@ -9,10 +9,10 @@ if [[ -z "${version}" ]]; then
 fi
 
 expected_assets=(
-    "packages/DYKiller_${version}_arm-rootful.deb"
-    "packages/DYKiller_${version}_arm64-rootless.deb"
-    "packages/DYKiller_${version}_arm64e-roothide.deb"
-    "packages/DYKiller.dylib"
+    "packages/Douyin-Assistant_${version}_arm-rootful.deb"
+    "packages/Douyin-Assistant_${version}_arm64-rootless.deb"
+    "packages/Douyin-Assistant_${version}_arm64e-roothide.deb"
+    "packages/Douyin-Assistant.dylib"
 )
 
 for asset in "${expected_assets[@]}"; do

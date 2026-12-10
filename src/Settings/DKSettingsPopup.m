@@ -4,10 +4,10 @@
 #import "DKBrandIcon.h"
 
 static NSString *const kDKAuthorName   = @"RITA";
-static NSString *const kDKAuthorRole   = @"抖音助手 作者";
+static NSString *const kDKAuthorRole   = @"Douyin-Assistant 作者";
 static NSString *const kDKAuthorHandle = @"@Rita6333";
-static NSString *const kDKRepoTitle    = @"GitHub · 抖音助手";
-static NSString *const kDKRepoURL      = @"https://github.com/Rita6333/iOS---Douyin";
+static NSString *const kDKRepoTitle    = @"GitHub · Douyin-Assistant";
+static NSString *const kDKRepoURL      = @"https://github.com/Rita6333/iOS-Douyin-Assistant";
 
 static UIColor *DKDynamicColor(UIColor *light, UIColor *dark) {
     return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *trait) {

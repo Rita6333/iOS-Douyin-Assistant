@@ -1,8 +1,8 @@
 Package: com.hierarch.dykiller
-Name: 抖音助手
-Version: 0.8.12
+Name: Douyin-Assistant
+Version: 0.8.13
 Architecture: iphoneos-arm
-Description: 抖音助手全能增强版（iOS 26 液态玻璃、三段式底栏、双层弧形唱片交互、进度条小宠物、AppBadge 与全量隐私/过滤套件）
+Description: Douyin-Assistant（液态玻璃界面、作品下载与复制、音乐唱片、消息与直播工具）
 Section: Tweaks
 Depends: firmware (>= 14.0), mobilesubstrate
 Maintainer: RITA

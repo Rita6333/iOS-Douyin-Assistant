@@ -138,7 +138,7 @@ static void DY778DefaultInstall(NSString *name, NSString *arguments) {
     else replacement = imp_implementationWithBlock(^(id owner) { perform(owner,nil,NO); });
     BOOL installed = DY778Hook(cls,selector,replacement,&original);
     if (installed) [DY778DefaultHooks addObject:name]; else imp_removeBlock(replacement);
-    DY778RecordHook([@"DY778 默认倍速 / " stringByAppendingString:name],installed);
+    DY778RecordHook([@"默认倍速 / " stringByAppendingString:name],installed);
 }
 void DY778InstallDefaultPlaybackHooks(void) {
     if (!NSThread.isMainThread) { dispatch_async(dispatch_get_main_queue(), ^{ DY778InstallDefaultPlaybackHooks(); }); return; }

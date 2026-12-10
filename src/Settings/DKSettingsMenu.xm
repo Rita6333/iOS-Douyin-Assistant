@@ -5,6 +5,8 @@
 #import "DKKeys.h"
 #import "DKSearchOverlay.h"
 #import "DKSearchReveal.h"
+#import "DKDY778Bridge.h"
+#import "DY778Help.h"
 #import <objc/runtime.h>
 
 static char kDKViewModelKey;   // 手动创建的设置页把 viewModel 挂在这，有值即 DYKiller 页面
@@ -45,6 +47,11 @@ AWESettingItemModel *DKSettingsBuildItem(NSString *key) {
     return builder ? builder() : nil;
 }
 
+// 已有独立功能入口，旧整套控制台仅保留直接构建兼容，不再加入主菜单或搜索。
+static BOOL DKSettingsEntryRetired(NSString *key) {
+    return [key isEqualToString:DKKeyDY778Home];
+}
+
 NSArray<NSString *> *DKSettingsRegisteredKeys(void) {
     NSDictionary *registry = DKBuilderRegistry();
     NSMutableArray<NSString *> *keys = [NSMutableArray arrayWithCapacity:registry.count];
@@ -53,7 +60,7 @@ NSArray<NSString *> *DKSettingsRegisteredKeys(void) {
     }
     NSSet<NSString *> *placed = DKSettingsLayoutKeys();
     for (NSString *key in [registry.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
-        if (![placed containsObject:key]) [keys addObject:key];
+        if (![placed containsObject:key] && !DKSettingsEntryRetired(key)) [keys addObject:key];
     }
     return keys;
 }
@@ -249,6 +256,8 @@ static AWESettingItemModel *DKMakeLinkEntry(DKSettingsLink *spec) {
         if (!presenter) return;
         switch (spec.action) {
             case DKSettingsLinkAuthor: DKSettingsShowAuthorCard(presenter.view); break;
+            case DKSettingsLinkModuleAppearance: DKDY778OpenPage(presenter, @"appearance"); break;
+            case DKSettingsLinkMessageHelp: DY778PresentHelp(presenter); break;
         }
     };
     return item;
@@ -294,7 +303,7 @@ static AWESettingSectionModel *DKBuildUnplacedSection(void) {
     NSArray<NSString *> *keys = [DKBuilderRegistry().allKeys sortedArrayUsingSelector:@selector(compare:)];
     NSMutableArray<AWESettingItemModel *> *items = [NSMutableArray array];
     for (NSString *key in keys) {
-        if ([placed containsObject:key]) continue;
+        if ([placed containsObject:key] || DKSettingsEntryRetired(key)) continue;
         AWESettingItemModel *item = DKSettingsBuildItem(key);
         if (!item) continue;
         DKSettingsPrepareItem(item, nil);
@@ -308,7 +317,7 @@ static AWESettingBaseViewController *DKMakeMainPage(void) {
     AWESettingSectionModel *unplaced = DKBuildUnplacedSection();
     if (unplaced) [sections addObject:unplaced];
 
-    NSString *title = [NSString stringWithFormat:@"抖音助手 v%@", DK_VERSION];
+    NSString *title = [NSString stringWithFormat:@"Douyin-Assistant v%@", DK_VERSION];
     AWESettingBaseViewController *page = DKMakeSettingsPage(title, sections);
     DKSearchSetPagePath(page, @[]);
     gSettingsPresenter = page;
@@ -458,13 +467,14 @@ static AWESettingItemModel *DKOwnItemAtIndexPath(AWESettingBaseViewController *p
             [title isEqualToString:@"General"]) {
             isMainPage = YES;
         }
-        if ([title isEqualToString:@"抖音助手"] || [title isEqualToString:@"DYKiller"]) exists = YES;
+        if ([title isEqualToString:@"Douyin-Assistant"] || [title isEqualToString:@"抖音助手"]
+            || [title isEqualToString:@"DYKiller"]) exists = YES;
     }
     if (!isMainPage || exists) return sections;
 
     AWESettingItemModel *entry = [[%c(AWESettingItemModel) alloc] init];
     entry.identifier = @"DYKiller";
-    entry.title = @"抖音助手";
+    entry.title = @"Douyin-Assistant";
     entry.detail = DK_VERSION;
     entry.type = 0;
     entry.svgIconImageName = @"ic_gearsimplify_outlined_20";
@@ -482,7 +492,7 @@ static AWESettingItemModel *DKOwnItemAtIndexPath(AWESettingBaseViewController *p
     newSection.itemArray = @[ entry ];
     newSection.type = 0;
     newSection.sectionHeaderHeight = 40;
-    newSection.sectionHeaderTitle = @"抖音助手";
+    newSection.sectionHeaderTitle = @"Douyin-Assistant";
 
     NSMutableArray *result = [NSMutableArray arrayWithArray:sections];
     [result insertObject:newSection atIndex:0];

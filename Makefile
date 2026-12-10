@@ -81,10 +81,10 @@ endif
 after-package::
 	@mkdir -p packages
 	@DEB=$$(cat "$(_THEOS_LOCAL_DATA_DIR)/last_package" 2>/dev/null || true); \
-	 OUT="packages/DYKiller_$(DK_VERSION)_$(DYKILLER_PACKAGE_SUFFIX).deb"; \
+	 OUT="packages/Douyin-Assistant_$(DK_VERSION)_$(DYKILLER_PACKAGE_SUFFIX).deb"; \
 	 if [ -n "$$DEB" ] && [ -f "$$DEB" ]; then mv -f "$$DEB" "$$OUT"; fi
 	@if [ "$(DYKILLER_PACKAGE_SCHEME)" = "rootful" ]; then \
 		DYLIB="$(THEOS_OBJ_DIR)/DYKiller.dylib"; \
-		if [ -n "$$DYLIB" ]; then cp -f "$$DYLIB" packages/DYKiller.dylib; fi; \
+		if [ -n "$$DYLIB" ]; then cp -f "$$DYLIB" packages/Douyin-Assistant.dylib; fi; \
 	fi
-	@echo "==> 成品: packages/DYKiller_$(DK_VERSION)_$(DYKILLER_PACKAGE_SUFFIX).deb"
+	@echo "==> 成品: packages/Douyin-Assistant_$(DK_VERSION)_$(DYKILLER_PACKAGE_SUFFIX).deb"

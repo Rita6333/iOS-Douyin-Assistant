@@ -26,7 +26,7 @@ void DY778RadarAppendChatItem(id provider, NSMutableArray *items) {
     NSDictionary *target = [DY778RadarStore.shared target:uid];
     BOOL master = [DY778RadarStore.shared.options[@"enabled"] boolValue];
     DY778Write(toggle, @"title", @"对此人特别关注");
-    DY778Write(toggle, @"describe", master ? @"前台检测可见数据变化，记录新发现的喜欢作品" : @"先在 DY778 → 特别关注开启总开关");
+    DY778Write(toggle, @"describe", master ? @"前台检测可见数据变化，记录新发现的喜欢作品" : @"先在「消息与聊天 → 特别关注雷达」开启总开关");
     DY778Write(toggle, @"isOn", @(master && target && ![target[@"paused"] boolValue]));
     __weak id weakProvider = provider, weakToggle = toggle;
     void (^changed)(BOOL) = ^(BOOL on) {
@@ -34,7 +34,7 @@ void DY778RadarAppendChatItem(id provider, NSMutableArray *items) {
         if (![account isEqual:DY778RadarStore.shared.accountID] || ![uid isEqual:DY778RadarChatPerson(weakProvider)[@"uid"]]) return;
         if (![DY778RadarStore.shared.options[@"enabled"] boolValue]) {
             DY778Write(weakToggle, @"isOn", @NO);
-            DY778Toast(@"请先在 DY778 → 特别关注开启总开关"); return;
+            DY778Toast(@"请先在「消息与聊天 → 特别关注雷达」开启总开关"); return;
         }
         NSError *error = nil;
         if (on && ![DY778RadarStore.shared target:uid] && ![DY778RadarStore.shared addProfiles:@[person] error:&error]) {

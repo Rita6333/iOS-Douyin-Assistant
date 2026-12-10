@@ -12,11 +12,11 @@ if [[ -z "${version}" ]]; then
 fi
 
 cat > "${notes_file}" <<NOTES
-## DYKiller ${version}
+## Douyin-Assistant ${version}
 
 - Commit: \`${release_sha}\`
-- Rootful: \`DYKiller_${version}_arm-rootful.deb\`
-- Rootless: \`DYKiller_${version}_arm64-rootless.deb\`
-- Roothide: \`DYKiller_${version}_arm64e-roothide.deb\`
-- Dylib: \`DYKiller.dylib\`
+- Rootful: \`Douyin-Assistant_${version}_arm-rootful.deb\`
+- Rootless: \`Douyin-Assistant_${version}_arm64-rootless.deb\`
+- Roothide: \`Douyin-Assistant_${version}_arm64e-roothide.deb\`
+- Dylib: \`Douyin-Assistant.dylib\`
 NOTES

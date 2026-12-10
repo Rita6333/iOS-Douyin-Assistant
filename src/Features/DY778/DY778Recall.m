@@ -1742,7 +1742,7 @@ static char kDY778ArchivePlayerStatus;
     return @[@"对方已撤回", @"内容预览", @"消息附件", @"分享与上下文", @"记录信息", @"完整内容"][section];
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    if (section == 0 && ![self.record[@"available"] boolValue]) return @"DY778没有接收到这条消息的原始内容，无法从撤回提示中重建正文。";
+    if (section == 0 && ![self.record[@"available"] boolValue]) return @"本插件没有接收到这条消息的原始内容，无法从撤回提示中重建正文。";
     if (section == 2) return @"优先使用抖音现有的本地媒体；无法预览时定位到原消息，并短暂高亮整行。";
     if (section == 5) return @"未知消息类型也保留原始字段；卡片展示以保存时的数据为准。";
     return nil;
@@ -1875,7 +1875,7 @@ static char kDY778ArchivePlayerStatus;
 - (id<QLPreviewItem>)previewController:(QLPreviewController *)controller previewItemAtIndex:(NSInteger)index { return self.previewURL; }
 - (void)deleteRecord {
     __weak typeof(self) weakSelf = self;
-    DY778Confirm(self, @"删除这条记录？", @"仅删除DY778保存的本地消息记录，删除后无法恢复。", @"删除记录", YES, ^{
+    DY778Confirm(self, @"删除这条记录？", @"仅删除本插件保存的本地消息记录，删除后无法恢复。", @"删除记录", YES, ^{
         typeof(self) self = weakSelf; if (!self) return;
         [[DY778RecallStore shared] removeForAccount:self.record[@"account"] key:self.record[@"key"] completion:^{
             [self.navigationController popViewControllerAnimated:YES]; DY778Toast(@"记录已删除");
@@ -2095,12 +2095,12 @@ static id DY778ChatSectionsHook(id provider, SEL selector) {
     NSMutableArray *items = [NSMutableArray array]; __weak id weakProvider = provider;
     id toggle = DY778NewChatItem(NSClassFromString(@"IESIMChatSettingsItemSwitchViewModel"), @"com.dy778.recall-switch");
     if (toggle) {
-        DY778Write(toggle, @"title", @"此聊天防撤回"); DY778Write(toggle, @"describe", DY778Bool(@"recall.enabled") ? @"DY778 · 单独管理此聊天" : @"先在DY778设置开启防撤回总开关"); DY778Write(toggle, @"isOn", @(DY778RecallEnabledForConversation(conversation)));
+        DY778Write(toggle, @"title", @"此聊天防撤回"); DY778Write(toggle, @"describe", DY778Bool(@"recall.enabled") ? @"单独管理此聊天" : @"先在「消息与聊天」开启防撤回总开关"); DY778Write(toggle, @"isOn", @(DY778RecallEnabledForConversation(conversation)));
         __weak id weakToggle = toggle;
         void (^changed)(BOOL) = ^(BOOL on) {
             id activeProvider = weakProvider; if (![account isEqual:DY778CurrentAccountID()] || ![conversation isEqual:DY778ChatConversationID(activeProvider)]) return;
             UIViewController *source = DY778Read(DY778Read(activeProvider, @"context"), @"hostViewController");
-            if (!DY778Bool(@"recall.enabled")) { DY778Write(weakToggle, @"isOn", @NO); DY778ShowNotice(source ?: DY778TopController(), @"先开启防撤回", @"请到抖音设置 → DY778 → 消息防撤回开启总开关。首次开启后，所有聊天默认生效，也可以在这里单独关闭。"); return; }
+            if (!DY778Bool(@"recall.enabled")) { DY778Write(weakToggle, @"isOn", @NO); DY778ShowNotice(source ?: DY778TopController(), @"先开启防撤回", @"请到 Douyin-Assistant → 消息与聊天 → 消息防撤回与留存开启总开关。首次开启后，所有聊天默认生效，也可以在这里单独关闭。"); return; }
             DY778SetConversationRecallEnabled(conversation, on); DY778Write(weakToggle, @"isOn", @(on)); DY778Toast(on ? @"此聊天已开启防撤回" : @"此聊天已关闭防撤回");
         };
         if (DY778Write(toggle, @"manualSwitchChanged", changed)) [items addObject:toggle];
@@ -2116,11 +2116,11 @@ static id DY778ChatSectionsHook(id provider, SEL selector) {
     }
     id editToggle = DY778NewChatItem(NSClassFromString(@"IESIMChatSettingsItemSwitchViewModel"), @"com.dy778.edit-switch");
     if (editToggle) {
-        DY778Write(editToggle, @"title", @"此聊天编辑历史"); DY778Write(editToggle, @"describe", DY778Bool(@"edit.enabled") ? @"记录对方消息的编辑版本" : @"先在 DY778 → 编辑历史开启总开关");
+        DY778Write(editToggle, @"title", @"此聊天编辑历史"); DY778Write(editToggle, @"describe", DY778Bool(@"edit.enabled") ? @"记录对方消息的编辑版本" : @"先在「消息与聊天 → 消息编辑历史」开启总开关");
         DY778Write(editToggle, @"isOn", @(DY778EditEnabledForConversation(conversation))); __weak id weakToggle = editToggle;
         void (^changed)(BOOL) = ^(BOOL on) {
             if (![account isEqual:DY778CurrentAccountID()] || ![conversation isEqual:DY778ChatConversationID(weakProvider)]) return;
-            if (!DY778Bool(@"edit.enabled")) { DY778Write(weakToggle, @"isOn", @NO); DY778ShowNotice(DY778TopController(), @"先开启编辑历史", @"在 DY778 → 编辑历史开启记录总开关后，可按会话单独设置。"); return; }
+            if (!DY778Bool(@"edit.enabled")) { DY778Write(weakToggle, @"isOn", @NO); DY778ShowNotice(DY778TopController(), @"先开启编辑历史", @"在「消息与聊天 → 消息编辑历史」开启记录总开关后，可按会话单独设置。"); return; }
             DY778SetConversationEditEnabled(conversation, on); DY778Write(weakToggle, @"isOn", @(on));
         };
         if (DY778Write(editToggle, @"manualSwitchChanged", changed)) [items addObject:editToggle];

@@ -131,7 +131,7 @@ __attribute__((constructor)) static void DKDY778BridgeInit(void) {
         }];
     });
 
-    DKDY778RegisterPageRow(DKKeyDY778Home,        @"home",         @"DY778 完整控制台", @"打开 DY778 全部分页与外观主题");
+    DKDY778RegisterPageRow(DKKeyDY778Home,        @"home",         @"全部功能设置", @"查看完整设置与外观主题");
     DKDY778RegisterPageRow(DKKeyDY778Recall,      @"recall",       @"消息防撤回与留存", @"保留撤回文字/图片/视频、提醒及归档");
     DKDY778RegisterPageRow(DKKeyDY778EditHistory, @"edit",         @"消息编辑历史",     @"记录原文与编辑版本、气泡底色及提醒");
     DKDY778RegisterPageRow(DKKeyDY778Radar,       @"radar",        @"特别关注雷达",     @"监测好友可见数据变化与动态档案");
@@ -140,7 +140,7 @@ __attribute__((constructor)) static void DKDY778BridgeInit(void) {
     DKDY778RegisterPageRow(DKKeyDY778LuckyBag,    @"lucky",        @"直播福袋助手",     @"自动/确认参与免费福袋与资格检测");
     DKDY778RegisterPageRow(DKKeyDY778LiveLike,    @"liveLike",     @"直播自动点赞",     @"双击启动按节奏与目标次数自动点赞");
     DKDY778RegisterPageRow(DKKeyDY778LiveInfo,    @"liveInfo",     @"直播人数与时长",   @"推荐页卡片人数及直播间可拖时间胶囊");
-    DKDY778RegisterPageRow(DKKeyDY778Playback,    @"playback",     @"DY778 默认/长按倍速", @"默认倍速、长按倍速及播完自动暂停");
+    DKDY778RegisterPageRow(DKKeyDY778Playback,    @"playback",     @"默认倍速与长按加速", @"默认倍速、长按倍速及播完自动暂停");
     DKDY778RegisterPageRow(DKKeyDY778Confirm,     @"confirm",      @"互动操作防误触",   @"点赞、收藏、关注、评论赞踩二次确认");
     DKDY778RegisterPageRow(DKKeyDY778DisplayStats,@"displayStats", @"主页与作品数字",   @"本机自定义个人主页及作品互动数字");
     DKDY778RegisterPageRow(DKKeyDY778ListClear,   @"listClear",    @"主页列表批量清理", @"长按个人主页标签确认后清空喜欢/收藏");

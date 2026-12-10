@@ -63,7 +63,7 @@ static BOOL DY778PlaybackInstall(Class cls, SEL selector, IMP replacement, IMP *
     if ([DY778PlaybackInstalled containsObject:key]) { imp_removeBlock(replacement); return NO; }
     BOOL installed = DY778Hook(cls, selector, replacement, original);
     if (installed) [DY778PlaybackInstalled addObject:key]; else imp_removeBlock(replacement);
-    DY778RecordHook([@"DY778 播放 / " stringByAppendingString:key], installed); return installed;
+    DY778RecordHook([@"播放控制 / " stringByAppendingString:key], installed); return installed;
 }
 static double DY778ReadRate(id object, NSString *key) {
     SEL selector = NSSelectorFromString(key);

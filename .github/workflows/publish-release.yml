@@ -1,9 +1,9 @@
-name: publish DYKiller release
+name: publish Douyin-Assistant release
 
 on:
   workflow_run:
     workflows:
-      - build DYKiller packages
+      - build Douyin-Assistant packages
     types:
       - completed
     branches:
@@ -89,7 +89,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Download DYKiller artifacts
+      - name: Download Douyin-Assistant artifacts
         uses: actions/download-artifact@v4
         with:
           name: ${{ needs.source.outputs.artifact_name }}
@@ -131,10 +131,11 @@ jobs:
             exit 1
           fi
 
-          release_name="DYKiller_${version}"
+          release_tag="Douyin-Assistant_${version}"
+          release_title="Douyin-Assistant_${version}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "tag=$release_name" >> "$GITHUB_OUTPUT"
-          echo "title=$release_name" >> "$GITHUB_OUTPUT"
+          echo "tag=$release_tag" >> "$GITHUB_OUTPUT"
+          echo "title=$release_title" >> "$GITHUB_OUTPUT"
 
       - name: Skip stale build-relevant runs
         id: freshness
@@ -166,17 +167,17 @@ jobs:
           echo "fresh=true" >> "$GITHUB_OUTPUT"
           echo "target_sha=$branch_head" >> "$GITHUB_OUTPUT"
 
-      - name: Verify DYKiller release assets
+      - name: Verify Douyin-Assistant release assets
         if: steps.freshness.outputs.fresh == 'true'
         run: bash .github/scripts/verify-assets.sh
 
-      - name: Generate DYKiller release notes
+      - name: Generate Douyin-Assistant release notes
         if: steps.freshness.outputs.fresh == 'true'
         env:
           RELEASE_SHA: ${{ steps.freshness.outputs.target_sha }}
         run: bash .github/scripts/release-notes.sh
 
-      - name: Publish DYKiller release
+      - name: Publish Douyin-Assistant release
         if: steps.freshness.outputs.fresh == 'true'
         env:
           GH_TOKEN: ${{ github.token }}

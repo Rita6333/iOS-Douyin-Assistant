@@ -254,6 +254,10 @@ static UIViewController *DKDiscCurrentController(UIWindowScene *scene) {
     return current;
 }
 
+UIViewController *DKMusicDiscCurrentInteractionController(UIWindowScene *scene) {
+    return DKDiscCurrentController(scene);
+}
+
 BOOL DKMusicDiscShareCurrentVideo(UIWindowScene *scene) {
     UIViewController *current = DKDiscCurrentController(scene);
     if (!current) return NO;

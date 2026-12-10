@@ -10,6 +10,7 @@
 #import "DKPrompt.h"
 #import "DKRuntimeLog.h"
 #import "DKRecentShareDiagnostics.h"
+#import "DKQuickActionsMenu.h"
 #import "DY778Avatar.h"
 #import "DKTabBarAppearance.h"
 #import "DKTabBarBackdrop.h"
@@ -659,8 +660,9 @@ static void DKGlassSyncPlusIcon(UIView *button) {
 }
 
 - (void)quickBoltDidTap {
-    DKRuntimeLogEvent(@"tab_bar", @"settings_tap", @{});
-    [self openSettings];
+    UITabBarController *controller = gDouyinBar ? DKGlassControllerForView(gDouyinBar) : nil;
+    __weak DKGlassTabBarProxy *weakSelf = self;
+    DKQuickActionsMenuPresent(gQuickBoltBtn, controller, ^{ [weakSelf openSettings]; }, ^{ [weakSelf plusKeyDidTap]; });
 }
 
 - (void)quickBoltDidDoubleTap:(UITapGestureRecognizer *)gesture {
@@ -987,8 +989,8 @@ static UIVisualEffectView *DKGlassMakeQuickPill(id target) API_AVAILABLE(ios(26.
     gQuickBoltBtn = bolt;
     [gQuickBoltBtn setImage:DKGlassQuickIcon(@"bolt.fill") forState:UIControlStateNormal];
     gQuickBoltBtn.tintColor = DKGlassInkColor(YES);
-    gQuickBoltBtn.accessibilityLabel = @"功能设置";
-    gQuickBoltBtn.accessibilityHint = @"激活打开功能设置；拍摄可从操作中选择打开拍摄";
+    gQuickBoltBtn.accessibilityLabel = @"作品工具";
+    gQuickBoltBtn.accessibilityHint = @"激活打开液态玻璃菜单，可下载视频和音频、复制文案、进入设置或拍摄";
     gQuickBoltBtn.accessibilityCustomActions = @[
         [[UIAccessibilityCustomAction alloc] initWithName:@"打开拍摄" target:target
                                                 selector:@selector(quickBoltCaptureAccessibilityAction:)]
@@ -998,7 +1000,7 @@ static UIVisualEffectView *DKGlassMakeQuickPill(id target) API_AVAILABLE(ios(26.
     doubleTap.numberOfTapsRequired = 2;
     UILongPressGestureRecognizer *lp = [[UILongPressGestureRecognizer alloc] initWithTarget:target action:@selector(quickBoltDidLongPress:)];
     lp.minimumPressDuration = 0.35;
-    // 等待双击/长按判定，避免第一次轻点先打开设置，或长按松手再触发设置。
+    // 等待双击/长按判定，避免第一次轻点先打开菜单，或长按松手再触发菜单。
     [tap requireGestureRecognizerToFail:doubleTap];
     [tap requireGestureRecognizerToFail:lp];
     [doubleTap requireGestureRecognizerToFail:lp];
@@ -1467,6 +1469,7 @@ static NSUInteger DKGlassReferenceCount(NSArray *buttons) {
 #pragma mark - 挂载与拆除
 
 static void DKGlassTeardown(AWENormalModeTabBar *douyinBar, NSArray *buttons) {
+    DKQuickActionsMenuDismiss();
     DKGlassSetDouyinContentVisible(douyinBar, buttons, YES);
     DKTabBarCollapseDetach();
     [DKGlassHostView() removeFromSuperview];
@@ -1767,7 +1770,7 @@ UIView *DKGlassTabBarCollapsedHitView(void) {
 
     DKSettingsRegister(DKKeyGlassTabBarTriPod, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeSwitch(DKKeyGlassTabBarTriPod, @"三段式液态玻璃底栏",
-            @"闪电：单击功能设置、双击拍摄、长按切换倍速；右侧头像：个人页。飞机最近分享仍在适配，点击可记录接口诊断。需先开启悬浮玻璃底栏。");
+            @"闪电：单击打开液态玻璃工具菜单，可下载视频、音频、封面和复制文案，并进入设置或拍摄；双击拍摄、长按切换倍速。右侧头像：个人页。飞机最近分享仍在适配。需先开启悬浮玻璃底栏。");
         return DKSettingsOnChange(item, ^{
             gProfileAvatarLoaded = NO;
             DKGlassTabBarRefresh();

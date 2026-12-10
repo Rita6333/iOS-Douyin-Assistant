@@ -23,6 +23,8 @@
 /// 一级页上的自定义动作入口。
 typedef NS_ENUM(NSInteger, DKSettingsLinkAction) {
     DKSettingsLinkAuthor,     // 作者信息卡片
+    DKSettingsLinkModuleAppearance, // 扩展页面的主题与点缀色
+    DKSettingsLinkMessageHelp, // 消息与直播使用说明
 };
 
 @interface DKSettingsLink : NSObject

@@ -16,7 +16,7 @@ static void DKLogShare(UIViewController *presenter) {
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
             NSURL *directory = [[NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES]
                 URLByAppendingPathComponent:[@"DYKillerLog-" stringByAppendingString:NSUUID.UUID.UUIDString] isDirectory:YES];
-            NSURL *file = [directory URLByAppendingPathComponent:@"DYKiller-runtime.log"];
+            NSURL *file = [directory URLByAppendingPathComponent:@"Douyin-Assistant-runtime.log"];
             NSError *error = nil;
             BOOL saved = [NSFileManager.defaultManager createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:&error]
                 && [text writeToURL:file atomically:YES encoding:NSUTF8StringEncoding error:&error];

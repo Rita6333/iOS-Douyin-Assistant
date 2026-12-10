@@ -1,4 +1,4 @@
-name: build DYKiller packages
+name: build Douyin-Assistant packages
 
 on:
   push:
@@ -29,7 +29,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve DYKiller version
+      - name: Resolve Douyin-Assistant version
         id: package
         run: |
           version=$(awk -F': *' '$1 == "Version" { print $2; exit }' control)
@@ -54,31 +54,41 @@ jobs:
           clang -fobjc-arc -fblocks -fmodules -framework Foundation -Isrc/Debug .github/tests/share-runtime-metadata-tests.m src/Debug/DKShareRuntimeMetadata.m -o "$RUNNER_TEMP/dykiller-share-metadata-tests"
           "$RUNNER_TEMP/dykiller-share-metadata-tests"
 
+      - name: Test quick menu geometry
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -framework CoreGraphics -Isrc/Features/TabBar .github/tests/quick-menu-geometry-tests.c -o "$RUNNER_TEMP/douyin-assistant-quick-menu-tests"
+          "$RUNNER_TEMP/douyin-assistant-quick-menu-tests"
+
+      - name: Test quick media snapshot
+        run: |
+          clang -fobjc-arc -fmodules -framework Foundation -Isrc/Features/TabBar -Isrc/Features/MediaSave .github/tests/quick-media-snapshot-tests.m src/Features/TabBar/DKQuickMediaSnapshot.m src/Features/MediaSave/DKMediaSelect.m src/Features/MediaSave/DKMediaSaveItem.m -o "$RUNNER_TEMP/douyin-assistant-media-snapshot-tests"
+          "$RUNNER_TEMP/douyin-assistant-media-snapshot-tests"
+
       - name: Resolve Theos cache key
         run: |
           theos_head=$(git ls-remote https://github.com/roothide/theos HEAD | cut -f 1)
           sdks_head=$(git ls-remote https://github.com/theos/sdks HEAD | cut -f 1)
           echo "THEOS_CACHE_KEY=${{ runner.os }}-${theos_head}-${sdks_head}-logos-${THEOS_LOGOS_REV}" >> "$GITHUB_ENV"
 
-      - name: Cache DYKiller Theos toolchain
+      - name: Cache Theos toolchain
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/theos
           key: ${{ env.THEOS_CACHE_KEY }}
 
-      - name: Setup DYKiller Theos toolchain
+      - name: Setup Theos toolchain
         run: bash .github/scripts/setup-theos.sh
 
-      - name: Build DYKiller release assets
+      - name: Build Douyin-Assistant release assets
         run: bash .github/scripts/build-packages.sh
 
-      - name: Verify DYKiller release assets
+      - name: Verify Douyin-Assistant release assets
         run: bash .github/scripts/verify-assets.sh
 
-      - name: Upload DYKiller artifacts
+      - name: Upload Douyin-Assistant artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: DYKiller-${{ steps.package.outputs.version }}-${{ github.run_number }}
+          name: Douyin-Assistant-${{ steps.package.outputs.version }}-${{ github.run_number }}
           path: |
             packages/*.deb
             packages/*.dylib

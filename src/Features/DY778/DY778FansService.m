@@ -122,7 +122,7 @@ static void DY778FansCacheProfile(NSDictionary *person) {
 }
 - (BOOL)prepare:(DY778FansReply)completion {
     [self cancel]; self.terminal = completion; self.account = DY778FansAccount();
-    if (!DY778FansEnabled(@"DY778FansC.Enabled")) { [self finish:nil error:DY778FansError(403, @"请先在 DY778 设置中开启星牌查询。")]; return NO; }
+    if (!DY778FansEnabled(@"DY778FansC.Enabled")) { [self finish:nil error:DY778FansError(403, @"请先在「直播工具」中开启「星牌与消费等级查询」。")]; return NO; }
     if (!DY778FansUID(self.account)) { [self finish:nil error:DY778FansError(401, @"请先登录抖音，再进行查询。")]; return NO; }
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) { [self background]; return NO; }
     return YES;

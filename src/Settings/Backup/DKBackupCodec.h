@@ -26,7 +26,7 @@ extern const unsigned long long DKBackupMaxFileBytes;
 
 NSError *DKBackupMakeError(DKBackupErrorCode code, NSString *_Nullable detail);
 
-/// 导出文件名：DYKiller_Backup_yyyyMMdd_HHmmss.dykbackup。
+/// 导出文件名：Douyin-Assistant_Backup_yyyyMMdd_HHmmss.dykbackup。
 NSString *DKBackupFileName(NSDate *date);
 
 /// 把各项的当前存值编码成备份。source 为 plugin / app / system；glassAvailable 为 NO 时不写受玻璃守卫的项。

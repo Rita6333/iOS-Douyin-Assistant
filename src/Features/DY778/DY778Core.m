@@ -1,5 +1,6 @@
 #import "DY778Enhancements.h"
 #import "DY778Core.h"
+#import "DKKeys.h"
 #import <QuartzCore/QuartzCore.h>
 #import "DY778ArchiveStorage.h"
 #import "DY778LiveLikePolicy.h"
@@ -8,7 +9,7 @@
 #import "DY778ListClear.h"
 #import <math.h>
 
-NSString *const DY778Version = @"1.0-3";
+NSString *const DY778Version = DK_VERSION;
 #ifndef DY778_BUILD_TIME
 #define DY778_BUILD_TIME "未记录"
 #endif

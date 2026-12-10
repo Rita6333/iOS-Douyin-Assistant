@@ -680,7 +680,7 @@ static UIColor *DY778LuckyButtonTitleColor(void) {
     NSInteger seconds = MAX(0,(NSInteger)ceil(c.deadline-CACurrentMediaTime()));
     self.detailLabel.text = c.paused ? @"已暂停" : c.lotteryID.length && c.deadline > 0 && c.phase != DY778LuckyEnded ?
         [NSString stringWithFormat:@"%02ld:%02ld",(long)(seconds/60),(long)(seconds%60)] : @"福袋";
-    self.accessibilityLabel = [NSString stringWithFormat:@"DY778福袋，%@，%@", c.status ?: @"等待福袋", [c countdown]];
+    self.accessibilityLabel = [NSString stringWithFormat:@"福袋助手，%@，%@", c.status ?: @"等待福袋", [c countdown]];
 }
 - (void)held:(UILongPressGestureRecognizer *)gesture {
     if (gesture.state != UIGestureRecognizerStateBegan) return;
@@ -908,7 +908,7 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
                 [record[@"updated"] doubleValue] > NSDate.date.timeIntervalSince1970 - 30 * 86400) [_records addObject:record];
         id history = [DY778Preferences() objectForKey:@"lucky.handled"];
         _history = [history isKindOfClass:NSDictionary.class] ? [history mutableCopy] : [NSMutableDictionary new];
-        _status = @"等待进入直播间"; _detail = @"进入直播间后，DY778会为你留意当前福袋。";
+        _status = @"等待进入直播间"; _detail = @"进入直播间后，福袋助手会留意当前福袋。";
         _backgrounded = UIApplication.sharedApplication.applicationState != UIApplicationStateActive;
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(background) name:UIApplicationWillResignActiveNotification object:nil];
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(foreground) name:UIApplicationDidBecomeActiveNotification object:nil];
@@ -1681,7 +1681,7 @@ static UIView *DY778LuckyInfoBlock(UILabel *label, NSString *symbol, UIColor *co
         DY778DismissToast(@"lucky");
         [self.panel dismissViewControllerAnimated:NO completion:nil]; self.panel = nil;
         [self.timer invalidate]; self.timer = nil; [self.card removeFromSuperview]; self.card = nil;
-        self.phase = DY778LuckyIdle; self.status = @"福袋助手未开启"; self.detail = @"可在 DY778 设置中开启福袋助手。";
+        self.phase = DY778LuckyIdle; self.status = @"福袋助手未开启"; self.detail = @"可在「直播工具」中开启福袋助手。";
     } else {
         id lottery = DY778Read(DY778Read(self.fragment, @"store"), @"currentLottery");
         [self readConditions:lottery];

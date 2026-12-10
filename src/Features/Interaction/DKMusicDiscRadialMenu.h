@@ -14,6 +14,8 @@ extern "C" {
 
 /// 右侧元素栈布局后挂载唱片手势并同步清屏态。
 void DKMusicDiscRadialApplyStack(AWEElementStackView *stack);
+/// 外观缩放前移除上一轮清屏位移，避免行缩放累积。
+void DKMusicDiscPrepareStackAppearance(AWEElementStackView *stack);
 
 /// 直接在音乐唱片按钮上挂载单击/长按交互手势（兼容非标准布局栈）。
 void DKMusicDiscAttachButton(AWEMusicCoverButton *button);

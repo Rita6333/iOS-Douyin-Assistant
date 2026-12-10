@@ -17,6 +17,7 @@
     // 行的显隐在布局前落定，栈按最终的可见行排布一次。
     DKPlaybackCleanApplyStack(self);
     %orig;
+    DKMusicDiscPrepareStackAppearance(self);
     DKInteractionAppearanceApplyStack(self);
     DKInteractionGlassApplyStack(self);
     DKMusicDiscRadialApplyStack(self);

@@ -514,8 +514,10 @@ static NSString *const DKKeyInteractionGlassClear = @"DYKillerInteractionGlassCl
 
 // 音乐唱片悬浮交互盘 & 双层弧形快捷菜单
 static NSString *const DKKeyDiscRadialMenu      = @"DYKillerDiscRadialMenu";
+// 0 参考视频五键弧形 / 1 双层快捷菜单。
+static NSString *const DKKeyDiscMenuStyle       = @"DYKillerDiscMenuStyle";
 static NSString *const DKKeyDiscTapClean        = @"DYKillerDiscTapClean";
-// 拖动轨迹样式：0 炫彩光束 / 1 趣味萌虫 / 2 极简光点
+// 拖动轨迹样式：0 趣味萌虫 / 1 星尘流光 / 2 炫彩光束 / 3 极简光点。
 static NSString *const DKKeyDiscDragTrailStyle  = @"DYKillerDiscDragTrailStyle";
 static NSString *const DKKeyDiscParticles       = @"DYKillerDiscParticles";
 

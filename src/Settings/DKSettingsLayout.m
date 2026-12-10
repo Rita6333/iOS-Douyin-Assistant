@@ -552,6 +552,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
         DKSection(@"音乐唱片交互盘与弧形菜单", @[
             DKRow(DKKeyDiscRadialMenu, @"ic_quaver_outlined_20"),
+            DKRow(DKKeyDiscMenuStyle, @"ic_magic_outlined_20"),
             DKRow(DKKeyDiscTapClean, @"ic_eyeslash_outlined_20"),
             DKRow(DKKeyDiscDragTrailStyle, @"ic_pensketch_outlined_20"),
             DKRow(DKKeyDiscParticles, @"ic_star_outlined_20"),

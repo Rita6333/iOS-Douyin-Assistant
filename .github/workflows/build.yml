@@ -44,6 +44,11 @@ jobs:
           clang -fobjc-arc -fmodules -framework Foundation -Isrc/Shared -Isrc/Debug '-DDK_VERSION=@"test"' .github/tests/runtime-log-tests.m -o "$RUNNER_TEMP/dykiller-log-tests"
           "$RUNNER_TEMP/dykiller-log-tests"
 
+      - name: Test disc menu geometry
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -framework CoreGraphics -Isrc/Features/Interaction .github/tests/disc-menu-geometry-tests.c -o "$RUNNER_TEMP/dykiller-disc-menu-tests"
+          "$RUNNER_TEMP/dykiller-disc-menu-tests"
+
       - name: Resolve Theos cache key
         run: |
           theos_head=$(git ls-remote https://github.com/roothide/theos HEAD | cut -f 1)

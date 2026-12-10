@@ -1,6 +1,7 @@
 // DKShareSelectionHooks.xm — 分享评论选人后的状态同步与发送按钮布局入口。
 #import "DKShareSelectionHooks.h"
 #import "DKGlassGuard.h"
+#import "DKRecentShareDiagnostics.h"
 #import <objc/runtime.h>
 #import <stdlib.h>
 #import <string.h>
@@ -19,6 +20,9 @@ static Class gSendButtonClass;
 static NSUInteger gSelectionCallbacks;
 static NSUInteger gSendButtonLayouts;
 static NSUInteger gSendButtonAttachments;
+
+@interface DKShareDiagnosticsPanel : UIViewController
+@end
 
 // 私有 Swift 类的哈希部分不参与匹配；只在输入覆盖层所在映像中查找语义类名。
 static Class DKShareFindSendButtonClass(void) {
@@ -56,6 +60,7 @@ NSString *DKShareSelectionHooksStatus(void) {
 - (UIView *)createAdditionTextAndAppendToViewHierarchyWithShareContactList:(id)list {
     UIView *overlay = %orig;
     gSelectionCallbacks++;
+    DKRecentShareObserveSelection(self, list);
     if (@available(iOS 26.0, *)) DKShareCommentSelectionChanged(self, overlay);
     return overlay;
 }
@@ -64,6 +69,7 @@ NSString *DKShareSelectionHooksStatus(void) {
                 toState:(NSUInteger)toState {
     %orig;
     gSelectionCallbacks++;
+    DKRecentShareObserveSelection(self, list);
     if (@available(iOS 26.0, *)) DKShareCommentSelectionChanged(self, nil);
 }
 
@@ -76,9 +82,21 @@ NSString *DKShareSelectionHooksStatus(void) {
 - (void)layoutSubviews {
     %orig;
     gSendButtonLayouts++;
+    DKRecentShareObserveSendButton(self);
     if (@available(iOS 26.0, *)) {
         if (DKShareSendButtonDidLayout(self)) gSendButtonAttachments++;
     }
+}
+
+%end
+%end
+
+%group DKShareDiagnosticsPanelHooks
+%hook DKShareDiagnosticsPanel
+
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    DKRecentShareCaptureDiagnostics();
 }
 
 %end
@@ -99,5 +117,9 @@ NSString *DKShareSelectionHooksStatus(void) {
     gSendButtonClass = DKShareFindSendButtonClass();
     if (gSendButtonClass) {
         %init(DKShareSendButtonLayoutHooks, DKShareAdditionTextButton = gSendButtonClass);
+    }
+    Class sharePanelClass = NSClassFromString(@"AWESharePanelViewController");
+    if (sharePanelClass && [sharePanelClass isSubclassOfClass:UIViewController.class]) {
+        %init(DKShareDiagnosticsPanelHooks, DKShareDiagnosticsPanel = sharePanelClass);
     }
 }

@@ -9,6 +9,7 @@
 #import "DKPlusIcon.h"
 #import "DKPrompt.h"
 #import "DKRuntimeLog.h"
+#import "DKRecentShareDiagnostics.h"
 #import "DY778Avatar.h"
 #import "DKTabBarAppearance.h"
 #import "DKTabBarBackdrop.h"
@@ -684,13 +685,13 @@ static void DKGlassSyncPlusIcon(UIView *button) {
 
 - (void)quickPlaneDidTap {
     UIWindowScene *scene = DKPromptSceneForResponder(gDouyinBar);
-    BOOL shared = DKMusicDiscShareCurrentVideo(scene);
-    DKRuntimeLogEvent(@"tab_bar", @"share_tap", @{@"native_share_opened": @(shared)});
-    if (shared) return;
+    DKRecentShareCaptureDiagnostics();
+    DKRuntimeLogEvent(@"tab_bar", @"recent_share_not_ready", @{});
     DKPromptContent *content = [DKPromptContent new];
-    content.title = @"当前页面没有可分享的作品";
+    content.title = @"暂时无法获取最近分享对象";
+    content.subtitle = @"请打开作品原生分享页一次，再从诊断日志导出记录。";
     content.tone = DKPromptToneInformation;
-    DKPromptPostResult(content, scene, @"tripod_share");
+    DKPromptPostResult(content, scene, @"tripod_recent_share");
 }
 
 - (void)profileDidLongPress:(UILongPressGestureRecognizer *)gesture {
@@ -1009,7 +1010,7 @@ static UIVisualEffectView *DKGlassMakeQuickPill(id target) API_AVAILABLE(ios(26.
     gQuickPlaneBtn = [UIButton buttonWithType:UIButtonTypeCustom];
     [gQuickPlaneBtn setImage:DKGlassQuickIcon(@"paperplane.fill") forState:UIControlStateNormal];
     gQuickPlaneBtn.tintColor = DKGlassInkColor(YES);
-    gQuickPlaneBtn.accessibilityLabel = @"分享视频";
+    gQuickPlaneBtn.accessibilityLabel = @"最近分享";
     [gQuickPlaneBtn addTarget:target action:@selector(quickPlaneDidTap) forControlEvents:UIControlEventTouchUpInside];
     [pill.contentView addSubview:gQuickPlaneBtn];
 
@@ -1766,7 +1767,7 @@ UIView *DKGlassTabBarCollapsedHitView(void) {
 
     DKSettingsRegister(DKKeyGlassTabBarTriPod, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeSwitch(DKKeyGlassTabBarTriPod, @"三段式液态玻璃底栏",
-            @"闪电：单击功能设置、双击拍摄、长按切换倍速；飞机：分享当前视频；右侧头像：个人页。需先开启悬浮玻璃底栏。");
+            @"闪电：单击功能设置、双击拍摄、长按切换倍速；右侧头像：个人页。飞机最近分享仍在适配，点击可记录接口诊断。需先开启悬浮玻璃底栏。");
         return DKSettingsOnChange(item, ^{
             gProfileAvatarLoaded = NO;
             DKGlassTabBarRefresh();

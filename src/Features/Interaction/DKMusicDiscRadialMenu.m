@@ -1,6 +1,7 @@
 // DKMusicDiscRadialMenu.m — 音乐唱片交互盘核心视图、弧形玻璃菜单绘制、星空粒子与滑选拖拽动效。
 
 #import "DKMusicDiscRadialMenu.h"
+#import "DKDiscMenuGeometry.h"
 #import "DYYYFloatingButtonCoordinator.h"
 #import "DKInteractionIconRules.h"
 #import "DKKeys.h"
@@ -12,6 +13,7 @@
 #import "DKRuntimeLog.h"
 #import "DKSettings.h"
 #import "DKUtils.h"
+#import "DKViewAdjust.h"
 #import "DouyinHeaders.h"
 
 #import <QuartzCore/QuartzCore.h>
@@ -55,6 +57,7 @@ static char kDKDiscButtonRoleKey;
 static char kDKDiscOriginalAlphaKey;
 static char kDKDiscOriginalInteractionKey;
 static char kDKDiscOriginalTransformKey;
+static char kDKDiscAppliedTransformKey;
 static char kDKDiscOriginalClipsKey;
 
 #pragma mark - 工具与数据提取
@@ -71,6 +74,10 @@ static BOOL DKDiscMenuEnabled(void) {
 
 static BOOL DKDiscTapCleanEnabled(void) {
     return DKPrefBool(DKKeyDiscTapClean);
+}
+
+static BOOL DKDiscReferenceMenuEnabled(void) {
+    return DKPrefInteger(DKKeyDiscMenuStyle) == 0;
 }
 
 static UIVisualEffect *DKRadialGlassEffect(BOOL clear, BOOL highlighted) {
@@ -220,10 +227,10 @@ static BOOL DKDiscActivateShareButton(UIControl *button) {
     return YES;
 }
 
-BOOL DKMusicDiscShareCurrentVideo(UIWindowScene *scene) {
-    if (!NSThread.isMainThread || !scene) return NO;
+static UIViewController *DKDiscCurrentController(UIWindowScene *scene) {
+    if (!NSThread.isMainThread || !scene) return nil;
     UIWindow *window = DKPromptWindowForScene(scene);
-    if (!window) return NO;
+    if (!window) return nil;
 
     CGPoint center = CGPointMake(CGRectGetMidX(window.bounds), CGRectGetMidY(window.bounds));
     UIView *hit = [window hitTest:center withEvent:nil];
@@ -241,9 +248,15 @@ BOOL DKMusicDiscShareCurrentVideo(UIWindowScene *scene) {
             }
         }
         if (![hit isDescendantOfView:page]) continue;
-        if (current) return NO;
+        if (current) return nil;
         current = controller;
     }
+    return current;
+}
+
+BOOL DKMusicDiscShareCurrentVideo(UIWindowScene *scene) {
+    UIViewController *current = DKDiscCurrentController(scene);
+    if (!current) return NO;
     NSMutableArray<AWEFeedVideoButton *> *buttons = [NSMutableArray array];
     DKCollectViewsOfClass(current.viewIfLoaded, NSClassFromString(@"AWEFeedVideoButton"), buttons);
     for (AWEFeedVideoButton *button in buttons) {
@@ -378,8 +391,12 @@ double DKMusicDiscCyclePlaybackSpeed(UIViewController *interactionVC) {
 @property (nonatomic, strong) NSMutableArray<UIScrollView *> *pausedScrollViews;
 @property (nonatomic, strong) NSMutableArray<NSNumber *> *pausedScrollStates;
 @property (nonatomic) BOOL startedFromCleanMode;
+@property (nonatomic) BOOL finishing;
+@property (nonatomic) BOOL stackHiddenByOverlay;
+@property (nonatomic) CGFloat originalStackAlpha;
 
 @property (nonatomic) CGPoint discCenter;
+@property (nonatomic) BOOL referenceStyle;
 @property (nonatomic, strong) UIView *dimView;
 @property (nonatomic, strong) UIView *discGlowView;
 @property (nonatomic, strong) UIImageView *discCopyView;
@@ -404,6 +421,8 @@ double DKMusicDiscCyclePlaybackSpeed(UIViewController *interactionVC) {
 - (void)presentAnimated;
 - (void)updateDragPoint:(CGPoint)pointInWindow;
 - (void)finishDragAtPoint:(CGPoint)pointInWindow;
+- (void)cancelAnimated:(BOOL)animated;
+- (void)restorePresentationState;
 @end
 
 #pragma mark - 清屏协调
@@ -519,24 +538,50 @@ static AWEFeedTopBarContainer *DKFindFeedTopBar(UIView *referenceView) {
     return bar;
 }
 
-static void DKDiscPositionRow(UIView *row, AWEElementStackView *stack, BOOL move, BOOL animated) {
+static CGPoint DKDiscAnchorInWindow(UIWindow *window) {
+    CGRect viewport = window.bounds;
+    CGRect safe = UIEdgeInsetsInsetRect(viewport, window.safeAreaInsets);
+    return DKDiscMenuAnchor(viewport, safe, DKDiscReferenceMenuEnabled());
+}
+
+void DKMusicDiscPrepareStackAppearance(AWEElementStackView *stack) {
+    // 行缩放由外观模块负责。先摘掉上一轮的清屏位移，使其不会被再次当成宿主基线缩放。
+    for (UIView *row in stack.arrangedSubviews) {
+        NSValue *original = objc_getAssociatedObject(row, &kDKDiscOriginalTransformKey);
+        NSValue *applied = objc_getAssociatedObject(row, &kDKDiscAppliedTransformKey);
+        if (original && applied && DKAdjustTransformEqual(row.transform, applied.CGAffineTransformValue)) {
+            [UIView performWithoutAnimation:^{ row.transform = original.CGAffineTransformValue; }];
+        }
+    }
+}
+
+static void DKDiscPositionRow(UIView *row, AWEElementStackView *stack, AWEMusicCoverButton *button, BOOL move, BOOL animated) {
     NSValue *original = objc_getAssociatedObject(row, &kDKDiscOriginalTransformKey);
     if (!move && !original) return;
-    CGAffineTransform target = original ? original.CGAffineTransformValue : row.transform;
-    if (move && stack.window) {
-        CGPoint center = CGPointMake(row.center.x + target.tx, row.center.y + target.ty);
-        CGPoint targetPoint = [stack convertPoint:center toView:stack.window];
-        targetPoint.y = CGRectGetHeight(stack.window.bounds) * 0.62;
-        target.ty = [stack convertPoint:targetPoint fromView:stack.window].y - row.center.y;
-    } else if (!move) {
-        objc_setAssociatedObject(row, &kDKDiscOriginalTransformKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
-    if (CGAffineTransformEqualToTransform(row.transform, target)) return;
-    if (move && !original) {
-        objc_setAssociatedObject(row, &kDKDiscOriginalTransformKey,
-                                 [NSValue valueWithCGAffineTransform:row.transform], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    CGAffineTransform current = row.transform;
+    CGAffineTransform target = original ? original.CGAffineTransformValue : current;
+    if (move) {
+        if (!stack.window || !button || ![button isDescendantOfView:row]) return;
+        NSValue *applied = objc_getAssociatedObject(row, &kDKDiscAppliedTransformKey);
+        if (!applied || !DKAdjustTransformEqual(current, applied.CGAffineTransformValue)) {
+            original = [NSValue valueWithCGAffineTransform:current];
+            objc_setAssociatedObject(row, &kDKDiscOriginalTransformKey, original, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        CGPoint center = [button convertPoint:CGPointMake(CGRectGetMidX(button.bounds), CGRectGetMidY(button.bounds)) toView:stack];
+        CGPoint desired = [stack convertPoint:DKDiscAnchorInWindow(stack.window) fromView:stack.window];
+        target = current;
+        target.tx += desired.x - center.x;
+        target.ty += desired.y - center.y;
+        if (!isfinite(target.tx) || !isfinite(target.ty)) return;
+        objc_setAssociatedObject(row, &kDKDiscAppliedTransformKey, [NSValue valueWithCGAffineTransform:target], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         DKDiscTrackChangedView(row);
+    } else {
+        NSValue *applied = objc_getAssociatedObject(row, &kDKDiscAppliedTransformKey);
+        objc_setAssociatedObject(row, &kDKDiscOriginalTransformKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(row, &kDKDiscAppliedTransformKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (applied && !DKAdjustTransformEqual(current, applied.CGAffineTransformValue)) return;
     }
+    if (DKAdjustTransformEqual(row.transform, target)) return;
     if (animated) {
         [UIView animateWithDuration:0.25 delay:0
                             options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionCurveEaseInOut
@@ -570,7 +615,7 @@ static void DKDiscRestoreChangedViews(BOOL animated) {
             && !objc_getAssociatedObject(view, &kDKDiscOriginalClipsKey)) continue;
         if (!view.window) detachedCount++;
         DKDiscSetViewCleanState(view, NO, animated && view.window != nil);
-        DKDiscPositionRow(view, nil, NO, animated && view.window != nil);
+        DKDiscPositionRow(view, nil, nil, NO, animated && view.window != nil);
         DKDiscSetStackClipping(view, NO);
     }
     [gDKDiscChangedViews removeAllObjects];
@@ -586,7 +631,7 @@ static void DKDiscApplyStackRows(AWEElementStackView *stack, AWEMusicCoverButton
     for (UIView *row in stack.arrangedSubviews) {
         BOOL isMusic = row == musicRow;
         DKDiscSetViewCleanState(row, clean && !isMusic, animated);
-        DKDiscPositionRow(row, stack, clean && isMusic, animated);
+        DKDiscPositionRow(row, stack, isMusic ? musicButton : nil, clean && isMusic, animated);
     }
 }
 
@@ -671,15 +716,17 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         _selectionHaptic = [[UISelectionFeedbackGenerator alloc] init];
         [_selectionHaptic prepare];
 
-        // 确保菜单中心落在安全纵向区间，避免顶部或底部出界
-        CGFloat minCenterY = 230.0;
-        CGFloat maxCenterY = CGRectGetHeight(frame) - 210.0;
-        CGFloat safeY = MAX(minCenterY, MIN(maxCenterY, discCenter.y));
-        CGFloat safeX = MIN(CGRectGetWidth(frame) - 34.0, discCenter.x);
-        _discCenter = CGPointMake(safeX, safeY);
+        _referenceStyle = DKDiscReferenceMenuEnabled();
+        CGRect safe = UIEdgeInsetsInsetRect(self.bounds, musicButton.window.safeAreaInsets);
+        CGPoint localCenter = CGPointMake(discCenter.x - CGRectGetMinX(frame), discCenter.y - CGRectGetMinY(frame));
+        CGFloat left = _referenceStyle ? 133.0 : 170.0;
+        CGFloat top = _referenceStyle ? 118.5 : 158.0;
+        CGFloat bottom = _referenceStyle ? 126.0 : 158.0;
+        _discCenter = CGPointMake(DKDiscMenuClampCenter(localCenter.x, CGRectGetMinX(safe) + left, CGRectGetMaxX(safe) - (_referenceStyle ? 31.0 : 34.0)),
+                                 DKDiscMenuClampCenter(localCenter.y, CGRectGetMinY(safe) + top, CGRectGetMaxY(safe) - bottom));
 
         _dimView = [[UIView alloc] initWithFrame:self.bounds];
-        _dimView.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.38];
+        _dimView.backgroundColor = [UIColor colorWithWhite:0.0 alpha:_referenceStyle ? 0.08 : 0.38];
         _dimView.alpha = 0.0;
         [self addSubview:_dimView];
 
@@ -766,7 +813,7 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         [self.layer addSublayer:_trailBodyLayer];
 
         [self buildInnerTargets];
-        [self buildOuterArcTargets];
+        if (!_referenceStyle) [self buildOuterArcTargets];
         [self buildCenterDisc];
 
         _smileyHeadView = [[UIImageView alloc] initWithImage:DKRadialSmileyImage()];
@@ -784,9 +831,13 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 
 - (void)buildCenterDisc {
     CGFloat size = 50.0;
-    _discGlowView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, size + 10.0, size + 10.0)];
+    CGRect source = [_sourceMusicButton convertRect:_sourceMusicButton.bounds toView:_sourceMusicButton.window];
+    CGFloat nativeSide = MAX(CGRectGetWidth(source), CGRectGetHeight(source));
+    if (_referenceStyle && isfinite(nativeSide) && nativeSide >= 24.0) size = MIN(50.0, nativeSide);
+    CGFloat ringDiameter = size + (_referenceStyle ? 14.0 : 10.0);
+    _discGlowView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, ringDiameter, ringDiameter)];
     _discGlowView.center = _discCenter;
-    _discGlowView.layer.cornerRadius = (size + 10.0) / 2.0;
+    _discGlowView.layer.cornerRadius = ringDiameter / 2.0;
     _discGlowView.layer.borderWidth = 1.2;
     _discGlowView.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.55].CGColor;
     _discGlowView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.12];
@@ -813,6 +864,15 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
     _discCopyView.image = discImage ?: [UIImage systemImageNamed:@"music.note"];
     _discCopyView.tintColor = [UIColor whiteColor];
     [self addSubview:_discCopyView];
+    if (_referenceStyle) {
+        CABasicAnimation *spin = [CABasicAnimation animationWithKeyPath:@"transform.rotation.z"];
+        spin.fromValue = @0;
+        spin.toValue = @(M_PI * 2.0);
+        spin.duration = 8.0;
+        spin.repeatCount = HUGE_VALF;
+        spin.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear];
+        [_discCopyView.layer addAnimation:spin forKey:@"DKDiscSpin"];
+    }
 }
 
 - (UIImage *)extractImageFromView:(UIView *)root {
@@ -871,30 +931,32 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         if (img) imgMap[@(kind)] = img;
     }];
 
-    CGFloat rInner = 92.0;
     NSArray<NSDictionary *> *specs = @[
-        @{@"kind": @(DKRadialTargetAvatar),   @"pos": [NSValue valueWithCGPoint:CGPointMake(_discCenter.x, _discCenter.y - 78.0)], @"sym": @"person.circle.fill"},
-        @{@"kind": @(DKRadialTargetLike),     @"pos": [NSValue valueWithCGPoint:CGPointMake(_discCenter.x + rInner * cos(132.0 * M_PI / 180.0), _discCenter.y - rInner * sin(132.0 * M_PI / 180.0))], @"sym": @"heart"},
-        @{@"kind": @(DKRadialTargetComment),  @"pos": [NSValue valueWithCGPoint:CGPointMake(_discCenter.x - rInner, _discCenter.y)], @"sym": @"bubble.left"},
-        @{@"kind": @(DKRadialTargetFavorite), @"pos": [NSValue valueWithCGPoint:CGPointMake(_discCenter.x + rInner * cos(228.0 * M_PI / 180.0), _discCenter.y - rInner * sin(228.0 * M_PI / 180.0))], @"sym": @"star"},
-        @{@"kind": @(DKRadialTargetShare),    @"pos": [NSValue valueWithCGPoint:CGPointMake(_discCenter.x, _discCenter.y + 78.0)], @"sym": @"arrowshape.turn.up.right"},
+        @{@"kind": @(DKRadialTargetAvatar), @"point": @(DKDiscMenuPointAvatar), @"sym": @"person.circle.fill"},
+        @{@"kind": @(DKRadialTargetLike), @"point": @(DKDiscMenuPointLike), @"sym": @"heart"},
+        @{@"kind": @(DKRadialTargetComment), @"point": @(DKDiscMenuPointComment), @"sym": @"bubble.left"},
+        @{@"kind": @(DKRadialTargetFavorite), @"point": @(DKDiscMenuPointFavorite), @"sym": @"star"},
+        @{@"kind": @(DKRadialTargetShare), @"point": @(DKDiscMenuPointShare), @"sym": @"paperplane"},
     ];
 
     for (NSDictionary *spec in specs) {
         DKRadialTargetKind kind = (DKRadialTargetKind)[spec[@"kind"] integerValue];
-        CGPoint pos = [spec[@"pos"] CGPointValue];
+        if (!nativeMap[@(kind)] && !(kind == DKRadialTargetComment && [_interactionVC respondsToSelector:@selector(performCommentAction)])) continue;
+        DKDiscMenuPoint menuPoint = (DKDiscMenuPoint)[spec[@"point"] integerValue];
+        CGPoint pos = DKDiscMenuTargetCenter(_discCenter, menuPoint, _referenceStyle);
 
-        UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 56, 66)];
+        CGFloat circleSize = DKDiscMenuTargetDiameter(menuPoint, _referenceStyle);
+        // 容器中心就是可见圆心；计数在圆面下方外溢，命中与绘制使用同一个点。
+        UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 56, circleSize)];
         container.center = _discCenter;
         container.alpha = 0.0;
-        container.transform = CGAffineTransformMakeScale(0.3, 0.3);
-
-        CGFloat circleSize = (kind == DKRadialTargetAvatar) ? 48.0 : 44.0;
+        container.transform = CGAffineTransformIdentity;
         UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithEffect:DKRadialGlassEffect(NO, NO)];
         glass.frame = CGRectMake((56 - circleSize) / 2.0, 0, circleSize, circleSize);
         glass.layer.cornerRadius = circleSize / 2.0;
         glass.clipsToBounds = YES;
         if (@available(iOS 26.0, *)) {
+            glass.cornerConfiguration = [UICornerConfiguration capsuleConfiguration];
             glass.layer.borderWidth = 0.0;
         } else {
             glass.layer.borderWidth = 0.45;
@@ -911,7 +973,7 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         if (img && kind == DKRadialTargetAvatar) {
             iv.image = img;
         } else if (img) {
-            iv.frame = CGRectInset(glass.bounds, 10.0, 10.0);
+            iv.frame = CGRectInset(glass.bounds, _referenceStyle ? 9.0 : 10.0, _referenceStyle ? 9.0 : 10.0);
             iv.contentMode = UIViewContentModeScaleAspectFit;
             iv.image = img;
         } else {
@@ -926,7 +988,7 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
             lbl.text = cnt;
             lbl.textColor = [UIColor whiteColor];
             lbl.textAlignment = NSTextAlignmentCenter;
-            lbl.font = [UIFont systemFontOfSize:11.5 weight:UIFontWeightSemibold];
+            lbl.font = [UIFont systemFontOfSize:_referenceStyle ? 12.0 : 11.5 weight:UIFontWeightSemibold];
             lbl.layer.shadowColor = [UIColor blackColor].CGColor;
             lbl.layer.shadowOpacity = 0.5;
             lbl.layer.shadowRadius = 2.0;
@@ -950,8 +1012,8 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 - (void)buildOuterArcTargets {
     // 4 个外圈弧形玻璃按钮：自上而下依次为 保存、原声、文案、倍速，沿左侧半圆分布
     // UIKit 坐标（Y 向下）：pi = 正左，218°..246° 为左上方，114°..142° 为左下方
-    CGFloat rMid = 148.0;
-    CGFloat halfThickness = 20.0;
+    CGFloat rMid = DKDiscMenuOuterArcRadius;
+    CGFloat halfThickness = DKDiscMenuOuterArcHalfThickness;
 
     NSArray<NSDictionary *> *arcs = @[
         @{@"kind": @(DKRadialTargetSave),     @"title": @"保存", @"sym": @"arrow.down.circle.fill", @"s": @(218.0), @"e": @(246.0)},
@@ -1028,7 +1090,12 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 
 - (void)presentAnimated {
     // 暂时隐藏真实右侧栈避免重影
-    _rightStack.alpha = 0.0;
+    if (_finishing) return;
+    if (_rightStack && !_stackHiddenByOverlay && _rightStack.alpha != 0.0) {
+        _originalStackAlpha = _rightStack.alpha;
+        _stackHiddenByOverlay = YES;
+        _rightStack.alpha = 0.0;
+    }
     [UIView animateWithDuration:0.22 animations:^{
         self->_dimView.alpha = 1.0;
     }];
@@ -1139,19 +1206,19 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         _smileyHeadView.transform = hovered ? CGAffineTransformMakeScale(1.16, 1.16) : CGAffineTransformIdentity;
         _dragSparkEmitter.birthRate = 0.6f;
     } else if (style == DKDiscTrailStardust) {
-        // 闪烁星尘流光 + 扩散星环拖尾
-        _trailGlowLayer.path = curve.CGPath;
+        // 参考视频用指尖星尘，不画连接唱片的粗线；高级样式保留原流光轨迹。
+        _trailGlowLayer.path = _referenceStyle ? NULL : curve.CGPath;
         _trailGlowLayer.strokeColor = [UIColor colorWithRed:0.36 green:0.92 blue:1.0 alpha:0.24].CGColor;
         _trailGlowLayer.lineWidth = 12.0;
 
-        _trailBodyLayer.path = curve.CGPath;
+        _trailBodyLayer.path = _referenceStyle ? NULL : curve.CGPath;
         _trailBodyLayer.strokeColor = [UIColor colorWithRed:0.86 green:0.98 blue:1.0 alpha:0.75].CGColor;
         _trailBodyLayer.lineWidth = 2.5;
         _trailBodyLayer.lineDashPattern = @[@2, @5];
 
         _smileyHeadView.hidden = YES;
         _dragSparkEmitter.birthRate = 1.4f;
-        [self spawnSparkRingAt:endPoint];
+        if (!_referenceStyle) [self spawnSparkRingAt:endPoint];
     } else if (style == DKDiscTrailBeam) {
         _trailGlowLayer.path = curve.CGPath;
         _trailGlowLayer.strokeColor = [UIColor colorWithRed:0.42 green:0.85 blue:1.0 alpha:0.32].CGColor;
@@ -1317,39 +1384,67 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 - (void)restorePausedScrollViews {
     NSUInteger count = MIN(_pausedScrollViews.count, _pausedScrollStates.count);
     for (NSUInteger i = 0; i < count; i++) {
-        _pausedScrollViews[i].scrollEnabled = _pausedScrollStates[i].boolValue;
+        UIScrollView *scroll = _pausedScrollViews[i];
+        if (!scroll.scrollEnabled) scroll.scrollEnabled = _pausedScrollStates[i].boolValue;
     }
     [_pausedScrollViews removeAllObjects];
     [_pausedScrollStates removeAllObjects];
 }
 
 - (void)dealloc {
+    [self restorePresentationState];
+}
+
+- (void)restorePresentationState {
     [self restorePausedScrollViews];
+    if (_stackHiddenByOverlay) {
+        _stackHiddenByOverlay = NO;
+        // 宿主已主动改成其它 alpha 时保留其新状态，只还原覆盖层自己写的零值。
+        if (_rightStack.alpha == 0.0) _rightStack.alpha = _originalStackAlpha;
+    }
+    _particleEmitter.birthRate = 0;
+    _dragSparkEmitter.birthRate = 0;
+}
+
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    if (!self.window && (_stackHiddenByOverlay || _pausedScrollViews.count)) {
+        _finishing = YES;
+        [self restorePresentationState];
+    }
+}
+
+- (void)dismissWithTarget:(DKRadialTargetProxy *)target animated:(BOOL)animated {
+    if (_finishing) return;
+    _finishing = YES;
+    self.userInteractionEnabled = NO;
+    [self restorePresentationState];
+    BOOL opensPage = target && (target.kind == DKRadialTargetComment || target.kind == DKRadialTargetShare || target.kind == DKRadialTargetAvatar);
+    if (opensPage && _startedFromCleanMode && gDKDiscCleanMode) {
+        DKDiscSetCleanMode(NO, self.interactionVC, self.sourceMusicButton);
+    }
+    if (target) [self executeTarget:target];
+    if (!animated || !self.window) {
+        [self.layer removeAllAnimations];
+        [self removeFromSuperview];
+        return;
+    }
+    [UIView animateWithDuration:0.24 delay:0
+                        options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
+                     animations:^{ self.alpha = 0.0; }
+                     completion:^(__unused BOOL finished) {
+        [self removeFromSuperview];
+    }];
 }
 
 - (void)finishDragAtPoint:(CGPoint)pointInWindow {
-    CGPoint pt = [self convertPoint:pointInWindow fromView:nil];
-    DKRadialTargetProxy *target = [self hitTestTargetForPoint:pt];
-    [self restorePausedScrollViews];
+    if (_finishing) return;
+    CGPoint pt = [self convertPoint:pointInWindow fromView:self.window];
+    [self dismissWithTarget:[self hitTestTargetForPoint:pt] animated:YES];
+}
 
-    if (target) {
-        [self executeTarget:target];
-    }
-
-    [UIView animateWithDuration:0.24 animations:^{
-        self.alpha = 0.0;
-        self->_rightStack.alpha = 1.0;
-    } completion:^(__unused BOOL finished) {
-        if (self.startedFromCleanMode) {
-            BOOL stayNormal = (target && (target.kind == DKRadialTargetComment || target.kind == DKRadialTargetShare || target.kind == DKRadialTargetAvatar));
-            if (stayNormal) {
-                DKDiscSetCleanMode(NO, self.interactionVC, self.sourceMusicButton);
-            } else {
-                DKApplyCleanChromeForVC(self.interactionVC, YES, NO);
-            }
-        }
-        [self removeFromSuperview];
-    }];
+- (void)cancelAnimated:(BOOL)animated {
+    [self dismissWithTarget:nil animated:animated];
 }
 
 @end
@@ -1358,6 +1453,7 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 
 @interface DKMusicDiscGestureHandler : NSObject <UIGestureRecognizerDelegate>
 @property (nonatomic, strong) DKArcMenuOverlay *activeOverlay;
+@property (nonatomic, weak) UILongPressGestureRecognizer *activePress;
 + (instancetype)shared;
 - (void)attachToMusicButton:(AWEMusicCoverButton *)button stack:(AWEElementStackView *)stack;
 @end
@@ -1367,7 +1463,25 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 + (instancetype)shared {
     static DKMusicDiscGestureHandler *inst;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ inst = [DKMusicDiscGestureHandler new]; });
+    dispatch_once(&once, ^{
+        inst = [DKMusicDiscGestureHandler new];
+        __weak DKMusicDiscGestureHandler *weakHandler = inst;
+        [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationWillResignActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
+            DKMusicDiscGestureHandler *handler = weakHandler;
+            DKArcMenuOverlay *overlay = handler.activeOverlay;
+            handler.activeOverlay = nil;
+            handler.activePress = nil;
+            [overlay cancelAnimated:NO];
+        }];
+        [NSNotificationCenter.defaultCenter addObserverForName:UISceneWillDeactivateNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+            DKMusicDiscGestureHandler *handler = weakHandler;
+            DKArcMenuOverlay *overlay = handler.activeOverlay;
+            if (!overlay || overlay.window.windowScene != note.object) return;
+            handler.activeOverlay = nil;
+            handler.activePress = nil;
+            [overlay cancelAnimated:NO];
+        }];
+    });
     return inst;
 }
 
@@ -1419,14 +1533,17 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 
 - (void)handleDiscLongPress:(UILongPressGestureRecognizer *)press {
     AWEMusicCoverButton *button = (AWEMusicCoverButton *)press.view;
-    UIWindow *window = button.window;
-    if (!window) return;
-
     if (press.state == UIGestureRecognizerStateBegan) {
-        if (!DKDiscMenuEnabled()) return;
+        UIWindow *window = button.window;
+        UIViewController *vc = DKPlayInteractionControllerForView(button);
+        if (!DKDiscMenuEnabled() || !window || !vc) return;
+        // 先释放旧菜单的滚动锁，再捕获新菜单的基线，避免旧清理覆盖新锁。
+        DKArcMenuOverlay *previous = _activeOverlay;
+        _activeOverlay = nil;
+        _activePress = nil;
+        [previous cancelAnimated:NO];
         [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium] impactOccurred];
 
-        UIViewController *vc = DKPlayInteractionControllerForView(button);
         AWEElementStackView *rightStack = nil;
         for (UIView *p = button.superview; p; p = p.superview) {
             if ([p isKindOfClass:NSClassFromString(@"AWEElementStackView")]) {
@@ -1435,10 +1552,7 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
             }
         }
         BOOL wasClean = gDKDiscCleanMode;
-        if (wasClean) {
-            DKApplyCleanChromeForVC(vc, NO, YES);
-        }
-
+        // 从当前唱片位置取锚点；清屏状态保持不变，不能先恢复整页让唱片跳回底部。
         CGPoint center = [button convertPoint:CGPointMake(CGRectGetMidX(button.bounds), CGRectGetMidY(button.bounds)) toView:window];
         DKArcMenuOverlay *overlay = [[DKArcMenuOverlay alloc] initWithFrame:window.bounds
                                                               interactionVC:vc
@@ -1451,24 +1565,41 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         for (UIView *p = (rightStack ? rightStack.superview : button.superview); p; p = p.superview) {
             if ([p isKindOfClass:UIScrollView.class]) {
                 UIScrollView *sv = (UIScrollView *)p;
+                if (!sv.scrollEnabled) continue;
                 [overlay.pausedScrollViews addObject:sv];
                 [overlay.pausedScrollStates addObject:@(sv.scrollEnabled)];
                 sv.scrollEnabled = NO;
             }
         }
 
-        [_activeOverlay removeFromSuperview];
         _activeOverlay = overlay;
+        _activePress = press;
         [window addSubview:overlay];
         [overlay presentAnimated];
     } else if (press.state == UIGestureRecognizerStateChanged) {
-        [_activeOverlay updateDragPoint:[press locationInView:window]];
+        if (_activePress != press) return;
+        DKArcMenuOverlay *overlay = _activeOverlay;
+        UIWindow *window = overlay.window;
+        if (!window || button.window != window || !DKDiscMenuEnabled()) {
+            _activeOverlay = nil;
+            _activePress = nil;
+            [overlay cancelAnimated:NO];
+            return;
+        }
+        [overlay updateDragPoint:[press locationInView:window]];
     } else if (press.state == UIGestureRecognizerStateEnded ||
                press.state == UIGestureRecognizerStateCancelled ||
                press.state == UIGestureRecognizerStateFailed) {
+        if (_activePress != press) return;
         DKArcMenuOverlay *overlay = _activeOverlay;
         _activeOverlay = nil;
-        [overlay finishDragAtPoint:[press locationInView:window]];
+        _activePress = nil;
+        UIWindow *window = overlay.window;
+        if (press.state == UIGestureRecognizerStateEnded && window && button.window == window && DKDiscMenuEnabled()) {
+            [overlay finishDragAtPoint:[press locationInView:window]];
+        } else {
+            [overlay cancelAnimated:window != nil];
+        }
     }
 }
 
@@ -1549,8 +1680,12 @@ void DKMusicDiscRadialApplyStack(AWEElementStackView *stack) {
 
 UIView *DKMusicDiscStackHitTest(AWEElementStackView *stack, CGPoint point, UIEvent *event) {
     if (!DKMusicDiscIsCleanMode() || !DKPlayInteractionControllerForView(stack)) return nil;
+    if (!stack.window || stack.hidden || stack.alpha < 0.01 || !stack.userInteractionEnabled) return nil;
     AWEMusicCoverButton *musicButton = DKFindMusicButton(stack, NSClassFromString(@"AWEMusicCoverButton"));
-    if (!musicButton || musicButton.hidden || musicButton.alpha < 0.01) return nil;
+    if (!musicButton || musicButton.hidden || musicButton.alpha < 0.01 || !musicButton.userInteractionEnabled) return nil;
+    for (UIView *view = musicButton.superview; view && view != stack; view = view.superview) {
+        if (view.hidden || view.alpha < 0.01 || !view.userInteractionEnabled) return nil;
+    }
     CGPoint ptInMusic = [musicButton convertPoint:point fromView:stack];
     if (CGRectContainsPoint(CGRectInset(musicButton.bounds, -10.0, -10.0), ptInMusic)) {
         return musicButton;
@@ -1561,6 +1696,12 @@ UIView *DKMusicDiscStackHitTest(AWEElementStackView *stack, CGPoint point, UIEve
 void DKMusicDiscSyncInteractionController(UIViewController *controller, BOOL appearing) {
     if (!controller) return;
     if (appearing) {
+        DKMusicDiscGestureHandler *handler = [DKMusicDiscGestureHandler shared];
+        if (handler.activeOverlay && handler.activeOverlay.interactionVC != controller) {
+            [handler.activeOverlay cancelAnimated:NO];
+            handler.activeOverlay = nil;
+            handler.activePress = nil;
+        }
         if (!gDKDiscControllers) gDKDiscControllers = [NSHashTable weakObjectsHashTable];
         [gDKDiscControllers addObject:controller];
     }
@@ -1577,6 +1718,11 @@ void DKMusicDiscRadialRefresh(void) {
         dispatch_async(dispatch_get_main_queue(), ^{ DKMusicDiscRadialRefresh(); });
         return;
     }
+    DKMusicDiscGestureHandler *handler = [DKMusicDiscGestureHandler shared];
+    DKArcMenuOverlay *overlay = handler.activeOverlay;
+    handler.activeOverlay = nil;
+    handler.activePress = nil;
+    [overlay cancelAnimated:NO];
     if (!DKDiscTapCleanEnabled() && gDKDiscCleanMode) {
         DKDiscSetCleanMode(NO, nil, nil);
     }

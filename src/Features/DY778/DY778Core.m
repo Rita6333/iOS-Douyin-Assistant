@@ -1,4 +1,5 @@
 #import "DY778Enhancements.h"
+#import "DKLicense.h"
 #import "DY778Core.h"
 #import "DKKeys.h"
 #import <QuartzCore/QuartzCore.h>
@@ -70,7 +71,7 @@ void DY778ResetSettings(void) {
         [NSNotificationCenter.defaultCenter postNotificationName:DY778PreferencesChangedNotification object:nil];
     });
 }
-BOOL DY778Bool(NSString *key) { return [DY778Preferences() boolForKey:key]; }
+BOOL DY778Bool(NSString *key) { return DKLicenseIsAuthorized() && [DY778Preferences() boolForKey:key]; }
 double DY778Number(NSString *key) { return [DY778Preferences() doubleForKey:key]; }
 NSString *DY778String(NSString *key) {
     id value = [DY778Preferences() objectForKey:key];

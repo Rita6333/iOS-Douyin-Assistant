@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKDoubleTapComment.xm — 原生双击入口接入评论操作，按当前页面去重并记录诊断。
 #import "DKDoubleTapComment.h"
@@ -271,6 +272,7 @@ static BOOL DKTapFeedComment(AWEPlayInteractionViewController *controller, id pl
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyDoubleTapOpenComment, ^AWESettingItemModel *{
         return DKMakeSwitch(DKKeyDoubleTapOpenComment, @"双击打开评论区", @"双击作品打开评论区，替代原双击操作");
     });

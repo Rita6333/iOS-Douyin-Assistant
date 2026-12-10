@@ -1,0 +1,8 @@
+[Unit]
+Description=Renew Douyin Assistant IP certificate
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/douyin-license-certbot/bin/certbot renew --non-interactive --cert-name douyin-license-ip --config-dir /etc/douyin-license-acme --work-dir /var/lib/douyin-license-acme --logs-dir /var/log/douyin-license-acme --deploy-hook "/usr/bin/nginx -t && /usr/bin/nginx -s reload"

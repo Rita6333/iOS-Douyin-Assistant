@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKInfoAppearanceSettings.xm — 视频左下昵称与文案区域的外观设置项。
 
@@ -23,6 +24,7 @@ static AWESettingItemModel *DKInfoScaleItem(NSString *key, NSString *title, NSSt
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyNicknameAlpha, ^AWESettingItemModel *{
         return DKInfoAlphaItem(DKKeyNicknameAlpha, @"昵称透明度",
                                @"调整视频左下作者昵称一行（含标签）的透明度；发布时间与发布地区在发布信息插件接管时使用自身透明度；不影响点击进入作者主页。");

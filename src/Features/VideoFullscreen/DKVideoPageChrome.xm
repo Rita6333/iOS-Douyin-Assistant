@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKVideoPageChrome.xm — 视频页、图文页与直播预览的页面修饰：背景延伸、遮罩、压暗拉伸、缩放抑制与 HUD 抬升。
 
@@ -870,11 +871,13 @@ static void DKPageChromeVisualRestore(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDKManagedVisualViews = [NSHashTable weakObjectsHashTable];
     DKVideoFullscreenRegisterRestore(DKPageChromeVisualRestore);
 }
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

@@ -2,7 +2,7 @@
 
 ![Douyin-Assistant](./assets/banner.svg)
 
-iOS 抖音界面与作品工具，当前版本 **0.8.14**。
+iOS 抖音界面与作品工具，当前版本 **0.8.15**。
 
 [安装包下载](https://github.com/Rita6333/iOS-Douyin-Assistant/releases/latest) · [构建状态](https://github.com/Rita6333/iOS-Douyin-Assistant/actions/workflows/build.yml)
 
@@ -35,7 +35,7 @@ iOS 抖音界面与作品工具，当前版本 **0.8.14**。
 
 评论玻璃适配新版 Swift 面板与列表，需在“界面与外观 → 液态玻璃”开启。实际显示需在设备安装后确认。
 
-0.8.14 修复顶部搜索位被错误遮罩、互动玻璃误识别图标及动态收缩底栏的兼容路径。新增进程与加载来源诊断，用于区分重复注入和多进程日志。
+0.8.15 增加卡密激活、设备绑定和在线授权验证；功能在授权有效后加载。管理后台支持 RITA 卡密、删除卡密及更清晰的列表显示。
 
 请只安装一份插件。新版本会阻止带初始化守卫的重复副本再次安装 Hook；已混装的旧版动态库仍需在注入工具中移除，升级包无法卸载已经加载的旧副本。
 
@@ -45,9 +45,9 @@ iOS 抖音界面与作品工具，当前版本 **0.8.14**。
 
 | 环境 | 文件 |
 | --- | --- |
-| Rootful | `Douyin-Assistant_0.8.14_arm-rootful.deb` |
-| Rootless | `Douyin-Assistant_0.8.14_arm64-rootless.deb` |
-| RootHide | `Douyin-Assistant_0.8.14_arm64e-roothide.deb` |
+| Rootful | `Douyin-Assistant_0.8.15_arm-rootful.deb` |
+| Rootless | `Douyin-Assistant_0.8.15_arm64-rootless.deb` |
+| RootHide | `Douyin-Assistant_0.8.15_arm64e-roothide.deb` |
 | 动态库 | `Douyin-Assistant.dylib` |
 
 在 [GitHub Releases](https://github.com/Rita6333/iOS-Douyin-Assistant/releases/latest) 下载适合自己安装环境的文件。
@@ -59,6 +59,10 @@ iOS 抖音界面与作品工具，当前版本 **0.8.14**。
 从“工具 → 调试 → 诊断日志”查看、导出或清空。日志有容量限制，不记录聊天正文或联系人信息，不自动上传。
 
 若评论玻璃无效，打开评论区后导出日志；最近分享诊断需在正常使用中通过原生入口分享一次视频，再导出日志。
+
+## 卡密与授权
+
+项目内置自建卡密平台与插件激活入口，支持发卡、套餐、设备绑定、续期、停用和操作日志。平台运行、部署及接入说明见 [卡密平台](./license-platform/README.md)。激活或更换卡密后需重启抖音加载功能。
 
 ## 构建
 

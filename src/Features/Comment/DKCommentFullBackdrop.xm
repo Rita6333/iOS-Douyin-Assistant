@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKCommentFullBackdrop.xm — 全屏评论区把上一页视图垫回转场舞台做视频底，并关闭内嵌画中画与补播循环。
 
@@ -177,5 +178,6 @@ static void DKDetachBackdrop(UIViewController *panel) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

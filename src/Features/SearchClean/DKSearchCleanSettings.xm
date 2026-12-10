@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKSearchCleanSettings.xm — 搜索页精简：各区域与输入入口的设置项。
 #import "DKKeys.h"
@@ -6,6 +7,7 @@
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeySearchRemoveHistory, ^{
         return DKSettingsNeedsRestart(DKMakeSwitch(DKKeySearchRemoveHistory, @"移除历史搜索区域",
             @"移除搜索页的历史记录区域，保留已存储的搜索历史。重启抖音后生效。"));

@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKDoubleColumnImmersion.xm — 首页双列作品流（推荐双列与精选频道）满屏沉浸：顶/底部延伸分别跟随顶栏玻璃与底栏沉浸。
 // 延伸量补偿进三种瀑布流布局留白以保持首屏位置与 contentOffset 语义不变，约束于列表底边的兄弟浮层同步扣减延伸量。
@@ -140,5 +141,6 @@ NSString *DKDoubleColumnImmersionStatus(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

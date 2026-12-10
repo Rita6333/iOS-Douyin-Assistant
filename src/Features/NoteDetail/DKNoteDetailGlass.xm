@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKNoteDetailGlass.xm — 图文详情页 Compose 底栏的液态玻璃与图文详情页玻璃设置入口。
 
@@ -219,6 +220,7 @@ static void DKNoteRefresh(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDKNoteRenderViews = [NSHashTable weakObjectsHashTable];
     DKSettingsRegister(DKKeyNoteDetailGlass, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeGlassChoice(DKKeyNoteDetailGlass, DKKeyNoteDetailGlassClear, @"图文详情页液态玻璃", ^{

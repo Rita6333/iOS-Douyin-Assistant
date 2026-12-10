@@ -8,6 +8,7 @@ import subprocess
 
 HEADER = 'DKRuntimeLoadGuard.h'
 GATE = 'if (!DKRuntimeLoadGuardShouldInitialize()) return;'
+LICENSE_GATE = 'if (!DKLicenseFeaturesEnabledAtLaunch()) return;'
 SUFFIXES = {'.m', '.mm', '.xm', '.x', '.c', '.cc', '.cpp'}
 
 
@@ -76,7 +77,22 @@ def transform(source, suffix):
     return source, len(positions) + int(implicit)
 
 
-def verify_generated(source):
+def apply_license_gate(source, suffix):
+    newline = '\r\n' if '\r\n' in source else '\n'
+    mask = code_mask(source)
+    runtime = r'if\s*\(\s*!DKRuntimeLoadGuardShouldInitialize\(\)\s*\)\s*return\s*;'
+    license_guard = r'\s*if\s*\(\s*!DKLicenseFeaturesEnabledAtLaunch\(\)\s*\)\s*return\s*;'
+    positions = [match.end() for match in re.finditer(runtime, mask)
+                 if not re.match(license_guard, mask[match.end():])]
+    for position in reversed(positions):
+        source = source[:position] + newline + '    ' + LICENSE_GATE + source[position:]
+    if re.search(runtime, mask) and not re.search(r'^\s*#\s*(?:import|include)\s*["<]DKLicense\.h[">]', source, re.M):
+        directive = '#import' if suffix in {'.m', '.mm', '.xm', '.x'} else '#include'
+        source = directive + ' "DKLicense.h"' + newline + source
+    return source
+
+
+def verify_generated(source, license_required=False):
     mask = code_mask(source)
     attributes = list(re.finditer(r'__attribute__\s*\(\(\s*constructor(?:\s*\(\s*\d+\s*\))?\s*\)\)', mask))
     if len(attributes) != len(list(re.finditer(r'\bconstructor\b', mask))):
@@ -86,8 +102,11 @@ def verify_generated(source):
         if not function:
             raise ValueError('unknown constructor function in generated code')
         body = mask[match.end() + function.end():]
-        if not re.match(r'\s*if\s*\(\s*!DKRuntimeLoadGuardShouldInitialize\(\)\s*\)\s*return\s*;', body):
+        runtime = re.match(r'\s*if\s*\(\s*!DKRuntimeLoadGuardShouldInitialize\(\)\s*\)\s*return\s*;', body)
+        if not runtime:
             raise ValueError('generated constructor has no guard as its first statement')
+        if license_required and not re.match(r'\s*if\s*\(\s*!DKLicenseFeaturesEnabledAtLaunch\(\)\s*\)\s*return\s*;', body[runtime.end():]):
+            raise ValueError('generated feature constructor has no license guard after its image guard')
     return len(attributes)
 
 
@@ -109,8 +128,11 @@ def main():
         raw = path.read_bytes()
         bom = raw.startswith(b'\xef\xbb\xbf')
         source = raw.decode('utf-8-sig')
+        license_required = path.relative_to(args.root / 'src').parts[0] in {'Features', 'Debug'}
         try:
             updated, count = transform(source, path.suffix)
+            if license_required:
+                updated = apply_license_gate(updated, path.suffix)
         except ValueError as error:
             errors.append(f'{path.relative_to(args.root)}: {error}')
             continue
@@ -127,7 +149,7 @@ def main():
             try:
                 if result.returncode:
                     raise ValueError(result.stderr.decode('utf-8', errors='replace').strip())
-                generated_initializers += verify_generated(result.stdout.decode('utf-8'))
+                generated_initializers += verify_generated(result.stdout.decode('utf-8'), license_required)
             except ValueError as error:
                 errors.append(f'{path.relative_to(args.root)}: {error}')
     for error in errors:

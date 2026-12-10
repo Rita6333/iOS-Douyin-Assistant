@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // Observe the arguments and return objects of native calls that the host has already initiated.
 #import "DKRecentShareTraceHooks.h"
@@ -185,6 +186,7 @@ void DKRecentShareInstallTraceHooks(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     @autoreleasepool {
         DKRecentShareInstallTraceHooks();
     }

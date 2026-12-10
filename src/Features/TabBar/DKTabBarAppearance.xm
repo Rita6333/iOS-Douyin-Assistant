@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKTabBarAppearance.xm — 底栏外观定制：自定义文字、原生底栏图标模式与拍摄按钮覆盖层。
 
@@ -447,5 +448,6 @@ NSString *DKTabBarAppearanceStatus(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

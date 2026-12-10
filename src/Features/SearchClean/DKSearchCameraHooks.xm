@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKSearchCameraHooks.xm — 搜索框相机入口：隐藏保留命中，移除交由原生显示许可收拢布局。
 #import "DKSearchClean.h"
@@ -86,5 +87,6 @@ void DKSearchInstallCameraHooks(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

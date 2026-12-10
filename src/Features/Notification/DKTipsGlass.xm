@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKTipsGlass.xm — 收藏成功与取消收藏提示共用的玻璃底板，保留原生内容、按钮和展示时序。
 #import "DouyinHeaders.h"
@@ -192,6 +193,7 @@ static void DKTipsGlassRefresh(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDKTipsGlassHosts = [NSHashTable weakObjectsHashTable];
     gDKTipsGlassScenes = [NSHashTable weakObjectsHashTable];
     DKSettingsRegister(DKKeyTipsGlass, ^AWESettingItemModel *{

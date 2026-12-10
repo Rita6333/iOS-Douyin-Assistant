@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKCommentDanmaku.xm — 半屏评论区可见时保持弹幕显示，iPad 分栏时保持弹幕记录宽度。
 
@@ -93,5 +94,6 @@ static BOOL DKSplitKeepsDanmakuWidth(UIWindow *window, CGRect previous, CGRect n
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

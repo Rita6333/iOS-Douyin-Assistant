@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKVideoPadFeedTable.xm — iPad 推荐页在计算整页行高前准备视频表，覆盖评论分栏与旋转引起的重建。
 
@@ -51,6 +52,7 @@ NSString *DKVideoPadFeedTableStats(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     if (UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPad) return;
     Class controllerClass = NSClassFromString(@"AWEFeedTableViewController");
     if (!class_getInstanceMethod(controllerClass, @selector(cellHeight))) return;

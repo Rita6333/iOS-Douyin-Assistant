@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKProgressAlwaysVisible.xm — 进度条常显：让短视频也沿用长视频的常态外观。
 
@@ -79,6 +80,7 @@ NSString *DKProgressAlwaysVisibleStatus(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
     DKSettingsRegister(DKKeyProgressAlwaysVisible, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeSwitch(DKKeyProgressAlwaysVisible, @"进度条常显",

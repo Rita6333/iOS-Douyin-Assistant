@@ -1,0 +1,25 @@
+[Unit]
+Description=Douyin Assistant license platform
+After=network.target
+
+[Service]
+Type=simple
+User=douyin-license
+Group=douyin-license
+WorkingDirectory=/opt/douyin-license
+Environment=NODE_ENV=production
+Environment=LICENSE_CONFIG=/var/lib/douyin-license/config.json
+ExecStart=/opt/node/bin/node /opt/douyin-license/server.mjs
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/douyin-license
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

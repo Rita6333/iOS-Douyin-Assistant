@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKTabBarAppearanceSettings.xm — 外观定制设置项：底栏样式、拍摄按钮与底栏文字。
 
@@ -21,6 +22,7 @@ static void DKRegisterTitle(NSString *key, NSString *name) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     // 未显式配置拍摄样式但已有自定义图片时，自动对齐为自定义图片选项。
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     if (![defaults objectForKey:DKKeyPlusStyle] && DKPlusIconCustom()) {

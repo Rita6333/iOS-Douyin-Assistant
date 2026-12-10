@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKCommentBottomBar.xm — 评论常驻输入栏的显示/隐藏/移除，并统一接管作品详情页底栏显隐。
 
@@ -562,6 +563,7 @@ static void DKSetCommentEditing(AWECommentContainerViewController *controller, B
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDetailInputBackgroundViews = [NSHashTable weakObjectsHashTable];
     gDetailBarFillAvailable =
         class_getInstanceMethod(NSClassFromString(@"AWEAwemeDetailTableViewController"), @selector(bottomBarCoordinator))

@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKPlaybackCatalogHooks.xm — 作品开始展示时同步类型目录，并重新应用底部栏目背景透明。
 #import "DKPlaybackCatalog.h"
@@ -16,5 +17,6 @@
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKGlassTabBar.xm — 悬浮玻璃底栏：自建 UITabBar 胶囊 + 独立拍摄圆键，镜像抖音底栏内容、选中态与角标。
 
@@ -1927,6 +1928,7 @@ UIView *DKGlassTabBarCollapsedHitView(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyGlassTabBar, ^AWESettingItemModel *{
         // 选定后立刻生效，不必等抖音下一次布局。
         AWESettingItemModel *item = DKMakeGlassChoice(DKKeyGlassTabBar, DKKeyGlassTabBarClear, @"悬浮玻璃底栏", ^{

@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKListenFeedDoubleTapComment.xm — 听抖音页双击复用播放控制栏的评论按钮，按本页当前作品校验并去重。
 #import "DKDoubleTapComment.h"
@@ -45,6 +46,7 @@ static BOOL DKTapListenComment(AWEListenFeedOptimizedInteractionViewController *
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     Class controller = NSClassFromString(@"AWEListenFeedOptimizedInteractionViewController");
     gDKListenControlClass = NSClassFromString(@"AWEListenFeedPlayControlView");
     if (![controller isSubclassOfClass:UIViewController.class]

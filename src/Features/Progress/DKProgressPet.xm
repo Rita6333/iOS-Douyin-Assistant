@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKProgressPet.xm — 在视频进度条当前进度点上方绘制并驱动奔跑小宠物动画。
 
@@ -578,6 +579,7 @@ static void DKPetPresentPicker(UIViewController *presenter, dispatch_block_t com
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyProgressPet, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKSettingsWithInfo(
             DKMakeSwitch(DKKeyProgressPet, @"进度条奔跑小宠物", @"在视频底部进度条当前位置上方显示奔跑动画小宠物，随播放进度实时移动。"),

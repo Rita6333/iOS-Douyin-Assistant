@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKDanmakuColorSettings.xm — 弹幕彩色正文与点赞信息着色模式的设置项与样例预览。
 #import "DKDanmakuColor.h"
@@ -22,6 +23,7 @@ static AWESettingItemModel *DKDanmakuRefreshing(AWESettingItemModel *item, NSStr
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyDanmakuColorEnabled, ^AWESettingItemModel *{
         return DKSettingsOnChange(DKMakeSwitch(DKKeyDanmakuColorEnabled, @"启用弹幕改色",
             @"正文、点赞爱心与数字共用同一条弹幕的配色，渐变沿整条连续显示。开启后移除文字黑色描边，保留爱心形状与点赞动画；关闭后恢复原生颜色、描边与图案。"),

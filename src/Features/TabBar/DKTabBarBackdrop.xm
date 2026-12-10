@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKTabBarBackdrop.xm — 视频全屏时的原生底栏背景透明（透明 mask），玻璃底栏开启时交由玻璃接管。
 
@@ -89,5 +90,6 @@ NSString *DKTabBarBackdropStatus(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

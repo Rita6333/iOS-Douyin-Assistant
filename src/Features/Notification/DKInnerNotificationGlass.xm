@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKInnerNotificationGlass.xm — 应用内通知横幅液态玻璃：卡片底板与角标换为系统玻璃，回复键使用官方玻璃按钮。
 // 隐藏私信副标题里的「私信了你:」前缀，其余文字按材质适配深浅 ink 色。
@@ -808,6 +809,7 @@ static void DKNotiRefreshVisible(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gGlassCarriers = [NSHashTable weakObjectsHashTable];
     gContainers = [NSHashTable weakObjectsHashTable];
     gCommonViews = [NSHashTable weakObjectsHashTable];

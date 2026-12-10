@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKFeedMenuGrid.xm — 作品长按菜单的宫格排列：单按钮排成每行 2–4 个，带控件的整行项集中放在最下方。
 // 分区在 dataArray 取值时做：每项一行的普通分组拆成宫格区与长按钮区；取值钩子等所有 %ctor 跑完再装，套在插件保存项的插入钩子外面。
@@ -416,6 +417,7 @@ static void DKFeedInstallZoneHooks(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
     // 插件保存项在自己的 %ctor 里往 dataArray 取值时插入；
     // 分区钩子等所有 %ctor 跑完再装，套在它外面，看到的是已插入保存项的数据。

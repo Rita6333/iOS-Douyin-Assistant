@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKShareSelectionHooks.xm — 分享评论选人后的状态同步与发送按钮布局入口。
 #import "DKShareSelectionHooks.h"
@@ -105,6 +106,7 @@ NSString *DKShareSelectionHooksStatus(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     if (!DKGlassOSAvailable()) return;
     gSelectionSectionClass = NSClassFromString(@"AWEIMShareImpl.ShareCommentHorizontalSectionController");
     if (gSelectionSectionClass

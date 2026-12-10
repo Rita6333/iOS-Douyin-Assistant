@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKFloatingButtonsHooks.xm — 悬浮倍速按钮、悬浮清屏按钮、完整互动数字与评论兼容毛玻璃宿主生命周期接入。
 
@@ -302,6 +303,7 @@ static void DKFloatSyncInteractionController(UIViewController *controller) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyFloatSpeedButton, ^AWESettingItemModel * {
         return DKSettingsOnChange(DKMakeSwitch(DKKeyFloatSpeedButton, @"启用悬浮倍速按钮",
             @"在播放界面显示可拖动悬浮倍速球，点击轮换倍速，长按锁定位置"), ^{

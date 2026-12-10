@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKShareMenuClean.xm — 作品分享面板：在原生数据装入时统一收录与过滤功能按钮。
 #import "DouyinHeaders.h"
@@ -30,5 +31,6 @@ static char kDKShareMenuWorkContextKey;
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

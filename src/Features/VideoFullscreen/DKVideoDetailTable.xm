@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKVideoDetailTable.xm — 详情页在建行和分页计算前准备视频表，让原生行位置与 Cell 使用相同高度。
 
@@ -181,6 +182,7 @@ NSString *DKVideoDetailTableStats(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     Class dataLayerClass = NSClassFromString(@"AWELivePostWorkLiveCardLayoutDataLayer");
     if (class_getInstanceMethod(dataLayerClass, @selector(normalHeight))) {
         gDKLiveCardDataLayerClass = dataLayerClass;

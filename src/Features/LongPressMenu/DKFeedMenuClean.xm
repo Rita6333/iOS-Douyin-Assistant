@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKFeedMenuClean.xm — 作品长按菜单：收录原生菜单项并按勾选移除。
 // 面板每次装数据都经 -[AWELongPressPanelTableViewController setDataArray:]，在这里收录与过滤；原生项以 panelBizVMIdentifier 识别。
@@ -104,5 +105,6 @@ static NSArray *DKFeedMenuFilter(NSArray *groups) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

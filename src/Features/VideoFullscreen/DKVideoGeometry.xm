@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKVideoGeometry.xm — 全局唯一的 UIView setFrame: 拦截点与「视频全屏」开关注册处。
 
@@ -150,6 +151,7 @@ static CGRect DKAdjustFrame(UIView *view, CGRect frame) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyVideoFullscreen, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeSwitch(
             DKKeyVideoFullscreen,
@@ -172,5 +174,6 @@ static CGRect DKAdjustFrame(UIView *view, CGRect frame) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

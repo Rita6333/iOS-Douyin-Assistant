@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKChatTopClean.xm — 普通聊天顶栏精简：按钮与标题经原生 provider 退出布局，圆点缺口同步还原。
 
@@ -148,6 +149,7 @@ void DKChatTopCleanRefresh(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDKChatUnreadViews = [NSHashTable weakObjectsHashTable];
     gDKChatAvatarComponents = [NSHashTable weakObjectsHashTable];
     gDKChatGroupBars = [NSHashTable weakObjectsHashTable];

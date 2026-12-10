@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKListenGlassPage.xm — 听抖音页顶部导航玻璃与展开分类卡片的玻璃。
 
@@ -120,6 +121,7 @@ static void DKListenFilterRefresh(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDKListenPages = [NSHashTable weakObjectsHashTable];
     gDKListenFilterContainers = [NSHashTable weakObjectsHashTable];
     DKSettingsRegister(DKKeyListenFeedGlass, ^AWESettingItemModel *{

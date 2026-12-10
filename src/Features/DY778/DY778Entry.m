@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 #import "DY778Enhancements.h"
 #import "DY778Core.h"
@@ -38,6 +39,7 @@ static void DY778InstallModules(void) {
 }
 __attribute__((constructor)) static void DY778Start(void) {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     @autoreleasepool {
         NSBundle *bundle = NSBundle.mainBundle;
         if ([bundle.bundlePath.pathExtension isEqualToString:@"appex"] ||

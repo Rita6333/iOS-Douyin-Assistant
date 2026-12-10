@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKContentFilterSettings.xm — 内容过滤开关、特殊卡类别与精确整数阈值输入。
 #import "DKContentFilter.h"
@@ -70,6 +71,7 @@ static AWESettingItemModel *DKFilterThresholdItem(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyFilterLowLikes, ^AWESettingItemModel *{
         return DKFilterSwitch(DKKeyFilterLowLikes, @"低赞过滤", @"仅首页推荐；点赞数低于阈值的作品不进入后续批次");
     });

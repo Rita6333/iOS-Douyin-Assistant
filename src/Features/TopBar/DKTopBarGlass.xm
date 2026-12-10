@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKTopBarGlass.xm — 顶栏液态玻璃：左右入口圆钮、居中频道长胶囊与下拉刷新提示，槽位边距经原生配置驱动。
 
@@ -379,6 +380,7 @@ NSString *DKTopBarGlassStatus(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     if (DKGlassOSAvailable()) {
         %init(DKTopBarGlassHooks);
     }

@@ -1,4 +1,5 @@
 #import "DKRuntimeLoadGuard.h"
+#import "DKLicense.h"
 // DKSettingsMenu.xm — 在抖音设置主页注入 DYKiller 入口，并按布局表构建各级设置页。
 
 #import "DKSettingsInternal.h"
@@ -315,6 +316,10 @@ static AWESettingSectionModel *DKBuildUnplacedSection(void) {
 
 static AWESettingBaseViewController *DKMakeMainPage(void) {
     NSMutableArray *sections = [DKBuildSections(DKSettingsLayoutMain()) mutableCopy];
+    AWESettingItemModel *license = DKSettingsWithoutBackup(DKMakeAction(@"dk.license", @"卡密与授权", DKLicenseStatusText(),
+        ^(__unused AWESettingItemModel *item, UIViewController *presenter) { DKLicenseOpen(presenter); }));
+    DKSettingsPrepareItem(license, @"ic_lock_outlined_20");
+    [sections insertObject:DKSettingsMakeSection(@"授权", nil, @[license]) atIndex:0];
     AWESettingSectionModel *unplaced = DKBuildUnplacedSection();
     if (unplaced) [sections addObject:unplaced];
 
@@ -327,6 +332,7 @@ static AWESettingBaseViewController *DKMakeMainPage(void) {
 
 static void DKShowSettings(UIViewController *rootVC) {
     if (!rootVC) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) { DKLicenseOpen(rootVC); return; }
     DKPushPage(rootVC, DKMakeMainPage());
 }
 
@@ -348,6 +354,7 @@ static UINavigationController *DKFindNavigationController(UIViewController *vc) 
 
 void DKSettingsOpenMain(UIViewController *presenter) {
     if (!presenter) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) { DKLicenseOpen(presenter); return; }
     AWESettingBaseViewController *page = DKMakeMainPage();
     page.hidesBottomBarWhenPushed = YES;
     UINavigationController *nav = DKFindNavigationController(presenter);

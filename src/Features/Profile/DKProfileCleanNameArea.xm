@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKProfileCleanNameArea.xm — 个人主页头像加号、切换账号箭头与胶囊行的精简。
 // 加号经 canShow / p_shouldAddHollowMasks 控制，箭头按 mask 与 hitTest 控制，胶囊移除时 buildVirtualView: 返回 nil。
@@ -229,5 +230,6 @@ NSString *DKProfileCleanNameAreaStatus(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

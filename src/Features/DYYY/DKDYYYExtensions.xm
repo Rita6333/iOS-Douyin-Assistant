@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKDYYYExtensions.xm — 合并 DYYY (Wtrwx + huami1314) 扩展功能与解析下载/虚拟属地。
 
@@ -675,6 +676,7 @@ static void DKPresentCustomDoubleTapMenu(AWEPlayInteractionViewController *vc) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyEnableLoginBypass, ^AWESettingItemModel * {
         return DKMakeSwitch(DKKeyEnableLoginBypass, @"免登录浏览与多开分身防风控",
             @"未登录时屏蔽强制登录弹窗、更新阻断与 GF/Dtrait 风控指纹上报（重启生效最佳）");

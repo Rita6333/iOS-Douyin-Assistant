@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKChatInputPendant.xm — 小火人挂件吸附输入区时改为水平居中到输入行中线，纵向与动画沿用原生。
 
@@ -83,6 +84,7 @@ static void DKChatPendantInstall(UIView *container) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDKChatPendantContainers = [NSHashTable weakObjectsHashTable];
     if (DKGlassOSAvailable()) {
         %init(DKChatInputPendantHooks);

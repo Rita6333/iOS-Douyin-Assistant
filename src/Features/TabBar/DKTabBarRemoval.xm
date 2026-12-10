@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKTabBarRemoval.xm — 底栏项目移除：按 tabID 隐藏按钮并等宽均分剩余按钮。
 
@@ -254,6 +255,7 @@ void DKTabBarRemovalRefresh(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
     SEL bubble = NSSelectorFromString(@"showBubbleWithText:");
     if (class_getInstanceMethod(NSClassFromString(@"AWENormalModeTabBarGeneralPlusInnerButton"), bubble)) {

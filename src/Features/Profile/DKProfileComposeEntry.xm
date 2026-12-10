@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKProfileComposeEntry.xm — 主页功能区末尾的 DYKiller 入口按钮：在既有功能行末尾追加一项并接管其触摸区域。
 
@@ -290,6 +291,7 @@ void DKProfileComposeEntryRefresh(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     Class cellClass = %c(AWEProfileHeaderProvidedServiceCollectionViewCell);
     if (!cellClass) return;
     %init(DKProfileServiceEntryHooks);

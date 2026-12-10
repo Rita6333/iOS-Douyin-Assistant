@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKInteractionIconSettingsCell.xm — 互动图标设置行的预览绘制。
 
@@ -60,5 +61,6 @@ static void DKIconSettingsCellApply(AWESettingsTableViewCell *cell) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

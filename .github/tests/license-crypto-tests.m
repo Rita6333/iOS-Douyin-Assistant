@@ -12,7 +12,8 @@ int main(int argc, const char **argv) {
         NSDictionary *payload = DKLicenseVerifyReceipt(receipt, key, device, nonce, nil);
         assert(payload != nil);
         assert(DKLicenseReceiptAllowsFeatures(payload, 1800000000));
-        assert(!DKLicenseReceiptAllowsFeatures(payload, 1800000900));
+        assert(DKLicenseReceiptAllowsFeatures(payload, 1800000900));
+        assert(!DKLicenseReceiptAllowsFeatures(payload, 1800086400));
         assert(!DKLicenseReceiptAllowsFeatures(payload, 1799999800));
         assert(!DKLicenseVerifyReceipt(receipt, key, @"other-device", nonce, nil));
         assert(!DKLicenseVerifyReceipt(receipt, key, device, @"old-nonce", nil));
@@ -21,7 +22,7 @@ int main(int argc, const char **argv) {
             assert(!DKLicenseVerifyReceipt(Read(root, name), key, device, nonce, nil));
         NSDictionary *expired = DKLicenseVerifyReceipt(Read(root, @"expired.txt"), key, device, nonce, nil);
         assert(expired != nil && !DKLicenseReceiptAllowsFeatures(expired, 1800000000));
-        puts("License crypto: Node signatures verified by Apple Security; device, nonce, schema and expiry checks passed");
+        puts("License crypto: Node signatures verified by Apple Security; device binding and offline card-expiry checks passed");
     }
     return 0;
 }

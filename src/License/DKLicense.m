@@ -13,6 +13,7 @@ static NSDictionary *gPayload;
 static BOOL gBusy;
 static NSString *gStatus;
 static BOOL gPersistent;
+static BOOL gLaunchPromptScheduled, gLaunchPromptPresented;
 static NSTimeInterval gAnchorServerTime, gAnchorUptime;
 static NSString *DKKeychainService(void) { return [@"com.douyin-assistant.license." stringByAppendingString:NSBundle.mainBundle.bundleIdentifier ?: @"Aweme"]; }
 static NSDictionary *DKKeychainQuery(void) {
@@ -160,21 +161,56 @@ static UIViewController *DKLicenseTopController(void) {
     }
     return nil;
 }
+static void DKLicenseTryPresentLaunchPrompt(NSUInteger remainingAttempts) {
+    if (gLaunchPromptPresented || DKLicenseFeaturesEnabledAtLaunch()) {
+        gLaunchPromptScheduled = NO;
+        return;
+    }
+    UIViewController *host = UIApplication.sharedApplication.applicationState == UIApplicationStateActive ? DKLicenseTopController() : nil;
+    if ([host isKindOfClass:UIAlertController.class]) {
+        if ([((UIAlertController *)host).title isEqualToString:@"卡密验证"]) {
+            gLaunchPromptPresented = YES;
+            gLaunchPromptScheduled = NO;
+            return;
+        }
+        if (remainingAttempts) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                DKLicenseTryPresentLaunchPrompt(remainingAttempts - 1);
+            });
+        } else {
+            gLaunchPromptScheduled = NO;
+        }
+        return;
+    }
+    if (host && host.viewIfLoaded.window && !host.presentedViewController) {
+        gLaunchPromptPresented = YES;
+        gLaunchPromptScheduled = NO;
+        DKLicensePresentActivationPrompt(host);
+        return;
+    }
+    if (!remainingAttempts) { gLaunchPromptScheduled = NO; return; }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        DKLicenseTryPresentLaunchPrompt(remainingAttempts - 1);
+    });
+}
 void DKLicenseStart(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         DKLicenseFeaturesEnabledAtLaunch();
         dispatch_async(dispatch_get_main_queue(), ^{
-            [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) { DKLicenseRefresh(nil); }];
-            [NSTimer scheduledTimerWithTimeInterval:300 repeats:YES block:^(__unused NSTimer *timer) { if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) DKLicenseRefresh(nil); }];
+            [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
+                if (!gLaunchPromptPresented && !gLaunchPromptScheduled) {
+                    gLaunchPromptScheduled = YES;
+                    DKLicenseTryPresentLaunchPrompt(60);
+                }
+            }];
             [NSTimer scheduledTimerWithTimeInterval:30 repeats:YES block:^(__unused NSTimer *timer) {
                 @synchronized (gState) { if (DKLicenseIsAuthorized()) { gState[@"last_seen"] = @(DKLicenseEffectiveTime()); DKLicenseSave(); } }
-                DKLicenseNotify();
             }];
-            DKLicenseRefresh(nil);
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-                if (!DKLicenseFeaturesEnabledAtLaunch()) { UIViewController *host = DKLicenseTopController(); if (host) DKLicenseOpen(host); }
-            });
+            if (!gLaunchPromptScheduled && !gLaunchPromptPresented) {
+                gLaunchPromptScheduled = YES;
+                DKLicenseTryPresentLaunchPrompt(60);
+            }
         });
     });
 }

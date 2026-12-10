@@ -2,7 +2,7 @@
 
 ![Douyin-Assistant](./assets/banner.svg)
 
-iOS 抖音界面与作品工具，当前版本 **0.8.15**。
+iOS 抖音界面与作品工具，当前版本 **0.8.16**。
 
 [安装包下载](https://github.com/Rita6333/iOS-Douyin-Assistant/releases/latest) · [构建状态](https://github.com/Rita6333/iOS-Douyin-Assistant/actions/workflows/build.yml)
 
@@ -37,6 +37,8 @@ iOS 抖音界面与作品工具，当前版本 **0.8.15**。
 
 0.8.15 增加卡密激活、设备绑定和在线授权验证；功能在授权有效后加载。管理后台支持 RITA 卡密、删除卡密及更清晰的列表显示。
 
+0.8.16 优化卡密与授权界面，并支持已签名设备凭证离线使用至卡密到期。
+
 请只安装一份插件。新版本会阻止带初始化守卫的重复副本再次安装 Hook；已混装的旧版动态库仍需在注入工具中移除，升级包无法卸载已经加载的旧副本。
 
 飞机“一键发送给最近分享对象”仍在适配，目前记录诊断并提示状态；尚未启用直接发送。
@@ -45,9 +47,9 @@ iOS 抖音界面与作品工具，当前版本 **0.8.15**。
 
 | 环境 | 文件 |
 | --- | --- |
-| Rootful | `Douyin-Assistant_0.8.15_arm-rootful.deb` |
-| Rootless | `Douyin-Assistant_0.8.15_arm64-rootless.deb` |
-| RootHide | `Douyin-Assistant_0.8.15_arm64e-roothide.deb` |
+| Rootful | `Douyin-Assistant_0.8.16_arm-rootful.deb` |
+| Rootless | `Douyin-Assistant_0.8.16_arm64-rootless.deb` |
+| RootHide | `Douyin-Assistant_0.8.16_arm64e-roothide.deb` |
 | 动态库 | `Douyin-Assistant.dylib` |
 
 在 [GitHub Releases](https://github.com/Rita6333/iOS-Douyin-Assistant/releases/latest) 下载适合自己安装环境的文件。

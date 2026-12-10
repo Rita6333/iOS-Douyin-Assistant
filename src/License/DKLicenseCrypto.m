@@ -53,6 +53,8 @@ NSDictionary *DKLicenseVerifyReceipt(NSString *receipt, NSString *publicKey, NSS
 }
 BOOL DKLicenseReceiptAllowsFeatures(NSDictionary *payload, NSTimeInterval now) {
     if (![payload[@"status"] isEqual:@"active"] || !isfinite(now)) return NO;
-    NSTimeInterval issued = [payload[@"issued_at"] doubleValue], until = [payload[@"valid_until"] doubleValue], expiry = [payload[@"expires_at"] doubleValue];
-    return issued <= now + 120 && until > now && until - issued <= 900 && (!expiry || expiry > now);
+    NSTimeInterval issued = [payload[@"issued_at"] doubleValue], expiry = [payload[@"expires_at"] doubleValue];
+    // The signed receipt is bound to this device. Keep it usable offline for the
+    // card's full term; valid_until remains a short online lease for older clients.
+    return issued <= now + 120 && (!expiry || expiry > now);
 }

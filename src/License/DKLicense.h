@@ -18,6 +18,7 @@ void DKLicenseActivate(NSString *card, void (^completion)(BOOL success, NSString
 void DKLicenseRefresh(void (^completion)(BOOL success, NSString *message));
 void DKLicenseStart(void);
 void DKLicenseOpen(UIViewController *presenter);
+void DKLicensePresentActivationPrompt(UIViewController *presenter);
 extern NSNotificationName const DKLicenseChangedNotification;
 #endif
 #ifdef __cplusplus

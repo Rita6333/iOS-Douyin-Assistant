@@ -49,6 +49,11 @@ jobs:
           clang -std=c11 -Wall -Wextra -Werror -framework CoreGraphics -Isrc/Features/Interaction .github/tests/disc-menu-geometry-tests.c -o "$RUNNER_TEMP/dykiller-disc-menu-tests"
           "$RUNNER_TEMP/dykiller-disc-menu-tests"
 
+      - name: Test share runtime metadata
+        run: |
+          clang -fobjc-arc -fblocks -fmodules -framework Foundation -Isrc/Debug .github/tests/share-runtime-metadata-tests.m src/Debug/DKShareRuntimeMetadata.m -o "$RUNNER_TEMP/dykiller-share-metadata-tests"
+          "$RUNNER_TEMP/dykiller-share-metadata-tests"
+
       - name: Resolve Theos cache key
         run: |
           theos_head=$(git ls-remote https://github.com/roothide/theos HEAD | cut -f 1)

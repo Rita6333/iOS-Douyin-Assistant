@@ -26,6 +26,8 @@ int main(void) {
         dispatch_sync(gLogQueue, ^{ gLogDirectory = directory; });
         DKRuntimeLogSetEnabled(YES);
         DKRuntimeLogEvent(@"test", @"unicode", @{@"geometry": @[@1, @2, @3, @4], @"value": @"中文✓", @"bad": @(NAN)});
+        DKRuntimeLogFlush();
+        Check([[NSString stringWithContentsOfFile:DKLogPath(NO) encoding:NSUTF8StringEncoding error:NULL] containsString:@"unicode"], @"flush persists queued events without reading a snapshot");
         NSArray *initial = Records();
         Check(initial.count == 2, @"enable and event are persisted");
         NSDictionary *fields = [initial.lastObject objectForKey:@"fields"];
@@ -63,6 +65,7 @@ int main(void) {
         Check(cleared && Records().count == 0, @"async clear completes and removes persisted records");
         dispatch_sync(gLogQueue, ^{
             DKLogAppend(@{@"event": @"restart_after_clear"});
+            DKRuntimeLogFlush();
             Check([DKRuntimeLogSnapshot() containsString:@"restart_after_clear"], @"queue-local snapshot does not deadlock");
         });
         [NSFileManager.defaultManager removeItemAtPath:directory error:NULL];

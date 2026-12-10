@@ -22,6 +22,9 @@ static NSString *const kDKInputContainerClass =
 static NSString *const kDKFoldDisplayClass =
     @"AWECommentPanelListSwiftImpl.CommentFoldDisplayView";
 
+@interface DKCommentGlassInner : UIViewController
+@end
+
 static const CGFloat kDKSlotSizeTolerance = 0.5;
 // 槽位无圆角时的顶部半径下限，避免有效圆角为 0 失去折射高光。
 static const CGFloat kDKTopRadiusFloor = 8.0;
@@ -150,10 +153,25 @@ static void DKCommentLogPanel(UIViewController *controller, UIView *panel, UIVie
         @"input_class": input ? NSStringFromClass(input.class) : @"",
         @"list_count": @(listCount)
     });
+    // 只记录宿主以上的现状，不修改视频页或其他外层容器的背景。
+    UIView *ancestor = root.superview;
+    for (NSUInteger level = 0; ancestor && level < 6; level++, ancestor = ancestor.superview) {
+        DKRuntimeLogEvent(@"comment_glass", @"ancestor_structure", @{
+            @"level": @(level), @"class": NSStringFromClass(ancestor.class),
+            @"background_alpha": @(ancestor.backgroundColor ? CGColorGetAlpha(ancestor.backgroundColor.CGColor) : 0.0),
+            @"opaque": @(ancestor.opaque), @"frame": DKCommentRectFields(ancestor.frame),
+            @"bounds": DKCommentRectFields(ancestor.bounds), @"hidden": @(ancestor.hidden), @"alpha": @(ancestor.alpha)
+        });
+        if ([ancestor isKindOfClass:UIWindow.class]) break;
+    }
 }
 
 UIView *DKCommentGlassCurrentSlot(void) {
     return gLastPanelSlot;
+}
+
+UIVisualEffectView *DKCommentGlassCurrentPanelGlass(void) {
+    return objc_getAssociatedObject(gLastPanelSlot, &kSlotGlassKey);
 }
 
 UIView *DKCommentGlassCurrentField(void) {
@@ -336,8 +354,42 @@ static void DKCollectSlotCandidates(UIView *view, NSUInteger depth, NSMutableArr
 }
 
 static UIView *DKPanelSlot(UIViewController *controller) {
+    Class innerClass = NSClassFromString(kDKInnerControllerClass);
+    if (innerClass && [controller isKindOfClass:innerClass]) return controller.viewIfLoaded;
     UIViewController *inner = DKChildControllerNamed(controller, kDKInnerControllerClass);
     return inner.isViewLoaded ? inner.view : nil;
+}
+
+// 同一个 Swift 面板的父子回调统一落到外层宿主；独立呈现的 inner 自身也能接管。
+static UIViewController *DKCommentSyncController(UIViewController *controller) {
+    Class outerClass = NSClassFromString(@"AWECommentContainerViewController");
+    for (UIViewController *node = controller; node; node = node.parentViewController) {
+        if (outerClass && [node isKindOfClass:outerClass]) return node;
+    }
+    return controller;
+}
+
+static void DKCommentLogPanelSeen(UIViewController *sourceController, UIViewController *controller,
+                                  NSString *source, BOOL enabled) {
+    if (!DKRuntimeLogEnabled()) return;
+    static NSMutableDictionary<NSString *, NSNumber *> *seenTimes;
+    if (!seenTimes) seenTimes = [NSMutableDictionary dictionary];
+    BOOL clear = DKCommentGlassUsesClearMaterial();
+    NSString *sourceClass = NSStringFromClass(sourceController.class) ?: @"";
+    NSString *syncClass = NSStringFromClass(controller.class) ?: @"";
+    NSString *key = [NSString stringWithFormat:@"%@|%@|%@|%d|%d", source, sourceClass, syncClass, enabled, clear];
+    NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
+    NSNumber *previous = seenTimes[key];
+    if (previous && now - previous.doubleValue < 10.0) return;
+    if (seenTimes.count >= 64) [seenTimes removeAllObjects];
+    seenTimes[key] = @(now);
+    DKRuntimeLogEvent(@"comment_glass", @"panel_seen", @{
+        @"source": source ?: @"", @"source_controller_class": sourceClass, @"sync_controller_class": syncClass,
+        @"enabled": @(enabled), @"clear": @(clear), @"os_available": @(DKGlassOSAvailable()),
+        @"reduce_transparency": @(UIAccessibilityIsReduceTransparencyEnabled()),
+        @"reduce_motion": @(UIAccessibilityIsReduceMotionEnabled()),
+        @"root_loaded": @(controller.isViewLoaded), @"root_in_window": @(controller.viewIfLoaded.window != nil)
+    });
 }
 
 static UIView *DKInputContainer(UIViewController *controller) {
@@ -429,7 +481,7 @@ static DKCommentPanelHostState *DKPanelBindingForView(UIView *view) {
 
 static void DKSyncPanelGlassHeight(DKCommentPanelHostState *binding);
 static BOOL DKClearCoverLayersIfNeeded(UIView *slot, NSUInteger maxDepth, BOOL tracksHeight);
-static void DKSyncCommentList(AWEListKitMagicCollectionView *list, UIView *owner);
+static void DKSyncCommentList(UICollectionView *list, UIView *owner);
 
 // 输入栏容器尺寸变化时同步重算主面板让位高度（不改自身 frame），并补扫新出现的满幅底色。
 @interface DKCommentBarGlassView : DKGlassFlexView {
@@ -602,6 +654,27 @@ static void DKClearCoverColor(UIView *view) {
     gWritingCoverState = previous;
 }
 
+// 原生列表 wrapper 可带水平内缩；只在评论清扫范围内确认其公开内容层确实承载列表。
+static BOOL DKBackdropContainsList(UIVisualEffectView *backdrop) {
+    NSMutableArray<UIView *> *pending = [NSMutableArray arrayWithObject:backdrop.contentView];
+    for (NSUInteger index = 0; index < pending.count && index < 128; index++) {
+        UIView *node = pending[index];
+        if ([node isKindOfClass:UICollectionView.class]) return YES;
+        if ([node isKindOfClass:UILabel.class] || [node isKindOfClass:UIImageView.class]) continue;
+        if ([node isKindOfClass:UIVisualEffectView.class]) {
+            if (![gGlassCarriers containsObject:node] && pending.count < 128) {
+                [pending addObject:((UIVisualEffectView *)node).contentView];
+            }
+            continue;
+        }
+        for (UIView *child in node.subviews) {
+            if (pending.count >= 128) break;
+            [pending addObject:child];
+        }
+    }
+    return NO;
+}
+
 static BOOL DKClearNativeBackdrop(UIVisualEffectView *view, UIView *slot) {
     if ([gGlassCarriers containsObject:view]) return NO;
     BOOL managed = objc_getAssociatedObject(view, &kNativeBackdropEffectKey) != nil;
@@ -611,9 +684,10 @@ static BOOL DKClearNativeBackdrop(UIVisualEffectView *view, UIView *slot) {
         && DKColorIsNeutralBackdrop(view.contentView.backgroundColor, view.contentView.traitCollection);
     if (!managed && !view.effect && !solidView && !solidContent) return NO;
     CGRect rect = [view convertRect:view.bounds toView:slot];
-    if (CGRectGetHeight(rect) < kDKCoverMinHeight
-        || CGRectGetMinX(rect) > CGRectGetMinX(slot.bounds) + 1.0
-        || CGRectGetMaxX(rect) < CGRectGetMaxX(slot.bounds) - 1.0) return NO;
+    if (CGRectGetHeight(rect) < kDKCoverMinHeight || !CGRectIntersectsRect(rect, slot.bounds)) return NO;
+    BOOL fullWidth = CGRectGetMinX(rect) <= CGRectGetMinX(slot.bounds) + 1.0
+        && CGRectGetMaxX(rect) >= CGRectGetMaxX(slot.bounds) - 1.0;
+    if (!fullWidth && !DKBackdropContainsList(view)) return NO;
     if (!objc_getAssociatedObject(view, &kNativeBackdropEffectKey)) {
         objc_setAssociatedObject(view, &kNativeBackdropEffectKey, view.effect ?: NSNull.null, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [gNativeBackdrops addObject:view];
@@ -637,22 +711,19 @@ static void DKWalkClearCovers(UIView *view, UIView *slot, NSUInteger depth, NSUI
     if (objc_getAssociatedObject(view, &kCoverSweepOwnerKey) != sweep) {
         objc_setAssociatedObject(view, &kCoverSweepOwnerKey, sweep, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    static Class listClass;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ listClass = NSClassFromString(@"AWEListKitMagicCollectionView"); });
     for (UIView *sub in view.subviews) {
-        if ([sub isKindOfClass:listClass]) {
-            DKSyncCommentList((AWEListKitMagicCollectionView *)sub, slot);
+        if ([sub isKindOfClass:UICollectionView.class]) {
+            DKSyncCommentList((UICollectionView *)sub, slot);
             continue;
         }
         // 评论 cell 由可见列表单独同步，面板清扫不再重复走整张列表。
-        if ([slot isKindOfClass:listClass] && [sub isKindOfClass:UICollectionViewCell.class]) continue;
+        if ([slot isKindOfClass:UICollectionView.class] && [sub isKindOfClass:UICollectionViewCell.class]) continue;
         if ([sub isKindOfClass:UIVisualEffectView.class]) {
             UIVisualEffectView *native = (UIVisualEffectView *)sub;
-            if (DKClearNativeBackdrop(native, slot)) {
-                // 业务内容可能放在原生材质的 contentView，继续处理这一公开内容层。
-                DKWalkClearCovers(native.contentView, slot, depth + 1, maxDepth);
-            }
+            if ([gGlassCarriers containsObject:native]) continue;
+            DKClearNativeBackdrop(native, slot);
+            // 内容可放在透明、窄于面板或 effect=nil 的原生 wrapper 中，均继续处理公开内容层。
+            DKWalkClearCovers(native.contentView, slot, depth + 1, maxDepth);
             continue;
         }
         // 原生渲染优化会给正文、昵称和时间标签写入白/黑底。已有 cell 不会重新经过实验开关。
@@ -909,7 +980,7 @@ static void DKCollectFoldRowsIn(UIView *view, Class foldClass, NSUInteger depth,
     }
 }
 
-static void DKSyncCommentList(AWEListKitMagicCollectionView *list, UIView *owner) {
+static void DKSyncCommentList(UICollectionView *list, UIView *owner) {
     DKCommentCoverSweep *state = DKCoverSweep(list);
     if (owner) state.owner = owner;
     if (!state.owner || ![list isDescendantOfView:state.owner]) return;
@@ -1017,12 +1088,18 @@ static void DKMaterializeSlotGlass(UIView *slot, UIViewController *controller) A
     if (glass) DKMaterializeGlass(glass, controller);
 }
 
-static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(26.0)) {
+static void DKCommentGlassSync(UIViewController *sourceController, NSString *source) API_AVAILABLE(ios(26.0)) {
+    UIViewController *controller = DKCommentSyncController(sourceController);
     BOOL enabled = DKCommentGlassEnabled();
+    DKCommentLogPanelSeen(sourceController, controller, source, enabled);
+    if (!controller) return;
+    if (sourceController != controller) [gCommentControllers removeObject:sourceController];
+    [gCommentControllers addObject:controller];
     if (!enabled && !gEverAttached) return;
 
-    UIView *panel = DKPanelSlot(controller);
     UIView *containerRoot = controller.viewIfLoaded;
+    if (!containerRoot) return;
+    UIView *panel = DKPanelSlot(controller);
     DKCommentPanelHostState *hostState = objc_getAssociatedObject(containerRoot, &kPanelHostStateKey);
     if (hostState && (!panel || hostState.panel != panel)) DKDetachPanelHost(containerRoot);
     if (!panel) {
@@ -1073,6 +1150,17 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
         DKCoverSweep(panel).owner = containerRoot;
 
         // 放在外层评论容器底部，避免 inner.view 的裁剪或兄弟列表遮断玻璃覆盖范围。
+        UIView *previousHost = panelGlass.superview;
+        DKCommentPanelHostState *previousBinding = objc_getAssociatedObject(previousHost, &kPanelHostStateKey);
+        if (previousHost != containerRoot && previousBinding.glass == panelGlass) {
+            if (previousBinding.input && previousBinding.input != inputContainer) {
+                objc_setAssociatedObject(previousBinding.input, &kPanelBindingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                DKDetachGlass(DKInputFieldSlot(previousBinding.input));
+                DKDetachGlass(previousBinding.input);
+            }
+            objc_setAssociatedObject(previousHost, &kPanelHostStateKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            [gPanelHosts removeObject:previousHost];
+        }
         DKEnsureBackmost(containerRoot, panelGlass);
         if (!hostState || hostState.panel != panel) {
             hostState = [DKCommentPanelHostState new];
@@ -1136,10 +1224,10 @@ static void DKCommentGlassRefreshAll(void) API_AVAILABLE(ios(26.0)) {
     }
     NSArray<UIViewController *> *controllers = gCommentControllers.allObjects;
     for (UIViewController *controller in controllers) {
-        if (controller.viewIfLoaded.window) DKCommentGlassSync(controller);
+        if (controller.viewIfLoaded.window) DKCommentGlassSync(controller, @"settings_refresh");
     }
     if (gLastController.viewIfLoaded.window && ![controllers containsObject:gLastController]) {
-        DKCommentGlassSync(gLastController);
+        DKCommentGlassSync(gLastController, @"settings_last_controller");
     }
 }
 
@@ -1151,23 +1239,20 @@ static void DKCommentGlassRefreshAll(void) API_AVAILABLE(ios(26.0)) {
 
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
-    [gCommentControllers addObject:self];
     DKCommentPadBackdropSync(self);
-    if (@available(iOS 26.0, *)) DKCommentGlassSync(self);
+    if (@available(iOS 26.0, *)) DKCommentGlassSync(self, @"outer_will_appear");
 }
 
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
     DKCommentPadBackdropSync(self);
-    [gCommentControllers addObject:self];
-    if (@available(iOS 26.0, *)) DKCommentGlassSync(self);
+    if (@available(iOS 26.0, *)) DKCommentGlassSync(self, @"outer_did_appear");
 }
 
 - (void)viewDidLayoutSubviews {
     %orig;
-    [gCommentControllers addObject:self];
     DKCommentPadBackdropSync(self);
-    if (@available(iOS 26.0, *)) DKCommentGlassSync(self);
+    if (@available(iOS 26.0, *)) DKCommentGlassSync(self, @"outer_did_layout");
 }
 
 %end
@@ -1248,6 +1333,29 @@ static void DKCommentGlassRefreshAll(void) API_AVAILABLE(ios(26.0)) {
 
 %end
 
+%group DKCommentGlassInnerHooks
+
+%hook DKCommentGlassInner
+
+- (void)viewWillAppear:(BOOL)animated {
+    %orig;
+    if (@available(iOS 26.0, *)) DKCommentGlassSync(self, @"inner_will_appear");
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    if (@available(iOS 26.0, *)) DKCommentGlassSync(self, @"inner_did_appear");
+}
+
+- (void)viewDidLayoutSubviews {
+    %orig;
+    if (@available(iOS 26.0, *)) DKCommentGlassSync(self, @"inner_did_layout");
+}
+
+%end
+
+%end
+
 // 键盘附件栏不在评论控制器视图树内，单独登记并在关闭还原时不重入同步。
 // 只在功能开启时处理：关闭还原会把底色写回，引导栏的写入钩子不能在此再触发同步。
 static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
@@ -1260,7 +1368,7 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
         for (UIViewController *controller in gCommentControllers.allObjects) {
             UIView *root = controller.viewIfLoaded;
             if (!root.window || root.window.windowScene != bar.window.windowScene || !DKViewChainVisible(root)) continue;
-            DKCommentGlassSync(controller);
+            DKCommentGlassSync(controller, @"emoticon_attachment");
         }
     }
 }
@@ -1295,31 +1403,25 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
 // 折叠会改变 Cell 高度并触发列表重排，在列表布局落定后幂等收敛折叠提示条。
 %group DKCommentFoldHook
 
-%hook AWEListKitMagicCollectionView
+%hook UICollectionView
 
 - (UICollectionViewCell *)dequeueReusableCellWithReuseIdentifier:(NSString *)identifier forIndexPath:(NSIndexPath *)indexPath {
     UICollectionViewCell *cell = %orig;
     // 复用后的内容在本轮布局落定后清扫一次。
-    DKCommentCoverSweep *state = objc_getAssociatedObject(cell.contentView, &kCoverSweepKey);
-    if (state) state.generation = 0;
+    DKCommentCoverSweep *listState = objc_getAssociatedObject(self, &kCoverSweepKey);
+    if (listState.owner) {
+        DKCommentCoverSweep *state = objc_getAssociatedObject(cell.contentView, &kCoverSweepKey);
+        if (state) state.generation = 0;
+    }
     return cell;
 }
 
 - (void)layoutSubviews {
     %orig;
-    if (!DKCommentGlassEnabled()) return;
     // 列表复用、加载更多只布局 collection，不一定重新布局评论控制器。
-    UIView *managedSlot = DKCoverSweep(self).owner;
-    if (!managedSlot || ![self isDescendantOfView:managedSlot]) {
-        UIView *ancestor = self.superview;
-        managedSlot = nil;
-        for (NSUInteger depth = 0; ancestor && depth < 20; depth++, ancestor = ancestor.superview) {
-            if (!objc_getAssociatedObject(ancestor, &kSlotGlassKey)) continue;
-            managedSlot = ancestor;
-            break;
-        }
-    }
-    if (!managedSlot) return;
+    DKCommentCoverSweep *state = objc_getAssociatedObject(self, &kCoverSweepKey);
+    UIView *managedSlot = state.owner;
+    if (!managedSlot || !DKCommentGlassEnabled() || ![self isDescendantOfView:managedSlot]) return;
     DKSyncCommentList(self, managedSlot);
 }
 
@@ -1373,6 +1475,7 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
     DKSettingsRegister(DKKeyCommentGlass, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeGlassChoice(DKKeyCommentGlass, DKKeyCommentGlassClear, @"评论区液态玻璃", ^{
             void (^refresh)(void) = ^{
+                DKCommentLogPanelSeen(nil, nil, @"settings_change", DKCommentGlassEnabled());
                 DKCommentPadBackdropRefresh();
                 if (@available(iOS 26.0, *)) {
                     DKCommentGlassRefreshAll();
@@ -1393,6 +1496,11 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
     if (DKGlassOSAvailable()) {
         %init(DKCommentGlassHooks);
 
+        Class inner = NSClassFromString(kDKInnerControllerClass);
+        if (inner && [inner isSubclassOfClass:UIViewController.class]) {
+            %init(DKCommentGlassInnerHooks, DKCommentGlassInner=inner);
+        }
+
         if (NSClassFromString(@"AWECommentMiniEmoticonPanelView")) {
             %init(DKCommentEmoticonHook);
         }
@@ -1402,9 +1510,7 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
             %init(DKCommentGuidanceHook);
         }
 
-        if (NSClassFromString(@"AWEListKitMagicCollectionView")) {
-            %init(DKCommentFoldHook);
-        }
+        %init(DKCommentFoldHook);
 
         Class searchPanel = NSClassFromString(@"AWECommentSearchViewController");
         if ([searchPanel instancesRespondToSelector:@selector(obtainPanelColor)]) {

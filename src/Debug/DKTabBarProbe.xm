@@ -441,7 +441,7 @@ static void DKProbeAppendCommentEmoticonBars(NSMutableString *out, UIView *backd
 }
 
 // 评论面板玻璃：验收配置目标、公开属性、flex 交互、场景 trait 与有效圆角。
-// 只检查槽位现有子树，不访问 glass.contentView。
+// 从真实玻璃宿主检查现有子树，不访问本插件 glass.contentView。
 static void DKProbeAppendCommentGlass(NSMutableString *out) {
     BOOL enabled = DKPrefBool(DKKeyCommentGlass);
     BOOL clear = DKPrefBool(DKKeyCommentGlassClear);
@@ -454,6 +454,10 @@ static void DKProbeAppendCommentGlass(NSMutableString *out) {
         [out appendString:@"  本次会话未接管过评论面板（功能关闭，或没找到槽位）。\n"];
         return;
     }
+    UIVisualEffectView *glass = DKCommentGlassCurrentPanelGlass();
+    UIView *host = glass.superview;
+    UIView *inspectionRoot = host ?: slot;
+    [out appendFormat:@"玻璃绘制宿主         = %@  检查范围=%@\n", DKProbeDesc(host), DKProbeDesc(inspectionRoot)];
 
     UIWindowScene *scene = slot.window.windowScene;
     [out appendFormat:@"  frame=%@  bg=%@\n",
@@ -472,7 +476,7 @@ static void DKProbeAppendCommentGlass(NSMutableString *out) {
      DKCommentGlassRenderOptimizeBlocks() == 0 ? @"（抖音没走这个网关，看下面的残留判断有没有被刷色）" : @""];
 
     NSMutableArray<UIView *> *covers = [NSMutableArray array];
-    DKProbeCollectCovers(slot, base, covers);
+    DKProbeCollectCovers(inspectionRoot, base, covers);
     [out appendFormat:@"  残留面板底色       = %lu 处%@\n", (unsigned long)covers.count,
      base ? @"" : @"（面板底色没认出来，这里是全部可见不透明底色）"];
     for (NSUInteger i = 0; i < covers.count && i < 5; i++) {
@@ -484,7 +488,7 @@ static void DKProbeAppendCommentGlass(NSMutableString *out) {
 
     Class foldClass = NSClassFromString(@"AWECommentPanelListSwiftImpl.CommentFoldDisplayView");
     NSMutableArray<UIView *> *folds = [NSMutableArray array];
-    DKProbeCollectFoldRows(slot, foldClass, 0, folds);
+    DKProbeCollectFoldRows(inspectionRoot, foldClass, 0, folds);
     if (!foldClass) {
         [out appendString:@"  折叠提示条         = （类不在，抖音改名了）\n"];
     } else if (folds.count > 0) {
@@ -507,20 +511,21 @@ static void DKProbeAppendCommentGlass(NSMutableString *out) {
         [out appendString:@"  折叠提示条         = 本页没有\n"];
     }
 
-    UIView *first = slot.subviews.firstObject;
-    [out appendFormat:@"  最底层子视图       = %@（共 %lu 个）\n",
-     first ? NSStringFromClass(first.class) : @"(无)", (unsigned long)slot.subviews.count];
+    UIView *first = host.subviews.firstObject;
+    [out appendFormat:@"  宿主最底层子视图   = %@（共 %lu 个）  关联玻璃在最底层=%@\n",
+     first ? NSStringFromClass(first.class) : @"(无)", (unsigned long)host.subviews.count,
+     glass && first == glass ? @"是" : @"否"];
 
-    if (![first isKindOfClass:UIVisualEffectView.class]) {
-        [out appendString:@"  最底层不是 effect view：玻璃没挂上，或已被别的插件接管。\n"];
+    if (!glass || !host) {
+        [out appendString:@"  主面板关联玻璃未挂载。\n"];
         return;
     }
 
-    UIVisualEffectView *glass = (UIVisualEffectView *)first;
     UIVisualEffect *effect = glass.effect;
+    CGRect panelGlassRect = [glass convertRect:glass.bounds toView:slot];
     [out appendFormat:@"玻璃层               = %@\n", DKProbeDesc(glass)];
-    [out appendFormat:@"  frame=%@  alpha=%.3f  hidden=%@\n",
-     NSStringFromCGRect(glass.frame), glass.alpha, glass.isHidden ? @"YES" : @"NO"];
+    [out appendFormat:@"  宿主内 frame=%@  面板内矩形=%@  alpha=%.3f  hidden=%@\n",
+     NSStringFromCGRect(glass.frame), NSStringFromCGRect(panelGlassRect), glass.alpha, glass.isHidden ? @"YES" : @"NO"];
     [out appendFormat:@"  effect             = %@  interactive=%@  tintColor=%@\n",
      effect ? NSStringFromClass(effect.class) : @"(nil)",
      [DKProbeValue(effect, @"interactive") boolValue] ? @"YES" : @"NO",
@@ -601,17 +606,17 @@ static void DKProbeAppendCommentGlass(NSMutableString *out) {
     } else if (!barCovers) {
         [out appendFormat:@"主面板让位           = 不该让（%@）  满幅？= %@\n",
          backdropEffect ? @"输入栏不可见" : @"输入栏没有可用玻璃",
-         fabs(CGRectGetHeight(glass.frame) - CGRectGetHeight(slot.bounds)) <= 0.5 ? @"是" : @"否"];
+         CGRectContainsRect(CGRectInset(panelGlassRect, -0.5, -0.5), slot.bounds) ? @"是" : @"否"];
     } else {
         CGRect cover = barCover;
-        CGFloat overlap = CGRectGetMaxY(glass.frame) - CGRectGetMinY(cover);
+        CGFloat overlap = CGRectGetMaxY(panelGlassRect) - CGRectGetMinY(cover);
         NSString *verdict = fabs(overlap) <= 0.5 ? @"是"
             : (overlap > 0 ? [NSString stringWithFormat:@"否，叠了 %.1fpt（这一段两层玻璃，一块亮度台阶）", overlap]
                            : [NSString stringWithFormat:@"否，缺 %.1fpt（这一段没有玻璃，露原始视频）", -overlap]);
         [out appendFormat:@"主面板让位           = %@%@\n", verdict,
          glass.isHidden ? @"（但面板玻璃是隐藏的，这一段没有玻璃）" : @""];
         [out appendFormat:@"  面板玻璃底边       = %.1f  输入栏玻璃顶边 = %.1f  槽位高 = %.1f\n",
-         CGRectGetMaxY(glass.frame), CGRectGetMinY(cover), CGRectGetHeight(slot.bounds)];
+         CGRectGetMaxY(panelGlassRect), CGRectGetMinY(cover), CGRectGetHeight(slot.bounds)];
     }
 
     DKProbeAppendCommentEmoticonBars(out, backdropGlass);

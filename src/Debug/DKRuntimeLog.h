@@ -16,6 +16,8 @@ void DKRuntimeLogRead(void (^completion)(NSString *text));
 void DKRuntimeLogClear(void (^completion)(NSError *error));
 /// 供后台 ZIP 导出使用；返回前排空此前提交的日志。
 NSString *DKRuntimeLogSnapshot(void);
+/// 供后台结构诊断分批落盘；不读取日志文本。
+void DKRuntimeLogFlush(void);
 #ifdef __cplusplus
 }
 #endif

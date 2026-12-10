@@ -10,6 +10,10 @@ extern "C" {
 void DKRecentShareCaptureDiagnostics(void);
 void DKRecentShareObserveSelection(id section, id contactList);
 void DKRecentShareObserveSendButton(UIControl *button);
+void DKRecentShareObserveObjectStructure(id object, NSString *role);
+void DKRecentShareObserveCallback(id callback, NSString *role);
+void DKRecentShareObserveRequest(id service, id request, id callback);
+void DKRecentShareObserveContext(id context);
 #ifdef __cplusplus
 }
 #endif

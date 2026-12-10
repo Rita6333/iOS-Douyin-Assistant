@@ -243,6 +243,11 @@ NSString *DKRuntimeLogSnapshot(void) {
     return text;
 }
 
+void DKRuntimeLogFlush(void) {
+    DKLogInitialize();
+    if (!dispatch_get_specific(&kDKLogQueueKey)) dispatch_sync(gLogQueue, ^{});
+}
+
 void DKRuntimeLogRead(void (^completion)(NSString *text)) {
     DKLogInitialize();
     dispatch_async(gLogQueue, ^{

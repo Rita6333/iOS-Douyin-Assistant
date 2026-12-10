@@ -12,6 +12,9 @@ extern "C" {
 /// 最近接管的评论面板槽位；未接管过时为 nil。
 UIView *DKCommentGlassCurrentSlot(void);
 
+/// 最近接管的主面板实际玻璃层；其 superview 是当前绘制宿主。
+UIVisualEffectView *DKCommentGlassCurrentPanelGlass(void);
+
 /// 最近接管的输入框胶囊槽位；未接管过时为 nil。
 UIView *DKCommentGlassCurrentField(void);
 

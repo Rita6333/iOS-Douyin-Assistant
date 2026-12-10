@@ -4,7 +4,7 @@
 
 <br /><br />
 
-<img src="./assets/banner.svg" alt="抖音助手 v0.8.11 by RITA" width="100%" />
+<img src="./assets/banner.svg" alt="抖音助手 v0.8.12 by RITA" width="100%" />
 
 <br /><br />
 
@@ -32,7 +32,7 @@
 ---
 
 > [!NOTE]
-> **抖音助手 v0.8.11（Author: RITA）** 基于统一设置引擎 `DKSettings`（**26 个设置子页**、**242 项注册开关/配置**、**397 个偏好键**），整合 7 个 iOS 抖音增强分支能力并消除重复 Hook 冲突，实装 **iOS 26 原生液态玻璃 (`UIGlassEffect`)、三段式液态玻璃底栏与双层弧形音乐唱片交互盘**。
+> **抖音助手 v0.8.12（Author: RITA）** 基于统一设置引擎 `DKSettings`（**26 个设置子页**、**242 项注册开关/配置**、**397 个偏好键**），整合 7 个 iOS 抖音增强分支能力并消除重复 Hook 冲突，实装 **iOS 26 原生液态玻璃 (`UIGlassEffect`)、三段式液态玻璃底栏与双层弧形音乐唱片交互盘**。
 
 ---
 
@@ -45,6 +45,8 @@
 唱片菜单默认采用参考视频的五键弧形：单击唱片清屏，右侧保留圆环；长按后显示头像、赞、评、藏、转，滑动选择、松手触发。清屏圆环与菜单展开时共用同一位置。可在「唱片菜单样式」切回双层快捷菜单。
 
 在 **插件工具 → 调试 → 诊断日志** 可查看、导出或清空日志。默认记录插件版本、关键操作、界面状态与错误码，不采集聊天内容或视频文案，不自动上传；后台写入并轮转，最多保留约 512 KiB。调试工具导出的 ZIP 也包含 `logs/runtime.log`。
+
+v0.8.12 补齐新版 Swift 评论面板入口与列表背景处理，修复原生材质容器内的内容漏扫和玻璃探针误判；评论入口会记录实际开关状态及面板类型。最近分享诊断补齐请求、上下文、目标模型的类声明和真实回调类型，修复发送按钮事件漏采。安装后，在正常使用中通过抖音原生分享入口完成一次视频分享，再导出诊断日志；仅打开面板无法获得发送回调信息。此版本仍未启用飞机直接发送。
 
 <div align="center">
   <img src="./assets/showcase-ui.svg" alt="抖音助手 交互布局示意图" width="100%" />
@@ -165,9 +167,9 @@ flowchart LR
 
 | 环境标识 | 产物文件名 | 适用越狱 / 注入方案 | 获取入口 |
 | :--- | :--- | :--- | :--- |
-| <img src="https://img.shields.io/badge/Rootless-arm64-0EA5E9?style=flat-square&logo=ios&logoColor=white" alt="Rootless" /> | `DYKiller_0.8.11_arm64-rootless.deb` | Dopamine / arm64 无根越狱设备 | [下载最新 Release](https://github.com/Rita6333/iOS-Douyin-Assistant/releases/latest) |
-| <img src="https://img.shields.io/badge/Roothide-arm64e-6366F1?style=flat-square&logo=arm&logoColor=white" alt="Roothide" /> | `DYKiller_0.8.11_arm64e-roothide.deb` | RootHide Bootstrap / arm64e 设备 | [下载最新 Release](https://github.com/Rita6333/iOS-Douyin-Assistant/releases/latest) |
-| <img src="https://img.shields.io/badge/Rootful-arm-10B981?style=flat-square&logo=gnubash&logoColor=white" alt="Rootful" /> | `DYKiller_0.8.11_arm-rootful.deb` | 传统有根越狱环境 | [下载最新 Release](https://github.com/Rita6333/iOS-Douyin-Assistant/releases/latest) |
+| <img src="https://img.shields.io/badge/Rootless-arm64-0EA5E9?style=flat-square&logo=ios&logoColor=white" alt="Rootless" /> | `DYKiller_0.8.12_arm64-rootless.deb` | Dopamine / arm64 无根越狱设备 | [下载最新 Release](https://github.com/Rita6333/iOS-Douyin-Assistant/releases/latest) |
+| <img src="https://img.shields.io/badge/Roothide-arm64e-6366F1?style=flat-square&logo=arm&logoColor=white" alt="Roothide" /> | `DYKiller_0.8.12_arm64e-roothide.deb` | RootHide Bootstrap / arm64e 设备 | [下载最新 Release](https://github.com/Rita6333/iOS-Douyin-Assistant/releases/latest) |
+| <img src="https://img.shields.io/badge/Rootful-arm-10B981?style=flat-square&logo=gnubash&logoColor=white" alt="Rootful" /> | `DYKiller_0.8.12_arm-rootful.deb` | 传统有根越狱环境 | [下载最新 Release](https://github.com/Rita6333/iOS-Douyin-Assistant/releases/latest) |
 | <img src="https://img.shields.io/badge/Dylib-Universal-FE2C55?style=flat-square&logo=llvm&logoColor=white" alt="Dylib" /> | `DYKiller.dylib` | TrollStore 巨魔注入 / 自签重打包 (Esign / Feather) | [下载最新 Release](https://github.com/Rita6333/iOS-Douyin-Assistant/releases/latest) |
 
 ---

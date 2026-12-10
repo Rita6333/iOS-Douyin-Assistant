@@ -689,7 +689,7 @@ static void DKGlassSyncPlusIcon(UIView *button) {
     DKRuntimeLogEvent(@"tab_bar", @"recent_share_not_ready", @{});
     DKPromptContent *content = [DKPromptContent new];
     content.title = @"暂时无法获取最近分享对象";
-    content.subtitle = @"请打开作品原生分享页一次，再从诊断日志导出记录。";
+    content.subtitle = @"正常使用原生入口分享一次视频后，再导出诊断日志。";
     content.tone = DKPromptToneInformation;
     DKPromptPostResult(content, scene, @"tripod_recent_share");
 }

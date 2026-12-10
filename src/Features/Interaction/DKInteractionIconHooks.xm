@@ -1,6 +1,7 @@
 // DKInteractionIconHooks.xm — 在原生图标写入点把图片换成自定义图，并保留原生图供关闭或主题切换时还原。
 
 #import "DKInteractionIcons.h"
+#import "DKInteractionGlass.h"
 #import "DKInteractionIconAssets.h"
 #import "DKUtils.h"
 #import "DouyinHeaders.h"
@@ -78,12 +79,16 @@ static DKInteractionIconState *DKIconBeginWrite(AWEFeedVideoButton *button) {
 static void DKIconEndWrite(AWEFeedVideoButton *button, DKInteractionIconState *state) {
     if (state && state.depth) state.depth--;
     DKIconApply(button);
+    if (!state.depth) DKInteractionGlassSyncButtonFrame(button);
 }
 
 void DKInteractionIconsRefresh(void) {
     if (!NSThread.isMainThread) { dispatch_async(dispatch_get_main_queue(), ^{ DKInteractionIconsRefresh(); }); return; }
     DKInteractionIconAssetsReload();
-    for (AWEFeedVideoButton *button in gDKIconButtons.allObjects) DKIconApply(button);
+    for (AWEFeedVideoButton *button in gDKIconButtons.allObjects) {
+        DKIconApply(button);
+        DKInteractionGlassSyncButtonFrame(button);
+    }
 }
 
 NSDictionary *DKInteractionIconsStatus(void) {
@@ -133,6 +138,9 @@ NSDictionary *DKInteractionIconsStatus(void) {
 - (void)layoutSubviews {
     %orig;
     UIView *button = self.superview;
-    if ([button isKindOfClass:%c(AWEFeedVideoButton)]) DKIconApply((AWEFeedVideoButton *)button);
+    if ([button isKindOfClass:%c(AWEFeedVideoButton)]) {
+        DKIconApply((AWEFeedVideoButton *)button);
+        DKInteractionGlassSyncButtonFrame((AWEFeedVideoButton *)button);
+    }
 }
 %end

@@ -601,9 +601,24 @@ static void DKGlassSyncPlusIcon(UIView *button) {
 - (void)openSettings;
 - (void)profileDidLongPress:(UILongPressGestureRecognizer *)gesture;
 - (void)quickBoltDidTap;
+- (void)quickBoltDidDoubleTap:(UITapGestureRecognizer *)gesture;
+- (BOOL)quickBoltCaptureAccessibilityAction:(UIAccessibilityCustomAction *)action;
 - (void)quickBoltDidLongPress:(UILongPressGestureRecognizer *)gesture;
 - (void)quickPlaneDidTap;
 - (void)profileKeyDidTap;
+@end
+
+@interface DKGlassQuickButton : UIButton
+@property (nonatomic, weak) DKGlassTabBarProxy *activationTarget;
+@end
+
+@implementation DKGlassQuickButton
+- (BOOL)accessibilityActivate {
+    DKGlassTabBarProxy *target = self.activationTarget;
+    if (!target) return NO;
+    [target quickBoltDidTap];
+    return YES;
+}
 @end
 
 @implementation DKGlassTabBarProxy
@@ -611,10 +626,27 @@ static void DKGlassSyncPlusIcon(UIView *button) {
 // 拍摄不是页面，走抖音自己的拍摄回调，传它自己的按钮。
 - (void)plusKeyDidTap {
     UITabBarController *controller = gDouyinBar ? DKGlassControllerForView(gDouyinBar) : DKGlassControllerForView(gPlusKey);
-    SEL selector = NSSelectorFromString(kDKPlusClickSelector);
-    if (controller && gPlusButton && [controller respondsToSelector:selector]) {
-        ((void (*)(id, SEL, id))objc_msgSend)(controller, selector, gPlusButton);
+    UIView *button = gPlusButton;
+    // 视觉上移除拍摄键时，仍可用原生按钮作为拍摄回调的参数。
+    if (!button || (gDouyinBar && ![button isDescendantOfView:gDouyinBar])) {
+        button = nil;
+        for (id candidate in DKGlassValue(gDouyinBar, @"tabBarButtons")) {
+            if (![candidate isKindOfClass:UIView.class] || ![candidate superview]) continue;
+            if ([DKGlassValue(candidate, @"type") longLongValue] == kDKPlusButtonType) {
+                button = candidate;
+                break;
+            }
+        }
     }
+    SEL selector = NSSelectorFromString(kDKPlusClickSelector);
+    if (controller && button && [controller respondsToSelector:selector]) {
+        ((void (*)(id, SEL, id))objc_msgSend)(controller, selector, button);
+        return;
+    }
+    DKPromptContent *content = [DKPromptContent new];
+    content.title = @"当前页面无法打开拍摄，请返回首页重试";
+    content.tone = DKPromptToneInformation;
+    DKPromptPostResult(content, DKPromptSceneForResponder(gDouyinBar), @"tripod_capture");
 }
 
 - (void)openSettings {
@@ -624,6 +656,15 @@ static void DKGlassSyncPlusIcon(UIView *button) {
 
 - (void)quickBoltDidTap {
     [self openSettings];
+}
+
+- (void)quickBoltDidDoubleTap:(UITapGestureRecognizer *)gesture {
+    if (gesture.state == UIGestureRecognizerStateRecognized) [self plusKeyDidTap];
+}
+
+- (BOOL)quickBoltCaptureAccessibilityAction:(UIAccessibilityCustomAction *)action {
+    [self plusKeyDidTap];
+    return YES;
 }
 
 - (void)quickBoltDidLongPress:(UILongPressGestureRecognizer *)gesture {
@@ -934,14 +975,28 @@ static UIVisualEffectView *DKGlassMakeQuickPill(id target) API_AVAILABLE(ios(26.
         [[UIVisualEffectView alloc] initWithEffect:DKGlassMakeGlassEffect(gGlassStyle, YES)];
     pill.cornerConfiguration = [UICornerConfiguration capsuleConfiguration];
 
-    gQuickBoltBtn = [UIButton buttonWithType:UIButtonTypeCustom];
+    DKGlassQuickButton *bolt = [[DKGlassQuickButton alloc] initWithFrame:CGRectZero];
+    bolt.activationTarget = target;
+    gQuickBoltBtn = bolt;
     [gQuickBoltBtn setImage:DKGlassQuickIcon(@"bolt.fill") forState:UIControlStateNormal];
     gQuickBoltBtn.tintColor = DKGlassInkColor(YES);
     gQuickBoltBtn.accessibilityLabel = @"功能设置";
-    gQuickBoltBtn.accessibilityHint = @"长按切换播放倍速";
-    [gQuickBoltBtn addTarget:target action:@selector(quickBoltDidTap) forControlEvents:UIControlEventTouchUpInside];
+    gQuickBoltBtn.accessibilityHint = @"激活打开功能设置；拍摄可从操作中选择打开拍摄";
+    gQuickBoltBtn.accessibilityCustomActions = @[
+        [[UIAccessibilityCustomAction alloc] initWithName:@"打开拍摄" target:target
+                                                selector:@selector(quickBoltCaptureAccessibilityAction:)]
+    ];
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:target action:@selector(quickBoltDidTap)];
+    UITapGestureRecognizer *doubleTap = [[UITapGestureRecognizer alloc] initWithTarget:target action:@selector(quickBoltDidDoubleTap:)];
+    doubleTap.numberOfTapsRequired = 2;
     UILongPressGestureRecognizer *lp = [[UILongPressGestureRecognizer alloc] initWithTarget:target action:@selector(quickBoltDidLongPress:)];
     lp.minimumPressDuration = 0.35;
+    // 等待双击/长按判定，避免第一次轻点先打开设置，或长按松手再触发设置。
+    [tap requireGestureRecognizerToFail:doubleTap];
+    [tap requireGestureRecognizerToFail:lp];
+    [doubleTap requireGestureRecognizerToFail:lp];
+    [gQuickBoltBtn addGestureRecognizer:tap];
+    [gQuickBoltBtn addGestureRecognizer:doubleTap];
     [gQuickBoltBtn addGestureRecognizer:lp];
     [pill.contentView addSubview:gQuickBoltBtn];
 
@@ -1705,7 +1760,7 @@ UIView *DKGlassTabBarCollapsedHitView(void) {
 
     DKSettingsRegister(DKKeyGlassTabBarTriPod, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeSwitch(DKKeyGlassTabBarTriPod, @"三段式液态玻璃底栏",
-            @"左侧切换页面，中间点闪电打开功能设置、点飞机分享当前视频，右侧点头像进入个人页。需先开启悬浮玻璃底栏。");
+            @"闪电：单击功能设置、双击拍摄、长按切换倍速；飞机：分享当前视频；右侧头像：个人页。需先开启悬浮玻璃底栏。");
         return DKSettingsOnChange(item, ^{
             gProfileAvatarLoaded = NO;
             DKGlassTabBarRefresh();

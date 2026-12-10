@@ -5,13 +5,14 @@
 
 #import <UIKit/UIKit.h>
 
-@class AWEElementStackView;
+@class AWEElementStackView, AWEFeedVideoButton;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 void DKInteractionGlassApplyStack(AWEElementStackView *stack);
+void DKInteractionGlassSyncButtonFrame(AWEFeedVideoButton *button);
 void DKInteractionGlassRefresh(void);
 
 #ifdef __cplusplus

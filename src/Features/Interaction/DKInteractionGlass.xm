@@ -2,6 +2,7 @@
 
 #import "DKInteractionGlass.h"
 #import "DKGlassGuard.h"
+#import "DKImageOpaque.h"
 #import "DKInteractionIconRules.h"
 #import "DKKeys.h"
 #import "DKSettings.h"
@@ -17,12 +18,23 @@ static char kDKMusicGlassRingKey;
 static char kDKGlassAppliedClearKey;
 static char kDKGlassRegisteredButtonKey;
 static char kDKGlassRegisteredMusicKey;
+static char kDKCountInkKey;
 static void DKCollectClassInTree(UIView *root, Class cls, NSMutableArray *out);
 static NSHashTable<AWEElementStackView *> *gDKGlassStacks;
 static NSHashTable<AWEFeedVideoButton *> *gDKGlassButtons;
 static NSHashTable<AWEMusicCoverButton *> *gDKGlassMusicButtons;
 static const CGFloat kDKGlassIconPadding = 7.0;
 static const CGFloat kDKGlassLabelGap = 2.0;
+
+@interface DKGlassCountInk : NSObject
+@property (nonatomic, copy) NSAttributedString *text;
+@property (nonatomic, strong) UIFont *font;
+@property (nonatomic) CGSize size;
+@property (nonatomic) BOOL plain;
+@property (nonatomic) CGFloat topInset;
+@end
+@implementation DKGlassCountInk
+@end
 
 static BOOL DKInteractionGlassEnabled(void) {
     return DKPrefBool(DKKeyInteractionGlass);
@@ -90,18 +102,20 @@ static BOOL DKIsCoreInteractionButton(AWEFeedVideoButton *button) {
     return CGRectGetHeight(button.bounds) >= 48.0;
 }
 
+static BOOL DKButtonHasImageView(AWEFeedVideoButton *button, UIImageView *view) {
+    return [view isKindOfClass:UIImageView.class] && !view.hidden && !CGRectIsEmpty(view.bounds)
+        && [view isDescendantOfView:button] && (view.image || (view.highlighted && view.highlightedImage));
+}
+
 static UIView *DKButtonIconView(AWEFeedVideoButton *button, UIView *excluding) {
-    if ([button respondsToSelector:@selector(buttonImageView)] && [button.buttonImageView isKindOfClass:UIImageView.class]
-        && !CGRectIsEmpty(button.buttonImageView.bounds)) {
-        return button.buttonImageView;
-    }
-    if ([button respondsToSelector:@selector(aweImageView)] && [button.aweImageView isKindOfClass:UIImageView.class]
-        && !CGRectIsEmpty(button.aweImageView.bounds)) {
-        return button.aweImageView;
-    }
+    UIImageView *image = [button respondsToSelector:@selector(buttonImageView)] ? button.buttonImageView : nil;
+    if (DKButtonHasImageView(button, image)) return image;
+    image = [button respondsToSelector:@selector(aweImageView)] ? button.aweImageView : nil;
+    if (DKButtonHasImageView(button, image)) return image;
+    if (button.currentImage && DKButtonHasImageView(button, button.imageView)) return button.imageView;
     for (UIView *sub in button.subviews) {
         if (sub == excluding || sub.hidden || [sub isKindOfClass:UILabel.class]) continue;
-        if ([sub isKindOfClass:UIImageView.class] && !CGRectIsEmpty(sub.bounds)) return sub;
+        if (DKButtonHasImageView(button, (UIImageView *)sub)) return sub;
     }
     // 点赞/收藏按钮可能使用 Lottie 动效容器而非 UIImageView
     for (UIView *sub in button.subviews) {
@@ -119,30 +133,67 @@ static void DKApplyGlassEffectIfNeeded(UIVisualEffectView *view, BOOL clear) {
     objc_setAssociatedObject(view, &kDKGlassAppliedClearKey, @(clear), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-// 以整颗按钮的宽度和图标的长边定直径，再给下方实际绘制的数字让出空间。
-// 使用按钮自身坐标，互动行的用户缩放会同时作用于图标和玻璃。
+// textRect 包含行首留白。只在计数、字体或排版尺寸变化时量一次字形墨迹，
+// 避免把整行的 ascender 留白也从玻璃直径中扣除。
+static CGFloat DKCountInkInset(UILabel *label, CGRect textRect) {
+    if (CGRectGetWidth(textRect) > 160 || CGRectGetHeight(textRect) > 48) return 0;
+    DKGlassCountInk *cache = objc_getAssociatedObject(label, &kDKCountInkKey);
+    NSAttributedString *text = label.attributedText;
+    if (cache && cache.plain == (text == nil) && CGSizeEqualToSize(cache.size, textRect.size) && [cache.font isEqual:label.font]
+        && (text ? [cache.text isEqualToAttributedString:text] : [cache.text.string isEqualToString:label.text])) {
+        return cache.topInset;
+    }
+    UIGraphicsImageRendererFormat *format = UIGraphicsImageRendererFormat.preferredFormat;
+    format.opaque = NO;
+    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:textRect.size format:format];
+    UIImage *sample = [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
+        CGContextTranslateCTM(context.CGContext, -textRect.origin.x, -textRect.origin.y);
+        [label drawTextInRect:textRect];
+    }];
+    CGRect ink = DKImageOpaquePixelRect(sample);
+    if (!cache) {
+        cache = [DKGlassCountInk new];
+        objc_setAssociatedObject(label, &kDKCountInkKey, cache, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    cache.plain = text == nil;
+    cache.text = text ?: [[NSAttributedString alloc] initWithString:label.text ?: @""];
+    cache.font = label.font;
+    cache.size = textRect.size;
+    cache.topInset = CGRectIsEmpty(ink) ? 0.0 : CGRectGetMinY(ink) / sample.scale;
+    return cache.topInset;
+}
+
+// 圆心跟随实际图形，直径沿用原按钮宽度与留白。允许溢出时仅需避开正在显示的计数。
 static CGRect DKButtonGlassFrame(AWEFeedVideoButton *button, UIView *icon) {
     CGRect bounds = button.bounds;
-    CGRect iconRect = icon ? [icon convertRect:icon.bounds toView:button] : CGRectZero;
+    CGRect artwork = icon.bounds;
+    if ([icon isKindOfClass:UIImageView.class]) {
+        CGRect visible = DKImageOpaqueVisibleRect((UIImageView *)icon);
+        if (!CGRectIsEmpty(visible)) artwork = visible;
+    }
+    CGRect iconRect = icon ? [icon convertRect:artwork toView:button] : CGRectZero;
     CGFloat iconSide = MAX(CGRectGetWidth(iconRect), CGRectGetHeight(iconRect));
     CGFloat diameter = MIN(60.0, MAX(48.0, MAX(CGRectGetWidth(bounds), iconSide + 2.0 * kDKGlassIconPadding)));
-    CGFloat overflow = button.clipsToBounds ? 0.0 : kDKGlassIconPadding;
-    CGFloat top = CGRectGetMinY(bounds) - overflow;
-    CGFloat bottom = CGRectGetMaxY(bounds) + overflow;
+    CGFloat cx = CGRectIsEmpty(iconRect) ? CGRectGetMidX(bounds) : CGRectGetMidX(iconRect);
+    CGFloat cy = CGRectIsEmpty(iconRect) ? CGRectGetMinY(bounds) + MIN(diameter, CGRectGetWidth(bounds)) * 0.5 : CGRectGetMidY(iconRect);
+    CGFloat radius = diameter * 0.5;
     UILabel *count = DKButtonCountLabel(button);
     if (count && !count.hidden && count.alpha > 0.01 && !CGRectIsEmpty(count.bounds)) {
         CGRect text = [count textRectForBounds:count.bounds limitedToNumberOfLines:count.numberOfLines];
         if (!CGRectIsEmpty(text) && (count.text.length || count.attributedText.length)) {
-            bottom = MIN(bottom, CGRectGetMinY([count convertRect:text toView:button]) - kDKGlassLabelGap);
+            CGFloat inset = DKCountInkInset(count, text);
+            text.origin.y += inset;
+            text.size.height -= inset;
+            CGFloat inkTop = CGRectGetMinY([count convertRect:text toView:button]);
+            radius = MIN(radius, inkTop - kDKGlassLabelGap - cy);
         }
     }
-    diameter = MIN(diameter, MIN(bottom - top, CGRectGetWidth(bounds) + 2.0 * overflow));
-    if (diameter <= 0.0) return CGRectZero;
-    CGFloat x = CGRectIsEmpty(iconRect) ? CGRectGetMidX(bounds) : CGRectGetMidX(iconRect);
-    CGFloat y = CGRectIsEmpty(iconRect) ? CGRectGetMinY(bounds) + diameter * 0.5 : CGRectGetMidY(iconRect);
-    return CGRectMake(MIN(MAX(x - diameter * 0.5, CGRectGetMinX(bounds) - overflow),
-                          CGRectGetMaxX(bounds) + overflow - diameter),
-                      MIN(MAX(y - diameter * 0.5, top), bottom - diameter), diameter, diameter);
+    if (button.clipsToBounds) {
+        radius = MIN(radius, MIN(cy - CGRectGetMinY(bounds), CGRectGetMaxY(bounds) - cy));
+        radius = MIN(radius, MIN(cx - CGRectGetMinX(bounds), CGRectGetMaxX(bounds) - cx));
+    }
+    if (radius <= 0.0) return CGRectZero;
+    return CGRectMake(cx - radius, cy - radius, 2.0 * radius, 2.0 * radius);
 }
 
 static void DKSetGlassCircleFrame(UIVisualEffectView *glass, CGRect frame) {
@@ -150,6 +201,12 @@ static void DKSetGlassCircleFrame(UIVisualEffectView *glass, CGRect frame) {
     if (@available(iOS 26.0, *)) return; // 系统胶囊随 bounds 更新圆角。
     CGFloat radius = CGRectGetWidth(frame) * 0.5;
     if (glass.layer.cornerRadius != radius) glass.layer.cornerRadius = radius;
+}
+
+void DKInteractionGlassSyncButtonFrame(AWEFeedVideoButton *button) {
+    if (!NSThread.isMainThread) return;
+    UIVisualEffectView *pill = objc_getAssociatedObject(button, &kDKInteractionGlassPillKey);
+    if (pill) DKSetGlassCircleFrame(pill, DKButtonGlassFrame(button, DKButtonIconView(button, pill)));
 }
 
 static void DKApplyButtonGlass(AWEFeedVideoButton *button) {
@@ -173,7 +230,6 @@ static void DKApplyButtonGlass(AWEFeedVideoButton *button) {
         return;
     }
 
-    UIView *iconView = DKButtonIconView(button, pill);
     if (!objc_getAssociatedObject(button, &kDKInteractionGlassClipsKey)) {
         objc_setAssociatedObject(button, &kDKInteractionGlassClipsKey, @(button.clipsToBounds), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
@@ -194,7 +250,7 @@ static void DKApplyButtonGlass(AWEFeedVideoButton *button) {
     }
     if (button.subviews.firstObject != pill) [button insertSubview:pill atIndex:0];
     DKApplyGlassEffectIfNeeded(pill, clear);
-    DKSetGlassCircleFrame(pill, DKButtonGlassFrame(button, iconView));
+    DKInteractionGlassSyncButtonFrame(button);
     BOOL hidden = DKPrefDisplayMode(DKKeyInteractionDisplay) != DKDisplayModeShow;
     if (pill.hidden != hidden) pill.hidden = hidden;
 }

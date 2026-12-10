@@ -11,7 +11,7 @@ extern "C" {
 CGRect DKImageOpaquePixelRect(UIImage *image);
 
 /// 图片视图实际画出内容的区域（视图坐标）：没有图片或视图尺寸为 0 时为 CGRectNull，
-/// 整张透明或没有位图时为整个视图。
+/// 按图片方向、contentMode 和 bounds 换算。整张透明或没有位图时返回图片布局区域。
 CGRect DKImageOpaqueVisibleRect(UIImageView *icon);
 
 /// 任意视图实际画出内容的区域（视图坐标）：图片视图按图片，其余按图层快照，快照结果按视图与尺寸缓存。

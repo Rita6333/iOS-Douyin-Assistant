@@ -44,6 +44,7 @@ static char kCoverSweepKey;
 static char kCoverSweepOwnerKey;
 static char kGlassShapeKey;
 static char kGlassRadiusKey;
+static char kPanelHostStateKey;
 static NSUInteger gCoverSweepGeneration = 1;
 
 @interface DKCommentCoverSweep : NSObject
@@ -52,6 +53,9 @@ static NSUInteger gCoverSweepGeneration = 1;
 @property (nonatomic) NSUInteger childCount;
 @property (nonatomic, weak) UIView *owner;
 @property (nonatomic, weak) UIView *field;
+@property (nonatomic, weak) UIView *input;
+@property (nonatomic) NSUInteger inputSearchGeneration;
+@property (nonatomic) NSUInteger inputSearchChildCount;
 @property (nonatomic, weak) UIView *root;
 @property (nonatomic) NSUInteger maxDepth;
 @property (nonatomic) BOOL tracksHeight;
@@ -59,6 +63,13 @@ static NSUInteger gCoverSweepGeneration = 1;
 @property (nonatomic, strong) NSHashTable<UIView *> *foldRows;
 @end
 @implementation DKCommentCoverSweep
+@end
+
+@interface DKCommentPanelHostState : NSObject
+@property (nonatomic, weak) UIView *panel;
+@property (nonatomic, weak) UIView *glass;
+@end
+@implementation DKCommentPanelHostState
 @end
 
 static DKCommentCoverSweep *DKCoverSweep(UIView *view) {
@@ -74,6 +85,7 @@ static DKCommentCoverSweep *DKCoverSweep(UIView *view) {
 static BOOL gEverAttached = NO;
 static NSHashTable *gGlassCarriers = nil;
 static NSHashTable<UIView *> *gGlassSlots = nil;
+static NSHashTable<UIView *> *gPanelHosts = nil;
 static NSHashTable *gClearedCovers = nil;
 static NSHashTable<UIVisualEffectView *> *gNativeBackdrops = nil;
 static BOOL gWritingNativeBackdrop = NO;
@@ -283,9 +295,33 @@ static UIView *DKPanelSlot(UIViewController *controller) {
 static UIView *DKInputContainer(UIViewController *controller) {
     Class containerClass = NSClassFromString(kDKInputContainerClass);
     if (!containerClass || !controller.isViewLoaded) return nil;
-    for (UIView *subview in controller.view.subviews) {
-        if ([subview isKindOfClass:containerClass]) return subview;
+    UIView *root = controller.view;
+    DKCommentCoverSweep *state = DKCoverSweep(root);
+    if (state.input && [state.input isDescendantOfView:root]) return state.input;
+    if (!state.input && state.inputSearchGeneration == gCoverSweepGeneration
+        && state.inputSearchChildCount == root.subviews.count) return nil;
+    state.input = nil;
+    NSMutableArray<UIView *> *pending = [root.subviews mutableCopy];
+    for (NSUInteger index = 0; index < pending.count && index < 128; index++) {
+        UIView *view = pending[index];
+        if ([view isKindOfClass:containerClass]) {
+            state.input = view;
+            return view;
+        }
+        if ([view isKindOfClass:UIVisualEffectView.class]) {
+            if (![gGlassCarriers containsObject:view] && pending.count < 128) {
+                [pending addObject:((UIVisualEffectView *)view).contentView];
+            }
+            continue;
+        }
+        if ([view isKindOfClass:UIImageView.class] || [view isKindOfClass:UILabel.class]) continue;
+        for (UIView *child in view.subviews) {
+            if (pending.count >= 128) break;
+            [pending addObject:child];
+        }
     }
+    state.inputSearchGeneration = gCoverSweepGeneration;
+    state.inputSearchChildCount = root.subviews.count;
     return nil;
 }
 
@@ -447,14 +483,19 @@ static Class DKFoldDisplayClass(void) {
     return cls;
 }
 
+static BOOL DKColorIsNeutralBackdrop(UIColor *color, UITraitCollection *traits);
+
 static BOOL DKIsCoverCandidate(UIView *view, UIView *slot) {
     if (!view || view == slot) return NO;
     if (view.hidden || view.alpha < 0.01) return NO;
-    if ([view isKindOfClass:UILabel.class]
-        || [view isKindOfClass:UIControl.class]
-        || [view isKindOfClass:UIImageView.class]) {
+    if ([view isKindOfClass:UILabel.class]) {
         return NO;
     }
+    if ([view isKindOfClass:UIImageView.class]) {
+        UIImageView *image = (UIImageView *)view;
+        if (image.image || image.highlightedImage || image.animationImages.count) return NO;
+    }
+    if ([view isKindOfClass:UIControl.class] && !DKColorIsNeutralBackdrop(view.backgroundColor, view.traitCollection)) return NO;
     if (!DKColorIsOpaque(view.backgroundColor)) return NO;
     if (fabs(CGRectGetWidth(view.bounds) - CGRectGetWidth(slot.bounds)) > 1.0) return NO;
     return CGRectGetHeight(view.bounds) >= kDKCoverMinHeight;
@@ -500,14 +541,20 @@ static void DKClearCoverColor(UIView *view) {
     gWritingCoverState = previous;
 }
 
-static void DKClearNativeBackdrop(UIVisualEffectView *view, UIView *slot) {
-    if ([gGlassCarriers containsObject:view] || !view.effect) return;
+static BOOL DKClearNativeBackdrop(UIVisualEffectView *view, UIView *slot) {
+    if ([gGlassCarriers containsObject:view]) return NO;
+    BOOL managed = objc_getAssociatedObject(view, &kNativeBackdropEffectKey) != nil;
+    BOOL solidView = DKColorIsOpaque(view.backgroundColor)
+        && DKColorIsNeutralBackdrop(view.backgroundColor, view.traitCollection);
+    BOOL solidContent = DKColorIsOpaque(view.contentView.backgroundColor)
+        && DKColorIsNeutralBackdrop(view.contentView.backgroundColor, view.contentView.traitCollection);
+    if (!managed && !view.effect && !solidView && !solidContent) return NO;
     CGRect rect = [view convertRect:view.bounds toView:slot];
     if (CGRectGetHeight(rect) < kDKCoverMinHeight
         || CGRectGetMinX(rect) > CGRectGetMinX(slot.bounds) + 1.0
-        || CGRectGetMaxX(rect) < CGRectGetMaxX(slot.bounds) - 1.0) return;
+        || CGRectGetMaxX(rect) < CGRectGetMaxX(slot.bounds) - 1.0) return NO;
     if (!objc_getAssociatedObject(view, &kNativeBackdropEffectKey)) {
-        objc_setAssociatedObject(view, &kNativeBackdropEffectKey, view.effect, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(view, &kNativeBackdropEffectKey, view.effect ?: NSNull.null, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [gNativeBackdrops addObject:view];
     }
     BOOL previous = gWritingNativeBackdrop;
@@ -516,6 +563,10 @@ static void DKClearNativeBackdrop(UIVisualEffectView *view, UIView *slot) {
     gWritingNativeBackdrop = previous;
     DKClearCoverColor(view);
     DKClearCoverOpaque(view);
+    // 原生 effect 的 contentView 仍可能保留实心底色，置空 effect 本身不会清掉它。
+    DKClearCoverColor(view.contentView);
+    DKClearCoverOpaque(view.contentView);
+    return YES;
 }
 
 // 清扫容器与原生文字绘制底色，保留彩色标签、控件和图片内容。
@@ -536,7 +587,11 @@ static void DKWalkClearCovers(UIView *view, UIView *slot, NSUInteger depth, NSUI
         // 评论 cell 由可见列表单独同步，面板清扫不再重复走整张列表。
         if ([slot isKindOfClass:listClass] && [sub isKindOfClass:UICollectionViewCell.class]) continue;
         if ([sub isKindOfClass:UIVisualEffectView.class]) {
-            DKClearNativeBackdrop((UIVisualEffectView *)sub, slot);
+            UIVisualEffectView *native = (UIVisualEffectView *)sub;
+            if (DKClearNativeBackdrop(native, slot)) {
+                // 业务内容可能放在原生材质的 contentView，继续处理这一公开内容层。
+                DKWalkClearCovers(native.contentView, slot, depth + 1, maxDepth);
+            }
             continue;
         }
         // 原生渲染优化会给正文、昵称和时间标签写入白/黑底。已有 cell 不会重新经过实验开关。
@@ -548,7 +603,7 @@ static void DKWalkClearCovers(UIView *view, UIView *slot, NSUInteger depth, NSUI
             continue;
         }
         if (DKIsCoverCandidate(sub, slot)) DKClearCoverColor(sub);
-        if ([sub isKindOfClass:UIControl.class] || [sub isKindOfClass:UIImageView.class]) continue;
+        if ([sub isKindOfClass:UIImageView.class]) continue;
         DKWalkClearCovers(sub, slot, depth + 1, maxDepth);
     }
 }
@@ -601,6 +656,7 @@ static void DKRestoreAllCovers(void) {
 static UIView *DKAttachGlass(UIView *slot, DKGlassShape shape, BOOL requireOpaque)
     API_AVAILABLE(ios(26.0)) {
     UIView *glass = objc_getAssociatedObject(slot, &kSlotGlassKey);
+    BOOL fresh = glass == nil;
 
     BOOL cleared = DKClearSlotColor(slot);
     if (requireOpaque && !cleared) return nil;
@@ -613,7 +669,7 @@ static UIView *DKAttachGlass(UIView *slot, DKGlassShape shape, BOOL requireOpaqu
         [gGlassSlots addObject:slot];
         gEverAttached = YES;
     }
-    if (((DKGlassFlexView *)glass).flexSourceView != slot) ((DKGlassFlexView *)glass).flexSourceView = slot;
+    if (fresh) ((DKGlassFlexView *)glass).flexSourceView = slot;
     DKApplyGlassShape((UIVisualEffectView *)glass, slot, shape);
     return glass;
 }
@@ -623,6 +679,12 @@ static void DKDetachGlass(UIView *slot) {
     UIColor *original = objc_getAssociatedObject(slot, &kSlotOriginalColorKey);
     if (!glass && !original) return;
 
+    UIView *host = glass.superview;
+    DKCommentPanelHostState *hostState = objc_getAssociatedObject(host, &kPanelHostStateKey);
+    if (hostState && (hostState.panel == slot || hostState.glass == glass)) {
+        objc_setAssociatedObject(host, &kPanelHostStateKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [gPanelHosts removeObject:host];
+    }
     [glass removeFromSuperview];
     // 先解除接管标记，避免 UIView 底色钩子再次把还原色改成透明。
     objc_setAssociatedObject(slot, &kSlotOriginalColorKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -630,6 +692,17 @@ static void DKDetachGlass(UIView *slot) {
     [gGlassSlots removeObject:slot];
     if (glass) [gGlassCarriers removeObject:glass];
     if (original) slot.backgroundColor = original;
+}
+
+static void DKDetachPanelHost(UIView *host) {
+    DKCommentPanelHostState *state = objc_getAssociatedObject(host, &kPanelHostStateKey);
+    UIView *glass = state.glass;
+    if (state.panel) DKDetachGlass(state.panel);
+    // inner panel 已被释放时，旧玻璃仍可能由外层 root 持有。
+    [glass removeFromSuperview];
+    if (glass) [gGlassCarriers removeObject:glass];
+    objc_setAssociatedObject(host, &kPanelHostStateKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [gPanelHosts removeObject:host];
 }
 
 #pragma mark - 让位
@@ -645,7 +718,8 @@ static UIVisualEffectView *DKUsableInputGlass(void) {
 static BOOL DKInputGlassCoverage(UIView *slot, CGFloat *coverTop) {
     UIVisualEffectView *glass = DKUsableInputGlass();
     if (!glass || !slot.window || glass.window != slot.window) return NO;
-    if (!slot.superview || ![gLastInputContainer isDescendantOfView:slot.superview]) return NO;
+    UIView *host = DKCoverSweep(slot).owner ?: slot.superview;
+    if (!host || ![gLastInputContainer isDescendantOfView:host]) return NO;
 
     CGRect cover = [glass convertRect:glass.bounds toView:slot];
     CGSize size = slot.bounds.size;
@@ -667,11 +741,20 @@ static void DKSyncPanelGlassHeight(void) {
     BOOL covered = DKInputGlassCoverage(slot, &coverTop);
     // 整块被盖住时改用 hidden 而非高度置 0，避免零尺寸导致 UIGlassEffect 材质层失效。
     BOOL entirelyCovered = covered && coverTop <= 0.5;
-    if (glass.hidden != entirelyCovered) glass.hidden = entirelyCovered;
-    if (entirelyCovered) return;
+    // 主玻璃已移到 root，显隐仍由原面板的可见链决定。
+    BOOL hidden = entirelyCovered || !DKViewChainVisible(slot);
+    if (glass.hidden != hidden) glass.hidden = hidden;
+    if (hidden) return;
 
-    CGRect target = slot.bounds;
-    if (covered) target.size.height = coverTop;
+    UIView *host = glass.superview;
+    if (!host) return;
+    CGRect target = [slot convertRect:slot.bounds toView:host];
+    // 列表和输入栏可能与 inner.view 平级。玻璃统一铺到评论控制器底边，覆盖完整面板。
+    target.size.height = MAX(target.size.height, CGRectGetMaxY(host.bounds) - CGRectGetMinY(target));
+    if (covered) {
+        CGPoint inputTop = [slot convertPoint:CGPointMake(CGRectGetMinX(slot.bounds), coverTop) toView:host];
+        target.size.height = MAX(0.0, inputTop.y - CGRectGetMinY(target));
+    }
     if (!CGRectEqualToRect(glass.frame, target)) glass.frame = target;
 }
 
@@ -749,6 +832,12 @@ static void DKSyncCommentList(AWEListKitMagicCollectionView *list, UIView *owner
     if (DKColorIsNeutralBackdrop(list.backgroundColor, list.traitCollection)) {
         DKClearCoverColor(list);
         DKClearCoverOpaque(list);
+    }
+    UIView *background = list.backgroundView;
+    if (background && DKColorIsNeutralBackdrop(background.backgroundColor, background.traitCollection)) {
+        DKClearCoverColor(background);
+        DKClearCoverOpaque(background);
+        DKClearCoverLayersIfNeeded(background, kDKPanelCoverWalkDepth, YES);
     }
     DKClearCoverLayersIfNeeded(list, kDKPanelCoverWalkDepth, NO);
     Class foldClass = DKFoldDisplayClass();
@@ -847,6 +936,9 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
     if (!enabled && !gEverAttached) return;
 
     UIView *panel = DKPanelSlot(controller);
+    UIView *containerRoot = controller.viewIfLoaded;
+    DKCommentPanelHostState *hostState = objc_getAssociatedObject(containerRoot, &kPanelHostStateKey);
+    if (hostState && (!panel || hostState.panel != panel)) DKDetachPanelHost(containerRoot);
     if (!panel) return;
 
     UIView *inputContainer = DKInputContainer(controller);
@@ -864,8 +956,7 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
     UIUserInterfaceStyle style = DKGlassStyleForView(panel);
 
     // 玻璃采样的是后方内容。内层透明后，承载它的中间容器也不能保留实心底色。
-    UIView *containerRoot = controller.view;
-    if ([panel isDescendantOfView:containerRoot]) {
+    if (panel != containerRoot && [panel isDescendantOfView:containerRoot]) {
         for (UIView *ancestor = panel.superview; ancestor; ancestor = ancestor.superview) {
             DKClearCoverColor(ancestor);
             DKClearCoverOpaque(ancestor);
@@ -884,9 +975,21 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
         gLastController = controller;
         gLastInputContainer = inputContainer;
         gLastFieldSlot = nil;
+        DKCoverSweep(panel).owner = containerRoot;
 
-        DKEnsureBackmost(panel, panelGlass);
-        DKClearCoverLayersIfNeeded(panel, kDKPanelCoverWalkDepth, NO);
+        // 放在外层评论容器底部，避免 inner.view 的裁剪或兄弟列表遮断玻璃覆盖范围。
+        DKEnsureBackmost(containerRoot, panelGlass);
+        if (!hostState || hostState.panel != panel) {
+            hostState = [DKCommentPanelHostState new];
+            hostState.panel = panel;
+            hostState.glass = panelGlass;
+            objc_setAssociatedObject(containerRoot, &kPanelHostStateKey, hostState, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            [gPanelHosts addObject:containerRoot];
+        }
+        if (((DKGlassFlexView *)panelGlass).flexSourceView != containerRoot) {
+            ((DKGlassFlexView *)panelGlass).flexSourceView = containerRoot;
+        }
+        DKClearCoverLayersIfNeeded(containerRoot, kDKPanelCoverWalkDepth, NO);
 
         // 先摆输入栏，再按它实际盖住的那一段给主面板玻璃定高。
         DKSyncInputGlass(inputContainer);
@@ -915,6 +1018,7 @@ static void DKCommentGlassRefreshAll(void) API_AVAILABLE(ios(26.0)) {
     if (!DKCommentGlassEnabled()) {
         // 输入栏重建或控制器更换后，旧槽位可能已不在当前视图树内。
         for (UIView *slot in gGlassSlots.allObjects) DKDetachGlass(slot);
+        for (UIView *host in gPanelHosts.allObjects) DKDetachPanelHost(host);
         DKRestoreAllCovers();
         DKRestoreAllFoldMasks();
         gLastPanelSlot = nil;
@@ -968,6 +1072,7 @@ static void DKCommentGlassRefreshAll(void) API_AVAILABLE(ios(26.0)) {
     DKCommentCoverSweep *state = objc_getAssociatedObject(self, &kCoverSweepOwnerKey);
     if (!state || !state.root || [gGlassCarriers containsObject:subview]) return;
     state.generation = 0;
+    state.inputSearchGeneration = 0;
     if (state.queued || !DKCommentGlassEnabled()) return;
     state.queued = YES;
     __weak UIView *weakRoot = state.root;
@@ -1140,6 +1245,7 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
 %ctor {
     gGlassCarriers = [NSHashTable weakObjectsHashTable];
     gGlassSlots = [NSHashTable weakObjectsHashTable];
+    gPanelHosts = [NSHashTable weakObjectsHashTable];
     gClearedCovers = [NSHashTable weakObjectsHashTable];
     gNativeBackdrops = [NSHashTable weakObjectsHashTable];
     gFoldMaskedViews = [NSHashTable weakObjectsHashTable];

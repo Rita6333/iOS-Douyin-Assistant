@@ -53,15 +53,61 @@ CGRect DKImageOpaquePixelRect(UIImage *image) {
     return rect;
 }
 
+static CGRect DKImageDrawingRect(CGRect bounds, CGSize size, UIViewContentMode mode) {
+    CGFloat x = 0.5, y = 0.5;
+    switch (mode) {
+        case UIViewContentModeScaleAspectFit:
+        case UIViewContentModeScaleAspectFill: {
+            CGFloat sx = CGRectGetWidth(bounds) / size.width, sy = CGRectGetHeight(bounds) / size.height;
+            CGFloat scale = mode == UIViewContentModeScaleAspectFit ? MIN(sx, sy) : MAX(sx, sy);
+            size = CGSizeMake(size.width * scale, size.height * scale);
+            break;
+        }
+        case UIViewContentModeTopLeft:     x = 0; y = 0; break;
+        case UIViewContentModeTopRight:    x = 1; y = 0; break;
+        case UIViewContentModeBottomLeft:  x = 0; y = 1; break;
+        case UIViewContentModeBottomRight: x = 1; y = 1; break;
+        case UIViewContentModeLeft:   x = 0; break;
+        case UIViewContentModeRight:  x = 1; break;
+        case UIViewContentModeTop:    y = 0; break;
+        case UIViewContentModeBottom: y = 1; break;
+        case UIViewContentModeCenter: break;
+        default: return bounds;
+    }
+    return CGRectMake(CGRectGetMinX(bounds) + (CGRectGetWidth(bounds) - size.width) * x,
+                      CGRectGetMinY(bounds) + (CGRectGetHeight(bounds) - size.height) * y,
+                      size.width, size.height);
+}
+
+// 原始像素的归一化范围，转换到 UIImage 实际显示的方向。
+static CGRect DKImageOrientedRect(CGRect r, UIImageOrientation orientation) {
+    CGFloat x = r.origin.x, y = r.origin.y, w = r.size.width, h = r.size.height;
+    switch (orientation) {
+        case UIImageOrientationUpMirrored:    return CGRectMake(1 - x - w, y, w, h);
+        case UIImageOrientationDown:          return CGRectMake(1 - x - w, 1 - y - h, w, h);
+        case UIImageOrientationDownMirrored:  return CGRectMake(x, 1 - y - h, w, h);
+        case UIImageOrientationLeft:          return CGRectMake(y, 1 - x - w, h, w);
+        case UIImageOrientationLeftMirrored:  return CGRectMake(y, x, h, w);
+        case UIImageOrientationRight:         return CGRectMake(1 - y - h, x, h, w);
+        case UIImageOrientationRightMirrored: return CGRectMake(1 - y - h, 1 - x - w, h, w);
+        default: return r;
+    }
+}
+
 CGRect DKImageOpaqueVisibleRect(UIImageView *icon) {
-    UIImage *image = icon.image;
-    if (!image || CGRectIsEmpty(icon.bounds)) return CGRectNull;
+    UIImage *image = (icon.highlighted ? icon.highlightedImage : nil) ?: icon.image;
+    CGRect bounds = icon.bounds;
+    if (!image || CGRectIsEmpty(bounds) || image.size.width <= 0 || image.size.height <= 0) return CGRectNull;
+    CGRect draw = DKImageDrawingRect(bounds, image.size, icon.contentMode);
     CGRect pixels = DKImageOpaquePixelRect(image);
-    if (CGRectIsNull(pixels)) return icon.bounds;
-    CGFloat scaleX = CGRectGetWidth(icon.bounds) / (image.size.width * image.scale);
-    CGFloat scaleY = CGRectGetHeight(icon.bounds) / (image.size.height * image.scale);
-    return CGRectMake(CGRectGetMinX(pixels) * scaleX, CGRectGetMinY(pixels) * scaleY,
-                      CGRectGetWidth(pixels) * scaleX, CGRectGetHeight(pixels) * scaleY);
+    if (CGRectIsNull(pixels)) return CGRectIntersection(draw, bounds);
+    CGFloat width = CGImageGetWidth(image.CGImage), height = CGImageGetHeight(image.CGImage);
+    CGRect unit = DKImageOrientedRect(CGRectMake(pixels.origin.x / width, pixels.origin.y / height,
+                                                  pixels.size.width / width, pixels.size.height / height), image.imageOrientation);
+    CGRect visible = CGRectMake(draw.origin.x + unit.origin.x * draw.size.width,
+                                draw.origin.y + unit.origin.y * draw.size.height,
+                                unit.size.width * draw.size.width, unit.size.height * draw.size.height);
+    return CGRectIntersection(visible, bounds);
 }
 
 CGRect DKViewOpaqueVisibleRect(UIView *view) {

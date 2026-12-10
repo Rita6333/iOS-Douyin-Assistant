@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKDebugEntry.xm — 注册调试开关，并在前台窗口变化时同步全局调试浮层。
 
@@ -42,6 +43,7 @@ static AWESettingItemModel *DKMakeDebugSwitch(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKAudioProbeInstallIfEnabled(YES);
     // 调试入口按设备临时开关，不进备份，恢复与恢复默认都不改它。
     DKSettingsRegister(DKKeyDebugInspectorEnabled, ^AWESettingItemModel *{
@@ -52,5 +54,6 @@ static AWESettingItemModel *DKMakeDebugSwitch(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKProfileTopEntry.xm — 个人主页顶栏的 DYKiller 齿轮入口：放在原生侧栏菜单按钮左侧，镜像其圆底与明暗图标，跟随吸顶与主题同步。
 
@@ -188,6 +189,7 @@ static BOOL DKProfileTopEntryHasVoidMethod(Class cls, SEL selector, const char *
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDKProfileTopEntryMenus = [NSHashTable weakObjectsHashTable];
     Class menuClass = %c(AWEProfileNavMoreFuncItemController);
     if (DKProfileTopEntryHasVoidMethod(menuClass, @selector(onThemeChange:), @encode(BOOL))

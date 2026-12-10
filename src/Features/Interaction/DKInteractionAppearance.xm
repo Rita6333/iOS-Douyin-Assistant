@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKInteractionAppearance.xm — 视频右侧互动按钮、头像和听音乐组件的外观定制。
 
@@ -322,5 +323,6 @@ NSString *DKInteractionAppearanceStatus(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

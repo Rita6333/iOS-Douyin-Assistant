@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKNoteTopBarNative.xm — 图文详情页顶栏的原生 UIKit 样式：读取部件、跟随原生淡化动画切态，并登记玻璃命中。
 #import "DKGlassGuard.h"
@@ -320,6 +321,7 @@ UILabel *DKNoteNativeTitleLabel(UIView *bar) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDKNoteNativeVariant = DKLayoutVariantRegister(kDKNoteTopBarFeature, @"原生 UIKit",
                                                    @"AWEKnowledgeRichContentImpl.FullPageFeedTopBarView");
     Class barClass = gDKNoteNativeVariant.hostClass;

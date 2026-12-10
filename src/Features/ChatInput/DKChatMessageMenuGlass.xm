@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKChatMessageMenuGlass.xm — 聊天消息长按面板与展开表情面板的液态玻璃，跟随「聊天页液态玻璃」与抖音深浅色。
 
@@ -327,6 +328,7 @@ void DKChatMessageMenuGlassRefresh(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDKChatMessageMenus = [NSHashTable weakObjectsHashTable];
     if (DKGlassOSAvailable() && %c(AWEIMEmojiReplyMenuView)) {
         %init(DKChatMessageMenuGlassHooks);

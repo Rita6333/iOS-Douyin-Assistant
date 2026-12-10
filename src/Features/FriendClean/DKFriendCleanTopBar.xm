@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKFriendCleanTopBar.xm — 朋友页顶栏精简：头像加号与朋友按钮按 mask + hitTest 控制。
 // 限时日常胶囊隐藏挂 mask，移除同时写 hidden（记宿主请求值复位）并拦截天窗 enableOpenWithEnterMethod:。
@@ -132,5 +133,6 @@ NSString *DKFriendCleanTopBarStatus(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

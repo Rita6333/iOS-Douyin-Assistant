@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKAvatarRing.xm — 视频右侧头像外轮廓（直播、限时日常、头像挂件等外环）的显示 / 隐藏 / 移除。
 
@@ -157,6 +158,7 @@ static void DKAvatarRingRefresh(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 
     DKSettingsRegister(DKKeyAvatarRingDisplay, ^AWESettingItemModel *{

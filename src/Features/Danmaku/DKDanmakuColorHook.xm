@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKDanmakuColorHook.xm — 弹幕着色在公共更新链最外层提交（避免子类调用 super 时重复分配随机方案）。
 // 功能关闭且条目 / Label 上没有本功能状态时，全部直接走原生。
@@ -109,5 +110,6 @@
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

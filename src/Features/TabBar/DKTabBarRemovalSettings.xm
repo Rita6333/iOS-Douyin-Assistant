@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKTabBarRemovalSettings.xm — 底栏项目移除的设置入口与逐项勾选子页。
 
@@ -54,6 +55,7 @@ static NSString *DKBottomBarNames(NSArray<NSString *> *tabIDs) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyBottomBar, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeAction(DKKeyBottomBar, @"移除底栏项目", DKBottomBarEntryDetail(),
                                                  ^(AWESettingItemModel *it, UIViewController *presenter) {

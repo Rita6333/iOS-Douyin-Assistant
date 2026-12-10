@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKHideFollowButton.xm — 头像下方「关注(+)」按钮的三档显隐，移除时标记以便切换档位时精准还原。
 
@@ -46,6 +47,7 @@ static void DKFollowButtonRefresh(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyFollowButtonDisplay, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeChoice(DKKeyFollowButtonDisplay, @"关注按钮", @[ @"显示", @"隐藏", @"移除" ]);
         DKSettingsOnChange(item, ^{ DKFollowButtonRefresh(); });
@@ -55,5 +57,6 @@ static void DKFollowButtonRefresh(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

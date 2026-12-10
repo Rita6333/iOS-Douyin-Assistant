@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKContentFilterExtended.xm — 扩展推荐过滤（朋友视频/图集/纯文字/热点/AI交互/关键词/用户/道具/时长）与 HDR 模式判断。
 
@@ -212,6 +213,7 @@ static AWESettingItemModel *DKExtFilterSwitch(NSString *key, NSString *title, NS
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyFilterFriendsVideo, ^AWESettingItemModel * {
         return DKExtFilterSwitch(DKKeyFilterFriendsVideo, @"过滤推荐中朋友作品", @"从首页推荐批次中隐藏朋友发布的日常/视频");
     });

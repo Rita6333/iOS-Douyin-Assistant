@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKProgressContainerHooks.xm — 进度条容器 AWEDPlayerProgressContainerView 的统一布局入口。
 
@@ -23,5 +24,6 @@
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

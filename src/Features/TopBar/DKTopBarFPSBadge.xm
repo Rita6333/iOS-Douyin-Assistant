@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKTopBarFPSBadge.xm — 首页顶栏右侧实时刷新率（Hz）液态玻璃胶囊（支持 iOS 26 UIGlassEffect 与低版本磨砂）。
 
@@ -461,6 +462,7 @@ void DKTopBarFPSBadgeRefresh(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyTopBarFPSBadge, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKSettingsWithInfo(
             DKMakeChoice(DKKeyTopBarFPSBadge, @"顶栏实时刷新率", @[ @"关闭", @"替换搜索位（点击仍可搜）", @"搜索左侧并列" ]),

@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKProgressPadTime.xm — iPad 进度条按原生左右约束为时长读数让位，并记录自己施加的增量以便复位。
 #import "DKProgressPadTime.h"
@@ -83,6 +84,7 @@ static CGFloat DKProgressPadTimeWidth(UIView *slider) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     if (UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPad) return;
     Class chapter = NSClassFromString(@"AWEDProgressChapterContainer");
     if (!class_getInstanceMethod(chapter, @selector(progressWidth))

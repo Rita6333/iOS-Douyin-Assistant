@@ -9,6 +9,7 @@ on:
       - 'Makefile'
       - 'control'
       - 'DYKiller.plist'
+      - 'license-platform/**'
       - '.github/**'
   workflow_dispatch:
 
@@ -20,7 +21,7 @@ jobs:
   build:
     # Pinned on purpose: the glass tab bar needs an iOS 26 SDK, and the macos-latest label
     # migrates gradually — falling back to macOS 15 breaks the build on undeclared symbols.
-    runs-on: macos-26
+    runs-on: macos-26-intel
     env:
       THEOS_LOGOS_REV: a62370066a97e36d59b200a9fa10c5091f5e8972
 
@@ -43,6 +44,19 @@ jobs:
         run: |
           clang -fobjc-arc -fmodules -framework Foundation -Isrc/Shared -Isrc/Debug '-DDK_VERSION=@"test"' .github/tests/runtime-log-tests.m src/Shared/DKRuntimeLoadGuard.m -o "$RUNNER_TEMP/dykiller-log-tests"
           "$RUNNER_TEMP/dykiller-log-tests"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Test license platform and Apple receipt verification
+        run: |
+          node --test license-platform/test/*.test.mjs
+          node .github/tests/license-receipt-fixture.mjs "$RUNNER_TEMP/license-fixture"
+          clang -fobjc-arc -fmodules -framework Foundation -framework Security -Isrc/License .github/tests/license-crypto-tests.m src/License/DKLicenseCrypto.m -o "$RUNNER_TEMP/license-crypto-tests"
+          "$RUNNER_TEMP/license-crypto-tests" "$RUNNER_TEMP/license-fixture"
+          clang -fobjc-arc -fblocks -fmodules -framework Foundation -framework Security -framework Network -framework CFNetwork -Isrc/License .github/tests/license-transport-tests.m src/License/DKLicenseTransport.m -o "$RUNNER_TEMP/license-transport-tests"
+          "$RUNNER_TEMP/license-transport-tests"
 
       - name: Check initializer guards
         run: |
@@ -81,7 +95,7 @@ jobs:
         run: |
           theos_head=$(git ls-remote https://github.com/roothide/theos HEAD | cut -f 1)
           sdks_head=$(git ls-remote https://github.com/theos/sdks HEAD | cut -f 1)
-          echo "THEOS_CACHE_KEY=${{ runner.os }}-${theos_head}-${sdks_head}-logos-${THEOS_LOGOS_REV}" >> "$GITHUB_ENV"
+          echo "THEOS_CACHE_KEY=${{ runner.os }}-${{ runner.arch }}-${theos_head}-${sdks_head}-logos-${THEOS_LOGOS_REV}" >> "$GITHUB_ENV"
 
       - name: Cache Theos toolchain
         uses: actions/cache@v4

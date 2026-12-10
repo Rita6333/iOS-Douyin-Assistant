@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKChatEmojiTabGlass.xm — 表情面板顶部页签的胶囊玻璃与搜索入口圆钮玻璃。
 
@@ -193,6 +194,7 @@ void DKChatEmojiTabGlassRefresh(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDKChatEmojiTabs = [NSHashTable weakObjectsHashTable];
     gDKChatEmojiBoxes = [NSHashTable weakObjectsHashTable];
     gDKChatEmojiAligners = [NSMapTable weakToWeakObjectsMapTable];

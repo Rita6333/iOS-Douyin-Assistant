@@ -1,6 +1,7 @@
 // DKUtils.m — 偏好读取、控制器查找、玻璃染色与文字改色的共享工具实现。
 
 #import "DKUtils.h"
+#import "DKLicense.h"
 #import "DKGlassGuard.h"
 #import "DKKeys.h"
 #import "DouyinHeaders.h"
@@ -8,11 +9,13 @@
 #import <objc/runtime.h>
 
 BOOL DKPrefBool(NSString *key) {
+    if (!DKLicenseIsAuthorized()) return NO;
     if (DKGlassIsGatedKey(key) && !DKGlassOSAvailable()) return NO;
     return [[NSUserDefaults standardUserDefaults] boolForKey:key];
 }
 
 NSInteger DKPrefInteger(NSString *key) {
+    if (!DKLicenseIsAuthorized()) return 0;
     if (DKGlassIsGatedKey(key) && !DKGlassOSAvailable()) return 0;
     return [[NSUserDefaults standardUserDefaults] integerForKey:key];
 }

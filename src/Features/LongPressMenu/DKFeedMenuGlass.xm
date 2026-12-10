@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKFeedMenuGlass.xm — 作品长按菜单与弹幕设置面板的液态玻璃：外壳模糊换成一层 Regular / Clear 玻璃。
 // 外壳 effect 记下后清空，contentView 最底层挂玻璃，隐藏满幅面板底色并去掉行卡片常态底色；玻璃深浅按菜单文字色判定。
@@ -373,6 +374,7 @@ NSString *DKFeedMenuGlassStatus(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gShells = [NSHashTable weakObjectsHashTable];
     DKSettingsRegister(DKKeyFeedMenuGlass, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeGlassChoice(DKKeyFeedMenuGlass, DKKeyFeedMenuGlassClear, @"长按菜单液态玻璃", nil);

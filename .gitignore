@@ -8,3 +8,10 @@ AGENTS.md
 TODO.md
 .claude
 .archify
+license-platform/.license-data/
+license-platform/node_modules/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+__pycache__/
+*.pyc

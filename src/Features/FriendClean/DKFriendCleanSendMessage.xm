@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKFriendCleanSendMessage.xm — 作品右侧头像下方「私信」图标精简。
 // 移除拦截显示闸门与展示入口，隐藏时对 sendMessageView 挂透明 mask，设置恢复时按闸门重判展示。
@@ -85,5 +86,6 @@ NSString *DKFriendCleanSendMessageStatus(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

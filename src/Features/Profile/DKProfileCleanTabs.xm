@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKProfileCleanTabs.xm — 个人主页的分页移除。
 // 在 tabArray 懒构建后按 profileTabType 过滤并回写 _tabArray / _numOfTab（全移时保留原数组），
@@ -122,5 +123,6 @@ NSString *DKProfileCleanTabsStatus(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

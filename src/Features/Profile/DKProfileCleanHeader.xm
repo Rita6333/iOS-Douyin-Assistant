@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKProfileCleanHeader.xm — 个人主页头部分区精简：数据、编辑主页、功能区与发布引导横幅。
 // 移除在 sectionViewModelArray 过滤分区（数据仅与编辑主页同移除时删分区，否则不绘制且拦截点击）；隐藏对 cell.contentView 挂透明 mask。
@@ -162,5 +163,6 @@ NSString *DKProfileCleanHeaderStatus(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

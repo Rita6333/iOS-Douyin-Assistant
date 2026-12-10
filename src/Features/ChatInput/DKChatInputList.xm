@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKChatInputList.xm — 消息列表按悬浮输入区伸缩：上沿到物理顶部、非键盘态到底部，inset 与提示位置同步补偿。
 
@@ -238,6 +239,7 @@ static CGRect DKChatListTipsFrame(UIView *tips, CGRect frame) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDKChatListComponents = [NSHashTable weakObjectsHashTable];
     if (DKGlassOSAvailable()) {
         %init(DKChatInputListHooks);

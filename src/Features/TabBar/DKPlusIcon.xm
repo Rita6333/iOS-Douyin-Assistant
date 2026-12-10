@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKPlusIcon.xm — 拍摄按钮自定义圆形图标：选图、圆形裁剪、PNG 持久化与设置弹窗。
 
@@ -244,6 +245,7 @@ static void DKPlusIconShowDialog(AWESettingItemModel *item, UIViewController *pr
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyPlusIcon, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeAction(DKKeyPlusIcon, @"更换拍摄图标", DKPlusIconDetail(),
                                                  ^(AWESettingItemModel *it, UIViewController *presenter) {

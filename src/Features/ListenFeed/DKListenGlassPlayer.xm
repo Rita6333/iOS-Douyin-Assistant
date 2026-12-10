@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKListenGlassPlayer.xm — 听抖音播放区的玻璃面板：封面外包一块玻璃，封面流的每张封面各一块。
 
@@ -109,6 +110,7 @@ void DKListenPlayerGlassRefresh(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDKListenPlayers = [NSHashTable weakObjectsHashTable];
     gDKListenCoverCells = [NSHashTable weakObjectsHashTable];
     if (DKGlassOSAvailable()) %init(DKListenGlassPlayerHooks);

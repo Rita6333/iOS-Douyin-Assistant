@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKCommentGlass.xm — 评论面板与输入区的液态玻璃材质替换，主面板与输入区玻璃上下拼接让位。
 
@@ -1465,6 +1466,7 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gGlassCarriers = [NSHashTable weakObjectsHashTable];
     gGlassSlots = [NSHashTable weakObjectsHashTable];
     gPanelHosts = [NSHashTable weakObjectsHashTable];

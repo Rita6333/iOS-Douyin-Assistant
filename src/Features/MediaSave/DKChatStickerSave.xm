@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKChatStickerSave.xm — 私信表情消息长按菜单：在「添加」后并列「保存表情包」。
 #import "DouyinHeaders.h"
@@ -126,6 +127,7 @@ static NSArray *DKChatMenuWithSave(AWEIMCustomMenuComponent *component, NSArray 
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyMediaSaveChatSticker, ^AWESettingItemModel *{
         return DKMakeSwitch(DKKeyMediaSaveChatSticker, @"保存聊天与表情面板表情包",
                             @"私信表情消息的长按菜单、单击表情消息后的表情页、表情面板长按预览里增加「保存表情包」。动图存为 GIF。");

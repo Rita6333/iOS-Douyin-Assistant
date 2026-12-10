@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKCommentMediaCleaner.xm — 评论图片大图页的底栏/返回键/渐隐清理与整窗等比居中显示。
 
@@ -557,6 +558,7 @@ static void DKMediaApplyImageCellState(AWECommentMediaFeedImageCell *cell) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDKMediaManagedViews = [NSHashTable weakObjectsHashTable];
     gDKMediaControllers = [NSHashTable weakObjectsHashTable];
 

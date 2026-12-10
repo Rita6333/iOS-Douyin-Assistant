@@ -1,0 +1,6 @@
+// Public configuration only. Private keys stay on the license server.
+#ifndef DKLicenseConfig_h
+#define DKLicenseConfig_h
+#define DK_LICENSE_SERVER_URL @"https://64.83.22.211:8443"
+#define DK_LICENSE_PUBLIC_KEY @"MIIBCgKCAQEAtp9uxLfdFUJ9uviCFsFKOJdu2dG5DGpW0LzpgeGPs1K5jBJCprcGOHMqzosI+bJUS/ArbdSTGCQxGcpi5QvfGi3XYrM21H1icI3s1zMSN+rNdiMiqHtR1DxRQXyXBFfZ5Ey1AZCfwaLKrU5xzsu+3HBd5DjHMlsV/jAxa2VUD4c7nrF4EX76kQ5k06uX5nTwHeqYUBZp6kS0enWHJNKP6563mFovri4/htvAKArLOXF07dN3njPoYFcXlJLzoBJPissHzgz1APOglhk6xWgQ05EijnKH1LiCywmTGeCfY8RytzGbesS7kB3vZNSvhu30l89fPSBrk1iBSZDo67vgaQIDAQAB"
+#endif

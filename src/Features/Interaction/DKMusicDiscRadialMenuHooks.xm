@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKMusicDiscRadialMenuHooks.xm — 音乐唱片交互盘 Hook 挂点与设置注册。
 
@@ -57,6 +58,7 @@
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     [NSUserDefaults.standardUserDefaults registerDefaults:@{ DKKeyDiscParticles: @YES, DKKeyDiscDragTrailStyle: @1 }];
     DKSettingsRegister(DKKeyDiscRadialMenu, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKSettingsWithInfo(

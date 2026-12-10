@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKProfilePublishInfo.xm — 主页作品卡片上的发布时间与地区：自绘行、卡片高度与列表刷新。
 #import "DKProfilePublishInfo.h"
@@ -436,6 +437,7 @@ static void DKProfileTrackCell(AWEUserWorkCollectionViewComponentCell *cell) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyProfilePublishTime, ^AWESettingItemModel *{
         return DKSettingsOnChange(DKMakeSwitch(DKKeyProfilePublishTime, @"显示作品发布时间",
             @"主页三列封面在点赞上方显示完整年月日与时分秒；双列卡片替换原生日期。按设备时区显示。"),
@@ -450,5 +452,6 @@ static void DKProfileTrackCell(AWEUserWorkCollectionViewComponentCell *cell) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

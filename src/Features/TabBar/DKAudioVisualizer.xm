@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKAudioVisualizer.xm — 悬浮玻璃底栏的实时音频可视化：能量选源、流式衰减与实心层绘制。
 
@@ -480,6 +481,7 @@ static void DKAudioVisualizerPreferenceDidChange(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyAudioVizPosition, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeChoice(DKKeyAudioVizPosition, @"可视化位置",
                                                  @[ @"关闭", @"胶囊上方水平", @"胶囊整栏环绕", @"拍摄圆键环绕" ]);

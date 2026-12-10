@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKChatInputGlass.xm — 聊天输入行与表情/加号面板的浮动玻璃，几何取自原生当前布局。
 
@@ -299,6 +300,7 @@ void DKChatInputGlassRestore(id layout) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     gDKChatGlassScenes = [NSHashTable weakObjectsHashTable];
     DKSettingsRegister(DKKeyChatInputGlass, ^AWESettingItemModel *{
         return DKSettingsWithInfo(DKMakeGlassChoice(DKKeyChatInputGlass, DKKeyChatInputGlassClear,

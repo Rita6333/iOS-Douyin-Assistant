@@ -34,7 +34,7 @@ TWEAK_NAME = DYKiller
 DYKiller_FILES = $(shell find src -type f \( -name '*.m' -o -name '*.mm' -o -name '*.x' -o -name '*.xm' -o -name '*.c' -o -name '*.cc' -o -name '*.cpp' \) | sort)
 DYKiller_INCLUDE_DIRS = $(shell find src -type d | sort)
 DYKiller_CFLAGS = -fobjc-arc -w -fmodules-cache-path=$(CURDIR)/debug/details/cache/module-cache $(addprefix -I,$(DYKiller_INCLUDE_DIRS)) -DDK_VERSION=@\"$(DK_VERSION)\" -DDY778_BUILD_TIME='"$(DK_BUILD_TIME)"'
-DYKiller_FRAMEWORKS = UIKit Foundation QuartzCore CoreGraphics Photos PhotosUI ImageIO UniformTypeIdentifiers AudioToolbox AVFAudio AVFoundation CoreMedia MediaToolbox Accelerate CoreAudio WebKit AVKit QuickLook UserNotifications JavaScriptCore
+DYKiller_FRAMEWORKS = UIKit Foundation Security Network CFNetwork QuartzCore CoreGraphics Photos PhotosUI ImageIO UniformTypeIdentifiers AudioToolbox AVFAudio AVFoundation CoreMedia MediaToolbox Accelerate CoreAudio WebKit AVKit QuickLook UserNotifications JavaScriptCore
 DYKiller_LDFLAGS += -lz -lsqlite3
 DYKiller_LOGOS_DEFAULT_GENERATOR = internal
 

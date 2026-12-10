@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKElementStackHooks.xm — 播放交互层与直播预览元素栈的统一布局入口，各功能在此挂载并各自判定目标栈。
 
@@ -53,5 +54,6 @@
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

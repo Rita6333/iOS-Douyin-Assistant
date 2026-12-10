@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKInfoLongPressCopy.xm — 播放页长按左下昵称复制「@昵称」，长按文案复制完整文案（含话题标签）。
 
@@ -113,6 +114,7 @@ void DKInfoLongPressCopyApplyStack(AWEElementStackView *stack) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyLongPressCopyNickname, ^AWESettingItemModel *{
         return DKMakeSwitch(DKKeyLongPressCopyNickname, @"长按复制用户名",
                             @"长按播放页左下角的昵称，复制「@昵称」并提示复制内容。长按昵称不再呼出长按面板。");

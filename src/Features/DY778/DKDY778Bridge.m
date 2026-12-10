@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 #import "DKDY778Bridge.h"
 
@@ -109,6 +110,7 @@ static void DKDY778RegisterPageRow(NSString *key, NSString *page, NSString *titl
 
 __attribute__((constructor)) static void DKDY778BridgeInit(void) {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     dispatch_async(dispatch_get_main_queue(), ^{
         DKDY778InitialSync();
         [NSNotificationCenter.defaultCenter addObserverForName:DY778PreferencesChangedNotification

@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKDetailNavigationClean.xm — 作品详情顶部返回与搜索的三档显隐，保留导航布局和原生评论开合行为。
 
@@ -112,6 +113,7 @@ static void DKDetailNavigationRefresh(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
     NSArray *modes = @[ @"显示", @"隐藏", @"移除" ];
     DKSettingsRegister(DKKeyDetailReturnMode, ^AWESettingItemModel *{

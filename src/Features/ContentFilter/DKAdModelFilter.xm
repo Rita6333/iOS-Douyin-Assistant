@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKAdModelFilter.xm — 作品和搜索模型构建后阻断明确广告；原生错误参数保持透传。
 #import "DKContentFilter.h"
@@ -42,6 +43,7 @@ static BOOL DKFilterRejectModel(id result, id raw, NSString *entry, BOOL dedicat
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     SEL selector = @selector(initWithDictionary:error:);
     Class cls = NSClassFromString(@"AWEAwemeModel");
     BOOL install = DKFilterMethod(cls, selector, "@", @[@"@", @"^@"]);

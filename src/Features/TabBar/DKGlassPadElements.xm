@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKGlassPadElements.xm — iPad 玻璃底栏位置与两侧元素按钮的液态玻璃布局。
 
@@ -494,6 +495,7 @@ NSString *DKGlassPadElementsStatus(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyGlassTabBarPadPosition, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeChoice(DKKeyGlassTabBarPadPosition, @"iPad 底栏位置",
                                                  @[ @"默认", @"左端", @"右端" ]);

@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKAudioHooks.xm — Apple 高层音频/播放器事件观测点，保持原调用与返回值。
 // 不安装 AVAudioNode tap，也不改变播放、会话或路由，实时取样在 DKAudioTap；观测四类：会话状态、
@@ -367,5 +368,6 @@ NSArray<NSDictionary *> *DKAudioHooksCoverageJSON(void) {
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     %init;
 }

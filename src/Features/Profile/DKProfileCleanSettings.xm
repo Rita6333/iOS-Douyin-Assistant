@@ -1,3 +1,4 @@
+#import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 // DKProfileCleanSettings.xm — 个人主页精简的设置项：三档单选与分页移除开关，改值后立即刷新所属部分。
 
@@ -51,6 +52,7 @@ static AWESettingItemModel *DKProfileCleanTabItem(NSString *key, NSString *title
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     NSArray<NSArray<NSString *> *> *choices = @[
         // 顶栏
         @[ DKKeyProfileAddFriendMode, @"添加好友",

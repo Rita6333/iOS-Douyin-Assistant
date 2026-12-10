@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKNativeFeedCardHooks.xm — 原生特殊卡面板的安全视口、背景延伸与共用 Cell 的换卡清理。
 #import "DKFeedCardFit.h"
 #import "DKVideoFullscreen.h"
@@ -70,6 +71,7 @@ static void DKNativeCardBackdrop(AWESpecialCardTemplateNativeViewController *con
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     Class native = NSClassFromString(@"AWESpecialCardTemplateNativeViewController");
     if ([native isSubclassOfClass:UIViewController.class]
         && class_getInstanceMethod(native, @selector(panelViewController))

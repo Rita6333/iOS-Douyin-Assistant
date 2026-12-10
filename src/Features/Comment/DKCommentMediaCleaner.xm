@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKCommentMediaCleaner.xm — 评论图片大图页的底栏/返回键/渐隐清理与整窗等比居中显示。
 
 #import "DouyinHeaders.h"
@@ -555,6 +556,7 @@ static void DKMediaApplyImageCellState(AWECommentMediaFeedImageCell *cell) {
 #pragma mark - 设置
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     gDKMediaManagedViews = [NSHashTable weakObjectsHashTable];
     gDKMediaControllers = [NSHashTable weakObjectsHashTable];
 

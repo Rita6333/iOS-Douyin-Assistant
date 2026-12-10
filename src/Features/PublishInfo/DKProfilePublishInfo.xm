@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKProfilePublishInfo.xm — 主页作品卡片上的发布时间与地区：自绘行、卡片高度与列表刷新。
 #import "DKProfilePublishInfo.h"
 #import "DKProfilePublishPrivate.h"
@@ -434,6 +435,7 @@ static void DKProfileTrackCell(AWEUserWorkCollectionViewComponentCell *cell) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyProfilePublishTime, ^AWESettingItemModel *{
         return DKSettingsOnChange(DKMakeSwitch(DKKeyProfilePublishTime, @"显示作品发布时间",
             @"主页三列封面在点赞上方显示完整年月日与时分秒；双列卡片替换原生日期。按设备时区显示。"),
@@ -444,4 +446,9 @@ static void DKProfileTrackCell(AWEUserWorkCollectionViewComponentCell *cell) {
             @"主页三列封面在时间与点赞上方显示地区；双列卡片在日期下方显示地区。长地区自动换行，无地区数据时不显示。国外解析共用「视频 → 发布时间与地区」中的 GeoNames 账号。"),
             ^{ DKProfilePublishInfoRefresh(); });
     });
+}
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
 }

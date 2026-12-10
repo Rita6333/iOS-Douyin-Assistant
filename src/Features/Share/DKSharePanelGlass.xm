@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKSharePanelGlass.xm — 分享面板与分享评论面板的液态玻璃替换（面板底板、关闭键、功能圆钮、输入覆盖层、发送键与表情栏）。
 // 不接管通讯录头像与输入文字本身。
 
@@ -1643,6 +1644,7 @@ static void DKShareRefreshVisible(void) {
 #pragma mark - 设置
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     gGlassCarriers = [NSHashTable weakObjectsHashTable];
     gContainers = [NSHashTable weakObjectsHashTable];
     gCells = [NSHashTable weakObjectsHashTable];

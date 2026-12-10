@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKAdjustRangeSettings.xm — 「扩展所有缩放与位移」风险开关：开启前按登记表确认范围，不进备份。
 
 #import "DKAdjustRange.h"
@@ -75,6 +76,7 @@ static void DKAdjustRefreshAll(void) {
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyAdjustRangeExtended, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeSwitchConfirmingOn(DKKeyAdjustRangeExtended, @"扩展所有缩放与位移",
             @"放宽各项缩放与位移设置的可调范围，超出常规范围的显示效果不作保证。开启前会列出各项的扩展范围并需确认风险；"

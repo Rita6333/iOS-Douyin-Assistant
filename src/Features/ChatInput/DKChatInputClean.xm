@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKChatInputClean.xm — 输入区精简：表情快捷提示条、左侧玩法入口与加号面板上方的最近照片条。
 
 #import "DKChatInput.h"
@@ -133,6 +134,7 @@ void DKChatInputCleanRefresh(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     gDKChatActionBars = [NSHashTable weakObjectsHashTable];
     DKSettingsRegister(DKKeyChatRemoveEmojiSuggestions, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeSwitch(DKKeyChatRemoveEmojiSuggestions, @"移除表情提示",

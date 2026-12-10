@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKChatTopBar.xm — 聊天顶栏与群功能栏的悬浮玻璃，复用原生控件位置与点击，可选居中头像与顶部渐变模糊。
 #import "DKChatTopBar.h"
 #import "DKChatInput.h"
@@ -774,6 +775,7 @@ static void DKChatStreakTipsBegin(AWEIMStreakFlameView *flame) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     gDKChatNaviComponents = [NSHashTable weakObjectsHashTable];
     gDKChatTitleViewClass = NSClassFromString(@"AWEIMMessageListNaviBarTitleView");
     DKSettingsRegister(DKKeyChatTopBlur, ^AWESettingItemModel *{

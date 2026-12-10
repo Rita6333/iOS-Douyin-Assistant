@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 #import "DKRuntimeLog.h"
 #import "DKSettings.h"
 #import "DKKeys.h"
@@ -90,6 +91,7 @@ static void DKLogConfirmClear(UIViewController *presenter, dispatch_block_t comp
 @end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKRuntimeLogInstall();
     for (NSNotificationName notification in @[UIApplicationDidBecomeActiveNotification, UIApplicationDidEnterBackgroundNotification, UIApplicationDidReceiveMemoryWarningNotification]) {
         [NSNotificationCenter.defaultCenter addObserverForName:notification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {

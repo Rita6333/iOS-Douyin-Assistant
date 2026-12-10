@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKMessageCleanSettings.xm — 消息页精简设置：三档单选，改值后立即刷新消息页。
 
 #import "DKMessageClean.h"
@@ -11,6 +12,7 @@ static AWESettingItemModel *DKMessageCleanSettingItem(NSString *key, NSString *t
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     NSArray<NSArray<NSString *> *> *items = @[
         // 顶栏
         @[ DKKeyMessageSideBarMode, @"左侧栏",

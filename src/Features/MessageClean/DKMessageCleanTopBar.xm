@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKMessageCleanTopBar.xm — 消息页顶栏各槽位的显示 / 隐藏 / 移除。
 // 移除在 canShowInNaviBar 返回 NO（侧边栏组件每次调用会创建视图，须先走 %orig）；右二搜索依赖右一加号作锚，
 // 加号移除且右一无其他可用候选时将右二提至右一。隐藏对入口视图挂透明 mask。
@@ -179,3 +180,8 @@ NSString *DKMessageCleanTopBarStatus(void) {
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

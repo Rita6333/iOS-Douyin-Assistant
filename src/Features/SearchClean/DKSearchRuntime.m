@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKSearchRuntime.m — 搜索框架加载后安装原生 Hook；诊断记录当前方法归属。
 #import "DKSearchClean.h"
 #import "DKKeys.h"
@@ -51,6 +52,7 @@ NSDictionary *DKSearchCleanStatus(void) {
 
 __attribute__((constructor))
 static void DKSearchRuntimeStart(void) {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSearchInstallAvailableHooks();
     _dyld_register_func_for_add_image(DKSearchImageAdded);
 }

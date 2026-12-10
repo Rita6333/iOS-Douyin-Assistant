@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKCommentHeaderClean.xm — 评论区顶部业务标签行与评论分页的显示/隐藏/移除。
 #import "DKCommentHeaderClean.h"
 #import "DKCommentHeaderCatalog.h"
@@ -735,6 +736,7 @@ NSString *DKCommentHeaderStatus(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     NSMutableArray<NSString *> *installed = [NSMutableArray array];
     Class section = NSClassFromString(@"AWECommentPanelHeaderSwiftImpl.CommentPanelHeaderSectionController");
     Class cell = NSClassFromString(@"AWECommentPanelHeaderSwiftImpl.CommentPanelHeaderNewCell");

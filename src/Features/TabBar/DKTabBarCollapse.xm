@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKTabBarCollapse.xm — 底栏动态收缩：手势判定、收缩态点击穿透、收缩底板几何拦截与设置项。
 
 #import "DKTabBarCollapse.h"
@@ -139,8 +140,10 @@ void DKTabBarCollapseDetach(void) {
 
 // 系统展开时先显示胶囊再开始形变，收缩过程不会显示胶囊。
 - (void)setHidden:(BOOL)hidden {
+    BOOL wasHidden = self.hidden;
     %orig;
-    if (!hidden) DKGlassTabBarPlatterDidShow(self);
+    // 布局可能反复写 hidden=NO；只有从隐藏转为显示才代表用户展开。
+    if (wasHidden && !hidden) DKGlassTabBarPlatterDidShow(self);
 }
 
 %end
@@ -150,14 +153,16 @@ void DKTabBarCollapseDetach(void) {
 #pragma mark - 设置项注册
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyGlassTabBarCollapse, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeChoice(DKKeyGlassTabBarCollapse, @"动态收缩底栏",
                                                  @[ @"关闭", @"左侧", @"右侧", @"中间" ]);
         DKSettingsOnChange(item, ^{ DKGlassTabBarRefresh(); });
         return DKSettingsWithInfo(item,
-            @"上滑时底栏收缩为一颗系统圆键，可选左侧、右侧或屏幕水平中心。"
+            @"上滑时底栏收缩为一颗液态玻璃圆键，可选左侧、右侧或屏幕水平中心。"
             @"圆键显示当前页面的图标，略微下滑或点圆键展开。"
-            @"收缩后圆键以外的位置不拦截点击，拍摄键一起隐藏。需开启「悬浮玻璃底栏」，仅 iPhone 可用。");
+            @"三段式底栏的闪电、飞机和头像随主胶囊一起收起。系统收缩入口不可用时自动使用独立圆键。"
+            @"收缩后圆键以外的位置不拦截点击。需开启「悬浮玻璃底栏」，仅 iPhone 可用。");
     });
 
     if (DKCollapseSupported()) {

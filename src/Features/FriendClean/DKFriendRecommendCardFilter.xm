@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKFriendRecommendCardFilter.xm — 移除朋友页内容流「看看朋友推荐的作品」卡片（type 8 且 aweme 带 friendRecommendCard）。
 // 在响应与预加载模型的 cardList 中过滤并返回新可变数组，从下次加载起生效。
 
@@ -53,3 +54,8 @@ NSString *DKFriendRecommendCardStatus(void) {
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

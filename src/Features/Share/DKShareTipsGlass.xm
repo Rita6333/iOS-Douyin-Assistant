@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKShareTipsGlass.xm — 分享成功提示卡片（AWEIMBottomShareTipsView）的液态玻璃替换，共用分享面板材质设置。
 // 不接管头像；黑系文字按材质与系统深浅改色，彩色文字保持原生。
 
@@ -360,6 +361,7 @@ static void DKTipsSync(AWEIMBottomTipsContainerView *container) API_AVAILABLE(io
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     gGlassCarriers = [NSHashTable weakObjectsHashTable];
     gContainers = [NSHashTable weakObjectsHashTable];
 

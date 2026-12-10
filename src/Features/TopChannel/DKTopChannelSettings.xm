@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKTopChannelSettings.xm — 顶部频道移除的设置主页入口与按扫描目录逐项勾选的子页面。
 
 #import "DouyinHeaders.h"
@@ -82,6 +83,7 @@ static void DKTopChannelOpen(AWESettingItemModel *entryItem, UIViewController *p
 #pragma mark - 设置项注册
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyTopChannels, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeAction(DKKeyTopChannels, @"移除顶部频道", DKTopChannelEntryDetail(),
                                                  ^(AWESettingItemModel *it, UIViewController *presenter) {

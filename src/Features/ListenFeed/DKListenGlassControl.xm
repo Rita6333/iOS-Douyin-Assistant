@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKListenGlassControl.xm — 听抖音控制区的液态玻璃：互动/播放/进度/快进提示胶囊与各圆钮。
 
 #import "DKListenGlass.h"
@@ -250,6 +251,7 @@ void DKListenControlGlassRefresh(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     gDKListenControls = [NSHashTable weakObjectsHashTable];
     if (DKGlassOSAvailable()) %init(DKListenGlassControlHooks);
 }

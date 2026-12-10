@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKSearchCleanHooks.xm — 搜索中间页：区块配置来源、整块榜单与语音入口。
 #import "DKSearchClean.h"
 #import "DKKeys.h"
@@ -73,5 +74,6 @@ void DKSearchInstallNativeHooks(void) {
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     %init(DKSearchSources);
 }

@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKFeedCardHooks.xm — 视频全屏下特殊卡、音乐卡与文章的内容视口及背景接入点。
 #import "DKFeedCardFit.h"
 #import "DKVideoFullscreen.h"
@@ -164,6 +165,7 @@ static void DKArticleImageAdded(const struct mach_header *header, intptr_t slide
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     Class special = NSClassFromString(@"AWESpecialCardTemplateLynxViewController");
     if ([special isSubclassOfClass:UIViewController.class]) {
         %init(DKSpecialCardFit);

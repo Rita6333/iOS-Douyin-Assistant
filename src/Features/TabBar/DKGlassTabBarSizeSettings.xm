@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKGlassTabBarSizeSettings.xm — 悬浮玻璃底栏尺寸设置项：胶囊高度、长度与拍摄键大小。
 
 #import "DKGlassTabBar.h"
@@ -12,6 +13,7 @@ static AWESettingItemModel *DKGlassTabBarSizeItem(NSString *key, NSString *title
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyGlassTabBarCapsuleHeight, ^AWESettingItemModel *{
         return DKGlassTabBarSizeItem(DKKeyGlassTabBarCapsuleHeight, @"胶囊高度",
             @"100% 为默认大小，胶囊按比例缩放。",

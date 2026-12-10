@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKStickerSheetSave.xm — 相似表情页（单击评论表情或私信表情消息后出现）：在原生按钮行并列「保存表情包」。
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
@@ -113,6 +114,7 @@ static void DKSheetEnsure(AWEIMSimilarEmojiDisplayView *view, id model, id conte
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     Class cls = NSClassFromString(@"AWEIMSimilarEmojiDisplayView");
     BOOL ok = DKMediaMethod(cls, @selector(renderWithDisplayModel:context:), "v@@")
         && DKMediaMethod(cls, @selector(p_configButtonsWithButtonViewModels:), "v@")

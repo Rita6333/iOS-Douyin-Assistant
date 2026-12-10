@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKGlassGuard.m — 守卫表与系统可用性判定：低系统清掉已持久化的受守卫键值。
 
 #import "DKGlassGuard.h"
@@ -82,5 +83,6 @@ static void DKGlassResetPrefsIfUnsupported(void) {
 
 __attribute__((constructor))
 static void DKGlassGuardCtor(void) {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKGlassResetPrefsIfUnsupported();
 }

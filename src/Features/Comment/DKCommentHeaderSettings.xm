@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKCommentHeaderSettings.xm — 评论区顶部标签与分页的设置子页：两组「移除全部」开关、已收录类型与自定义名称。
 #import "DKCommentHeaderCatalog.h"
 #import "DKCatalogSettings.h"
@@ -88,6 +89,7 @@ static void DKCommentHeaderOpen(UIViewController *presenter) {
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyCommentHeaderPage, ^{
         AWESettingItemModel *item = DKMakeAction(DKKeyCommentHeaderPage, @"顶部标签与分页", nil,
             ^(__unused AWESettingItemModel *row, UIViewController *presenter) { DKCommentHeaderOpen(presenter); });

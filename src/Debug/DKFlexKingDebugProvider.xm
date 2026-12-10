@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKFlexKingDebugProvider.xm — 向外部注册 Douyin-Assistant 诊断快照 Provider（符号缺失时静默跳过）。
 #import "DKFlexKingProviderSDK.h"
 #import "DKBackupEntries.h"
@@ -58,5 +59,6 @@ static void DKRegisterFLEXKingDebugProvider(void) {
     if(!registerProvider(provider,&error)) NSLog(@"Douyin-Assistant FLEXKing Provider registration failed: %@",error.localizedDescription ?: @"unknown");
 }
 __attribute__((constructor)) static void DKInstallFLEXKingDebugProvider(void) {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     dispatch_async(dispatch_get_main_queue(),^{DKRegisterFLEXKingDebugProvider();});
 }

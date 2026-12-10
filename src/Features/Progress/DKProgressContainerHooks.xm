@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKProgressContainerHooks.xm — 进度条容器 AWEDPlayerProgressContainerView 的统一布局入口。
 
 #import "DouyinHeaders.h"
@@ -19,3 +20,8 @@
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

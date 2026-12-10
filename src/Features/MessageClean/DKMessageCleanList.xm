@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKMessageCleanList.xm — 消息页列表顶部精简：头像行（限时日常、好友头像）在差异数据源 applySnapshot 前剔除条目，
 // 两项均移除时经 shouldHidden 整行收起；互动消息（type 1003）在 p_canShowOfficialChat: 拦截（可能后台线程调用，需加锁）；
 // 隐藏对 cell.contentView 挂透明 mask，复用时重算。
@@ -269,3 +270,8 @@ NSString *DKMessageCleanListStatus(void) {
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKNoteTopBarCompose.xm — 图文详情页顶栏的 KMP Compose 样式：按渲染子视图类型读出部件，玻璃上的触摸换算回 Compose 布局坐标。
 #import "DKComposeTouchRemap.h"
 #import "DKGlassGuard.h"
@@ -245,6 +246,7 @@ static void DKNoteComposeTopBarLayout(UIView *renderView) {
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     gDKNoteComposeVariant = DKLayoutVariantRegister(kDKNoteTopBarFeature, @"KMP Compose",
                                                     @"AWEUGCKMPImpl.FullPageFeedKMPTopBarView");
     if (!DKGlassOSAvailable() || !gDKNoteComposeVariant.hostClass) return;

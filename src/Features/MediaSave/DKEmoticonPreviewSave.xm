@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKEmoticonPreviewSave.xm — 表情面板长按预览：在底部操作按钮行与原生按钮等分并列「保存表情包」。
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
@@ -186,6 +187,7 @@ static void DKPreviewApply(AWEIMEmoticonPreviewV2 *preview) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     Class cls = NSClassFromString(@"AWEIMEmoticonPreviewV2");
     BOOL ok = DKMediaMethod(cls, @selector(p_setupOptionButtonsIfNeededWithModel:), "v@")
         && DKMediaMethod(cls, @selector(resetButtonsAndColor), "v")

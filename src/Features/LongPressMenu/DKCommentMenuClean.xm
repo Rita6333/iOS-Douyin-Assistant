@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKCommentMenuClean.xm — 评论长按菜单：收录原生菜单项并按勾选移除。
 // 各分区在绑定时经 replaceByModels:animated:sync: 填入菜单项，普通分区在此收录与过滤（elementType 识别、elementContent 取文案）。
 // 顶部「分享评论给」好友行是单独分区，在列表设分区时整段去掉；分区全移除时不留下方分隔间距；勾选在下次打开菜单生效。
@@ -128,6 +129,7 @@ static NSArray *DKCommentFilterSections(NSArray *sections) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     Class section = DKCommentClass(kDKCommentNormalSectionClass);
     BOOL ready = DKCommentClass(kDKCommentListVMClass) && DKCommentClass(kDKCommentNormalSectionVMClass)
         && NSClassFromString(@"AWEBaseListViewModel") && NSClassFromString(@"AWEBaseListSectionViewModel")

@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKInteractionIconSettingsCell.xm — 互动图标设置行的预览绘制。
 
 #import "DKInteractionIconDraw.h"
@@ -56,3 +57,8 @@ static void DKIconSettingsCellApply(AWESettingsTableViewCell *cell) {
 - (void)updateSubviewsColor { %orig; DKIconSettingsCellApply(self); }
 - (void)updateSubviewsAfterLayout { %orig; DKIconSettingsCellApply(self); }
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKProfileCleaner.xm — 移除个人主页作品空态的发布引导。
 
 #import <UIKit/UIKit.h>
@@ -32,7 +33,13 @@
 #pragma mark - 注册设置
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyProfileHideUGCGuide, ^{
         return DKMakeSwitch(DKKeyProfileHideUGCGuide, @"移除个人主页发作品区域", @"隐藏「作品」下方的去发布等引导元素");
     });
+}
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
 }

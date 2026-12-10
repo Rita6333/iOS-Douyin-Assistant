@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKTopChannelFilter.xm — 首页顶栏频道过滤：重建频道时移除已勾选频道，保留主频道与不可删频道。
 
 #import "DouyinHeaders.h"
@@ -176,3 +177,8 @@ static void DKTopChannelRecordTitles(AWEFeedChannelManager *manager) {
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

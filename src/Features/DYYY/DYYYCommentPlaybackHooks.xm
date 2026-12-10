@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 #import "DKDYYYShim.h"
 #import "DYYYCommentPlaybackCoordinator.h"
 
@@ -35,3 +36,8 @@
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKFeedMenuGrid.xm — 作品长按菜单的宫格排列：单按钮排成每行 2–4 个，带控件的整行项集中放在最下方。
 // 分区在 dataArray 取值时做：每项一行的普通分组拆成宫格区与长按钮区；取值钩子等所有 %ctor 跑完再装，套在插件保存项的插入钩子外面。
 // 每行 2 个用半宽原生行 cell，3–4 个用现代格子 cell，整行项保留原生行；设置在下一次打开菜单时生效。
@@ -414,6 +415,7 @@ static void DKFeedInstallZoneHooks(void) {
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     %init;
     // 插件保存项在自己的 %ctor 里往 dataArray 取值时插入；
     // 分区钩子等所有 %ctor 跑完再装，套在它外面，看到的是已插入保存项的数据。

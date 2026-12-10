@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKCommentMediaSave.xm — 评论区保存：长按面板的「保存到相册」改由插件保存图片 / 实况 / 视频评论，原生评论下载去水印。
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
@@ -173,6 +174,7 @@ static void DKDismissCommentPanel(UIWindowScene *scene, dispatch_block_t then) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyMediaSaveComment, ^AWESettingItemModel *{
         return DKMakeSwitch(DKKeyMediaSaveComment, @"保存评论区图片与视频",
                             @"长按评论里的「保存到相册」改为无水印保存：评论列表里长按保存这条评论的全部图片、实况与视频，大图页长按保存当前这张。作者禁止下载的评论同样可保存。");

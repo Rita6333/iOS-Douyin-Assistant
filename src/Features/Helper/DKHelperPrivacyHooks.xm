@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKHelperPrivacyHooks.xm — 整合 DouyinHelper 2.3-4 隐私防检测、聊天免打扰/防阅后即焚、越狱屏蔽、下载解锁与交互增强。
 
 #import "DKColorHex.h"
@@ -539,6 +540,7 @@ static DKColorSample *DKHelperCommentColorSample(void) {
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyJailbreakBypass, ^AWESettingItemModel * {
         return DKMakeSwitch(DKKeyJailbreakBypass, @"屏蔽越狱与环境检测",
             @"拦截支付/安全组件、FileExists 及设备越狱状态探测（共 14 项探针）");

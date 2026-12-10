@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKInteractionAppearanceSettings.xm — 互动按钮、头像与听音乐组件的外观设置项。
 
 #import "DKInteractionAppearance.h"
@@ -27,6 +28,7 @@ static AWESettingItemModel *DKInteractionDisplayItem(NSString *key, NSString *ti
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyInteractionIconAlpha, ^AWESettingItemModel *{
         return DKInteractionAlphaItem(DKKeyInteractionIconAlpha, @"互动按钮图标透明度",
                                       @"调整点赞、评论、收藏、分享等互动按钮图标的透明度。设置值会乘在抖音当前透明度上。");

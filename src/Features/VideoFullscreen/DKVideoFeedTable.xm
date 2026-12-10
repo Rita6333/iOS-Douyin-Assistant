@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKVideoFeedTable.xm — 视频表撑高与 HUD 钉位，首页和详情页共用几何判据。
 
 #import "DKVideoFeedTable.h"
@@ -290,6 +291,12 @@ static void DKVideoFeedTableRestore(void) {
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     gStretchedTables = [NSHashTable weakObjectsHashTable];
     DKVideoFullscreenRegisterRestore(DKVideoFeedTableRestore);
+}
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
 }

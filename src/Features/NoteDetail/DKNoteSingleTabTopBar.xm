@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKNoteSingleTabTopBar.xm — 单分页图文详情页滚过正文后把顶栏标为列表吸顶；有标题态的原生顶栏另切到标题态显示该分页名称。
 #import "DKGlassGuard.h"
 #import "DKNoteDetailGlassShared.h"
@@ -140,6 +141,7 @@ void DKNoteEnableSingleTabTitle(Class barClass) {
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     if (!DKGlassOSAvailable()) return;
     Class controller = objc_getClass("AWEKnowledgeRichContentImpl.FullPageFeedTabListViewController");
     Class holder = objc_getClass("AWETabListInnerViewHolder");

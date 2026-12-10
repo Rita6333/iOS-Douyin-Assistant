@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKElementRowHiding.xm — 在 -setHidden: 汇聚点写入「宿主请求值 || 应移除」，关联对象记录宿主值用于复位。
 
 #import "DKElementRowHiding.h"
@@ -40,5 +41,6 @@ void DKElementRowSync(UIView *row) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     %init;
 }

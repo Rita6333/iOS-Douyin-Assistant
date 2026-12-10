@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKTopBarFPSBadge.xm — 首页顶栏右侧实时刷新率（Hz）液态玻璃胶囊（支持 iOS 26 UIGlassEffect 与低版本磨砂）。
 
 #import "DKTopBarFPSBadge.h"
@@ -228,28 +229,80 @@ static DKTopBarFPSMode DKCurrentFPSMode(void) {
 
 static char kDKFPSHiddenCustomViewKey;
 
+// 隐藏搜索只管理自己的透明 mask。不能复用全局淡出标记，否则关闭 FPS 会
+// 清掉入口显隐功能的 mask；两份注入也不能把彼此的帧率内容当作原生图标。
+@interface DKFPSSearchMaskBinding : NSObject
+@property (nonatomic, weak) UIView *target;
+@property (nonatomic, strong) CALayer *mask;
+- (void)hide;
+- (void)restore;
+@end
+
+@implementation DKFPSSearchMaskBinding
+- (void)hide {
+    UIView *target = self.target;
+    if (!target || (target.layer.mask && target.layer.mask != self.mask)) return;
+    if (!self.mask) self.mask = [CALayer layer];
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    self.mask.frame = CGRectInset(target.bounds, -target.bounds.size.width, -target.bounds.size.height);
+    self.mask.backgroundColor = UIColor.clearColor.CGColor;
+    target.layer.mask = self.mask;
+    [CATransaction commit];
+}
+- (void)restore {
+    UIView *target = self.target;
+    if (self.mask && target.layer.mask == self.mask) target.layer.mask = nil;
+}
+- (void)dealloc { [self restore]; }
+@end
+
+static BOOL DKFPSIsBadgeView(UIView *view) {
+    // Objective-C 类可能来自另一份 image；只比较本地 Class 指针会漏掉它。
+    for (Class cls = object_getClass(view); cls; cls = class_getSuperclass(cls)) {
+        if ([NSStringFromClass(cls) isEqualToString:@"DKFPSBadgeView"]) return YES;
+    }
+    return NO;
+}
+
 static void DKFPSHideSearchSubviews(AWEHPTopBarCTAItemView *rightItem, UIView *badge, BOOL hide) {
     if (!rightItem) return;
-    if (hide) {
-        // 用透明 mask 隐藏右槽搜索图标（含 customView 及入口图标视图），保留玻璃圆钮与点击搜索命中。
-        NSMutableArray<UIView *> *targets = [NSMutableArray array];
-        if (rightItem.customView) [targets addObject:rightItem.customView];
-        for (UIView *sub in rightItem.subviews) {
-            if (sub == badge || [sub isKindOfClass:UIVisualEffectView.class]) continue;
-            if (![targets containsObject:sub]) [targets addObject:sub];
-        }
-        for (UIView *sub in targets) {
-            DKAdjustFade(sub, 0.0, sub.bounds.size);
-        }
-        objc_setAssociatedObject(rightItem, &kDKFPSHiddenCustomViewKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    } else if (objc_getAssociatedObject(rightItem, &kDKFPSHiddenCustomViewKey)) {
-        if (rightItem.customView) DKAdjustFade(rightItem.customView, 1.0, CGSizeZero);
-        for (UIView *sub in rightItem.subviews) {
-            if (sub == badge || [sub isKindOfClass:UIVisualEffectView.class]) continue;
-            DKAdjustFade(sub, 1.0, CGSizeZero);
-        }
+    NSMutableArray<DKFPSSearchMaskBinding *> *bindings = objc_getAssociatedObject(rightItem, &kDKFPSHiddenCustomViewKey);
+    if (!hide) {
+        for (DKFPSSearchMaskBinding *binding in bindings) [binding restore];
         objc_setAssociatedObject(rightItem, &kDKFPSHiddenCustomViewKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return;
     }
+
+    // 保留玻璃圆底和 FPS 内容，原生 hidden / alpha / 非本模块 mask 一律不改。
+    NSMutableArray<UIView *> *targets = [NSMutableArray array];
+    UIView *custom = rightItem.customView;
+    if (custom && custom != badge && !DKFPSIsBadgeView(custom)
+        && ![custom isKindOfClass:UIVisualEffectView.class]) [targets addObject:custom];
+    for (UIView *sub in rightItem.subviews) {
+        if (sub == badge || DKFPSIsBadgeView(sub) || [sub isKindOfClass:UIVisualEffectView.class]) continue;
+        if (![targets containsObject:sub]) [targets addObject:sub];
+    }
+    if (!bindings) bindings = [NSMutableArray array];
+    for (DKFPSSearchMaskBinding *binding in [bindings copy]) {
+        if (!binding.target || ![targets containsObject:binding.target]) {
+            [binding restore];
+            [bindings removeObject:binding];
+        }
+    }
+    for (UIView *target in targets) {
+        DKFPSSearchMaskBinding *binding = nil;
+        for (DKFPSSearchMaskBinding *existing in bindings) {
+            if (existing.target == target) { binding = existing; break; }
+        }
+        if (!binding) {
+            binding = [DKFPSSearchMaskBinding new];
+            binding.target = target;
+            [bindings addObject:binding];
+        }
+        [binding hide];
+    }
+    objc_setAssociatedObject(rightItem, &kDKFPSHiddenCustomViewKey, bindings, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 void DKTopBarFPSBadgeSync(AWEFeedTopBarContainer *container) {
@@ -407,6 +460,7 @@ void DKTopBarFPSBadgeRefresh(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyTopBarFPSBadge, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKSettingsWithInfo(
             DKMakeChoice(DKKeyTopBarFPSBadge, @"顶栏实时刷新率", @[ @"关闭", @"替换搜索位（点击仍可搜）", @"搜索左侧并列" ]),

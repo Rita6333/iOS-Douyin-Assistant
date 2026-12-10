@@ -41,8 +41,16 @@ jobs:
 
       - name: Test runtime diagnostic log
         run: |
-          clang -fobjc-arc -fmodules -framework Foundation -Isrc/Shared -Isrc/Debug '-DDK_VERSION=@"test"' .github/tests/runtime-log-tests.m -o "$RUNNER_TEMP/dykiller-log-tests"
+          clang -fobjc-arc -fmodules -framework Foundation -Isrc/Shared -Isrc/Debug '-DDK_VERSION=@"test"' .github/tests/runtime-log-tests.m src/Shared/DKRuntimeLoadGuard.m -o "$RUNNER_TEMP/dykiller-log-tests"
           "$RUNNER_TEMP/dykiller-log-tests"
+
+      - name: Check initializer guards
+        run: |
+          python3 .github/tests/constructor-guard-script-tests.py
+          python3 .github/scripts/guard-constructors.py --check
+
+      - name: Test duplicate image initialization
+        run: python3 .github/tests/runtime-load-guard-tests.py
 
       - name: Test disc menu geometry
         run: |
@@ -58,6 +66,11 @@ jobs:
         run: |
           clang -std=c11 -Wall -Wextra -Werror -framework CoreGraphics -Isrc/Features/TabBar .github/tests/quick-menu-geometry-tests.c -o "$RUNNER_TEMP/douyin-assistant-quick-menu-tests"
           "$RUNNER_TEMP/douyin-assistant-quick-menu-tests"
+
+      - name: Test collapsing tab bar geometry
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -framework CoreGraphics -Isrc/Features/TabBar .github/tests/tabbar-collapse-geometry-tests.c -o "$RUNNER_TEMP/collapse-geometry-tests"
+          "$RUNNER_TEMP/collapse-geometry-tests"
 
       - name: Test quick media snapshot
         run: |
@@ -78,6 +91,9 @@ jobs:
 
       - name: Setup Theos toolchain
         run: bash .github/scripts/setup-theos.sh
+
+      - name: Check generated hook initializer guards
+        run: python3 .github/scripts/guard-constructors.py --check --verify-logos theos/vendor/logos/bin/logos.pl
 
       - name: Build Douyin-Assistant release assets
         run: bash .github/scripts/build-packages.sh

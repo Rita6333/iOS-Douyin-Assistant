@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKFeedNowPlayingBlock.xm — 信息流和详情视频的正在播放信息写入开关。
 
 #import "DouyinHeaders.h"
@@ -66,6 +67,7 @@ static void DKClearFeedNowPlaying(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyBlockFeedNowPlaying, ^AWESettingItemModel *{
         return DKSettingsOnChange(DKMakeSwitch(DKKeyBlockFeedNowPlaying, @"屏蔽视频占用灵动岛",
             @"信息流和详情视频不再写入灵动岛与控制中心的正在播放信息，连接耳机或蓝牙音箱时同样生效，耳机按键不再控制视频播放。「听抖音」与音乐播放不受影响。"),

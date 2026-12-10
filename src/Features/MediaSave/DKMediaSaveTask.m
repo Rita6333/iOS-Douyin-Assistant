@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKMediaSaveTask.m — 串行执行一次保存：逐项下载、校验、转换、写入相册并汇总结果。
 #import "DKMediaSaveTask.h"
 #import "DKMediaDownloader.h"
@@ -14,6 +15,7 @@
 #import <UIKit/UIKit.h>
 
 __attribute__((constructor)) static void DKMediaSaveRegisterHaptic(void) {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyMediaSaveHaptic, ^AWESettingItemModel *{
         return DKMakeSwitch(DKKeyMediaSaveHaptic, @"保存完成震动", @"媒体保存成功完成时轻震一下；失败或取消时不震。");
     });

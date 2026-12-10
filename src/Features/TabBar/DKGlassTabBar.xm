@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKGlassTabBar.xm — 悬浮玻璃底栏：自建 UITabBar 胶囊 + 独立拍摄圆键，镜像抖音底栏内容、选中态与角标。
 
 #import "DKGlassTabBar.h"
@@ -15,6 +16,7 @@
 #import "DKTabBarAppearance.h"
 #import "DKTabBarBackdrop.h"
 #import "DKTabBarCollapse.h"
+#import "DKTabBarCollapseGeometry.h"
 #import "DKTabBarPageImmersion.h"
 #import "DKTabBarIcons.h"
 #import "DKTabBarRemoval.h"
@@ -31,6 +33,7 @@
 #import <math.h>
 #import <objc/message.h>
 #import <objc/runtime.h>
+#include <string.h>
 
 static NSString *const kDKBadgeContainerClass = @"AWENormalModeTabBarBadgeContainerView";
 static NSString *const kDKBadgeClass = @"DUXBadge";
@@ -75,6 +78,15 @@ static BOOL gCollapsed = NO;
 static __weak UIView *gCollapsePlatter = nil;
 static CGRect gCollapseFrame = {{0.0, 0.0}, {0.0, 0.0}};
 static UIView *gCollapseDot = nil;
+// UIKit 私有收缩入口未建立或签名变化时，使用同材质独立圆键。
+static UIVisualEffectView *gFallbackCollapseKey = nil;
+static UIImageView *gFallbackCollapseIcon = nil;
+static UIButton *gFallbackCollapseHit = nil;
+static UIView *gFallbackCollapseDot = nil;
+static NSString *gFallbackCollapseIconSignature = nil;
+static BOOL gUsingFallbackCollapse = NO;
+static BOOL gFallbackCollapseTransitioning = NO;
+static NSUInteger gCollapseTransitionGeneration = 0;
 // 以下三组与 gBar.items 同序等长：validIndex、对应抖音按钮、tabID（取不到为 NSNull）。
 static NSArray<NSNumber *> *gItemKinds = nil;
 static NSArray *gItemButtons = nil;
@@ -295,6 +307,10 @@ static void DKGlassApplyStyle(UIUserInterfaceStyle style) API_AVAILABLE(ios(26.0
         gProfileKey.overrideUserInterfaceStyle = style;
         gProfileKey.effect = DKGlassMakeGlassEffect(style, YES);
     }
+    if (gFallbackCollapseKey) {
+        gFallbackCollapseKey.overrideUserInterfaceStyle = style;
+        if (gFallbackCollapseKey.effect) gFallbackCollapseKey.effect = DKGlassMakeGlassEffect(style, YES);
+    }
     // trait 变化未必触发布局，主动触发 platter 材质重算。
     [gDouyinBar setNeedsLayout];
 }
@@ -347,10 +363,12 @@ static void DKGlassSyncPlusInk(void) {
 
 static UIImage *DKGlassItemImage(NSString *tabID, NSString *title, BOOL selected, UIColor *color);
 static UIImage *DKGlassCircleImage(NSString *tabID);
+static void DKGlassSyncFallbackCollapseIcon(void);
 
 // 就地更新 image/selectedImage，避免重建 items 打断系统透镜动画。
 static void DKGlassApplyItemImages(void) {
     if (!gBar) return;
+    gFallbackCollapseIconSignature = nil;
     UIColor *selected = DKGlassInkColor(YES);
     UIColor *normal = DKGlassInkColor(NO);
     [gBar.items enumerateObjectsUsingBlock:^(UITabBarItem *item, NSUInteger index, __unused BOOL *stop) {
@@ -359,7 +377,7 @@ static void DKGlassApplyItemImages(void) {
         id tabID = index < gItemTabIDs.count ? gItemTabIDs[index] : nil;
         if (![tabID isKindOfClass:NSString.class]) tabID = nil;
         // 收缩态圆键显示选中项图标，其余项保持原样。
-        if (gCollapsed && item == gBar.selectedItem && DKTabBarHasIcon(tabID)) {
+        if (gCollapsed && item == gBar.selectedItem && (gProfileSelected || DKTabBarHasIcon(tabID))) {
             item.image = item.selectedImage = DKGlassCircleImage(gProfileSelected ? @"homepage_profile" : tabID);
             return;
         }
@@ -367,6 +385,7 @@ static void DKGlassApplyItemImages(void) {
         item.selectedImage = gProfileSelected ? item.image
             : DKGlassItemImage(tabID, title, YES, selected);
     }];
+    DKGlassSyncFallbackCollapseIcon();
 }
 
 // 读取抖音当前选中按钮文字色作为页面底色明暗判据（排除拍摄按钮，未选中按钮可能半透明）。
@@ -501,6 +520,24 @@ static UIImage *DKGlassCircleImage(NSString *tabID) {
         imageWithTintColor:DKGlassInkColor(YES) renderingMode:UIImageRenderingModeAlwaysOriginal];
 }
 
+static void DKGlassSyncFallbackCollapseIcon(void) {
+    if (!gFallbackCollapseIcon) return;
+    UITabBarItem *item = gBar.selectedItem;
+    NSUInteger index = item ? [gBar.items indexOfObjectIdenticalTo:item] : NSNotFound;
+    id tabID = index < gItemTabIDs.count ? gItemTabIDs[index] : nil;
+    if (![tabID isKindOfClass:NSString.class]) tabID = nil;
+    if (gProfileSelected) tabID = @"homepage_profile";
+    NSString *title = gProfileSelected ? @"我" : item.accessibilityLabel;
+    NSString *signature = [NSString stringWithFormat:@"%@|%@|%ld|%ld", tabID ?: @"", title ?: @"", (long)gInkStyle, (long)DKTabBarCurrentStyle()];
+    if ([gFallbackCollapseIconSignature isEqualToString:signature]) return;
+    gFallbackCollapseIconSignature = signature;
+    UIImage *image = DKTabBarHasIcon(tabID) ? DKGlassCircleImage(tabID) : item.selectedImage ?: item.image;
+    gFallbackCollapseIcon.image = image ?: [UIImage systemImageNamed:@"house.fill"];
+    gFallbackCollapseIcon.tintColor = DKGlassInkColor(YES);
+    gFallbackCollapseHit.accessibilityLabel = title.length
+        ? [NSString stringWithFormat:@"展开底栏，当前%@", title] : @"展开底栏";
+}
+
 static UIImage *DKGlassItemImage(NSString *tabID, NSString *title, BOOL selected, UIColor *color) {
     if (DKGlassTriPodEnabled() && DKTabBarHasIcon(tabID)) {
         // 三段式底栏采用简洁单图标，首页选中时使用抖音标志红突出显示
@@ -609,6 +646,7 @@ static void DKGlassSyncPlusIcon(UIView *button) {
 - (void)quickBoltDidLongPress:(UILongPressGestureRecognizer *)gesture;
 - (void)quickPlaneDidTap;
 - (void)profileKeyDidTap;
+- (void)expandCollapsedBar;
 @end
 
 @interface DKGlassQuickButton : UIButton
@@ -625,6 +663,8 @@ static void DKGlassSyncPlusIcon(UIView *button) {
 @end
 
 @implementation DKGlassTabBarProxy
+
+- (void)expandCollapsedBar { DKGlassTabBarSetCollapsed(NO); }
 
 // 拍摄不是页面，走抖音自己的拍摄回调，传它自己的按钮。
 - (void)plusKeyDidTap {
@@ -782,6 +822,7 @@ static void DKGlassSyncBadges(void) {
     }
     BOOL hideDot = !unread || DKPrefBool(DKKeyGlassTabBarCollapseHideDot);
     if (gCollapseDot.hidden != hideDot) gCollapseDot.hidden = hideDot;
+    if (gFallbackCollapseDot.hidden != hideDot) gFallbackCollapseDot.hidden = hideDot;
 }
 
 #pragma mark - 内容镜像
@@ -894,6 +935,7 @@ static BOOL DKGlassSyncItems(UITabBarController *controller, NSArray *buttons) {
     }
 
     DKGlassSyncBadges();
+    DKGlassSyncFallbackCollapseIcon();
     return rebuilt;
 }
 
@@ -1019,6 +1061,25 @@ static UIVisualEffectView *DKGlassMakeQuickPill(id target) API_AVAILABLE(ios(26.
     return pill;
 }
 
+static UIVisualEffectView *DKGlassMakeFallbackCollapseKey(id target) API_AVAILABLE(ios(26.0)) {
+    UIVisualEffectView *key = [[UIVisualEffectView alloc] initWithEffect:nil];
+    key.cornerConfiguration = [UICornerConfiguration capsuleConfiguration];
+    key.hidden = YES;
+    gFallbackCollapseIcon = [UIImageView new];
+    gFallbackCollapseIcon.contentMode = UIViewContentModeScaleAspectFit;
+    [key.contentView addSubview:gFallbackCollapseIcon];
+    gFallbackCollapseDot = [UIView new];
+    gFallbackCollapseDot.backgroundColor = UIColor.systemRedColor;
+    gFallbackCollapseDot.hidden = YES;
+    gFallbackCollapseDot.userInteractionEnabled = NO;
+    [key.contentView addSubview:gFallbackCollapseDot];
+    gFallbackCollapseHit = [UIButton buttonWithType:UIButtonTypeCustom];
+    gFallbackCollapseHit.accessibilityLabel = @"展开底栏";
+    [gFallbackCollapseHit addTarget:target action:@selector(expandCollapsedBar) forControlEvents:UIControlEventTouchUpInside];
+    [key.contentView addSubview:gFallbackCollapseHit];
+    return key;
+}
+
 static UIVisualEffectView *DKGlassMakeProfileKey(id target) API_AVAILABLE(ios(26.0)) {
     UIVisualEffectView *key =
         [[UIVisualEffectView alloc] initWithEffect:DKGlassMakeGlassEffect(gGlassStyle, YES)];
@@ -1063,7 +1124,7 @@ static Class DKGlassPlatterClass(void) {
 // 胶囊在控制器还没有页面时宽度为 0，不能按宽度区分。
 static BOOL DKGlassIsCollapseShape(UIView *platter) {
     CGSize size = platter.bounds.size;
-    return size.width == size.height;
+    return size.width > 1.0 && size.height > 1.0 && fabs(size.width - size.height) <= 1.0;
 }
 
 static UIView *DKGlassFindPlatter(UIView *root) {
@@ -1188,7 +1249,7 @@ NSString *DKGlassGeometryStatus(void) {
     if (!gBar) return @"未建立（功能关闭或尚未布局）";
     return [NSString stringWithFormat:
             @"项目 %lu / 参考 %lu · 胶囊目标 %.1f 实测 %.1f · 按钮宽 %.1f 首距 %.1f 高 %.1f · 内缩 %.1f（%@）"
-            @" · 尺寸 高 %ld%% 长 %ld%% 拍摄 %ld%% · 胶囊显示 %@ 圆键 %@ · 动态收缩 档位 %ld 状态 %@",
+            @" · 尺寸 高 %ld%% 长 %ld%% 拍摄 %ld%% · 胶囊显示 %@ 圆键 %@ · 动态收缩 档位 %ld 状态 %@ 路径 %@",
             (unsigned long)gGeometryCount, (unsigned long)gGeometryReference, gGeometryTarget, gGeometryMeasured,
             gMetrics.buttonWidth, gMetrics.buttonPad, gMetrics.height, gMetrics.inset,
             gInsetMeasured ? @"实测" : @"兜底",
@@ -1196,7 +1257,7 @@ NSString *DKGlassGeometryStatus(void) {
             (long)DKAdjustValue(DKKeyGlassTabBarPlusSize),
             gPlatter ? NSStringFromCGRect([gPlatter convertRect:gPlatter.bounds toView:gBar.superview]) : @"-",
             gPlusKey.isHidden ? @"隐藏" : NSStringFromCGRect(gPlusKey.frame),
-            (long)gHostSide, gCollapsed ? @"收缩" : @"展开"];
+            (long)gHostSide, gCollapsed ? @"收缩" : @"展开", gUsingFallbackCollapse ? @"独立玻璃圆键" : @"系统"];
 }
 
 // 圆键内容与角标是底板的嵌套类，按类名后缀区分。系统角标隐藏，未读由内容层里的红点表示：
@@ -1237,26 +1298,31 @@ static void DKGlassPrepareCollapseContent(UIView *collapse) {
     if (!CGRectEqualToRect(gCollapseDot.frame, dotFrame)) gCollapseDot.frame = dotFrame;
 }
 
-// 圆键直径等于胶囊高度。按档位确定圆键左缘在抖音底栏内的 x，再换算到 UITabBar 坐标，作为系统形变终点。
-// capsuleLeft 是胶囊左缘在抖音底栏内的 x，capsuleX 是胶囊左缘在 UITabBar 内的 x。
-static void DKGlassPlaceCollapsePlatter(UIView *collapse, CGFloat barWidth, CGFloat capsuleLeft,
-                                        CGFloat capsuleX, CGFloat scale) {
-    if (!collapse) return;
+// 圆键直径等于胶囊高度。先在抖音底栏排好位置，再转到原生圆底的真实父视图坐标。
+static void DKGlassPlaceCollapsePlatter(UIView *collapse, CGFloat barWidth, CGFloat scale) {
     CGFloat side = gMetrics.height;
     CGFloat diameter = side * scale;
-    CGFloat targetX = gMetrics.inset;
-    switch (gHostSide) {
-        case DKTabBarCollapseSideRight:
-            targetX = barWidth - gMetrics.inset - diameter;
-            break;
-        case DKTabBarCollapseSideCenter:
-            targetX = (barWidth - diameter) / 2.0;
-            break;
-        case DKTabBarCollapseSideOff:
-        case DKTabBarCollapseSideLeft:
-            break;
+    CGRect target = DKTabBarCollapseCircleFrame(CGRectMake(0.0, 0.0, barWidth, gDouyinBar.bounds.size.height),
+        gMetrics.inset, gMetrics.top + gMetrics.height, diameter, (int)gHostSide);
+    if (gFallbackCollapseKey) {
+        if (!CGRectEqualToRect(gFallbackCollapseKey.frame, target)) gFallbackCollapseKey.frame = target;
+        CGFloat iconSide = MIN(kDKItemIconSide * scale, target.size.width * 0.6);
+        CGRect icon = CGRectMake((target.size.width - iconSide) / 2.0,
+                                 (target.size.height - iconSide) / 2.0, iconSide, iconSide);
+        if (!CGRectEqualToRect(gFallbackCollapseIcon.frame, icon)) gFallbackCollapseIcon.frame = icon;
+        if (!CGRectEqualToRect(gFallbackCollapseHit.frame, gFallbackCollapseKey.bounds)) {
+            gFallbackCollapseHit.frame = gFallbackCollapseKey.bounds;
+        }
+        CGFloat dotSide = MIN(kDKCollapseDotSide * scale, target.size.width * 0.2);
+        CGRect dot = CGRectMake(CGRectGetMidX(icon) + kDKCollapseDotIconOffsetRatio.x * iconSide - dotSide / 2.0,
+                                CGRectGetMidY(icon) + kDKCollapseDotIconOffsetRatio.y * iconSide - dotSide / 2.0,
+                                dotSide, dotSide);
+        gFallbackCollapseDot.layer.cornerRadius = dotSide / 2.0;
+        if (!CGRectEqualToRect(gFallbackCollapseDot.frame, dot)) gFallbackCollapseDot.frame = dot;
     }
-    gCollapseFrame = CGRectMake(capsuleX + (targetX - capsuleLeft) / scale, gMetrics.top, side, side);
+    if (!collapse || !collapse.superview) return;
+    // 原生圆底的父视图不保证与 UITabBar 同原点，必须换算到它真正的 frame 坐标。
+    gCollapseFrame = [gDouyinBar convertRect:target toView:collapse.superview];
     gCollapsePlatter = collapse;
     if (!CGRectEqualToRect(collapse.frame, gCollapseFrame)) collapse.frame = gCollapseFrame;
     DKGlassPrepareCollapseContent(collapse);
@@ -1277,15 +1343,23 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
     BOOL available = gPlusButton != nil;
     BOOL triPod = DKGlassTriPodEnabled();
     BOOL showProfile = triPod && gProfileButton != nil;
+    BOOL fallbackVisible = gUsingFallbackCollapse && (gCollapsed || gFallbackCollapseTransitioning);
+    UIView *host = DKGlassHostView();
+    if (host.isHidden != fallbackVisible) host.hidden = fallbackVisible;
+    if (gFallbackCollapseKey && gFallbackCollapseKey.hidden == fallbackVisible) gFallbackCollapseKey.hidden = !fallbackVisible;
     BOOL hidePlusKey = triPod || !available;
+    hidePlusKey = hidePlusKey || fallbackVisible;
     if (gPlusKey.isHidden != hidePlusKey) gPlusKey.hidden = hidePlusKey;
-    if (gQuickPill.isHidden == triPod) gQuickPill.hidden = !triPod;
-    if (gProfileKey.isHidden == showProfile) gProfileKey.hidden = !showProfile;
+    BOOL hideQuick = !triPod || fallbackVisible;
+    BOOL hideProfile = !showProfile || fallbackVisible;
+    if (gQuickPill.isHidden != hideQuick) gQuickPill.hidden = hideQuick;
+    if (gProfileKey.isHidden != hideProfile) gProfileKey.hidden = hideProfile;
+    gPlusKey.userInteractionEnabled = gQuickPill.userInteractionEnabled = gProfileKey.userInteractionEnabled = !gCollapsed && !gFallbackCollapseTransitioning;
+    gPlusKey.accessibilityElementsHidden = gQuickPill.accessibilityElementsHidden = gProfileKey.accessibilityElementsHidden = gCollapsed || gFallbackCollapseTransitioning;
 
     CGFloat capsuleScale = DKGlassSizeFactor(DKKeyGlassTabBarCapsuleHeight);
     CGFloat length = DKGlassSizeFactor(DKKeyGlassTabBarCapsuleLength);
     NSUInteger count = gBar.items.count;
-    UIView *host = DKGlassHostView();
     UIView *platterView = nil;
     for (NSUInteger pass = 0; pass < 2; pass++) {
         gGeometryTarget = DKGlassCapsuleWidth(count, reference, size.width, length);
@@ -1349,7 +1423,7 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
         if (!CGPointEqualToPoint(host.center, center)) host.center = center;
         CGAffineTransform transform = CGAffineTransformMakeScale(effectiveScale, effectiveScale);
         if (!CGAffineTransformEqualToTransform(host.transform, transform)) host.transform = transform;
-        DKGlassPlaceCollapsePlatter(collapsePlatter, size.width, left, capsuleX, effectiveScale);
+        DKGlassPlaceCollapsePlatter(collapsePlatter, size.width, effectiveScale);
         DKGlassPadElementsLayout(douyinBar, groupFrame);
 
         CGFloat podAlpha = gCollapsed ? 0.0 : 1.0;
@@ -1403,7 +1477,7 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
     if (!CGPointEqualToPoint(host.center, center)) host.center = center;
     CGAffineTransform transform = CGAffineTransformMakeScale(capsuleScale, capsuleScale);
     if (!CGAffineTransformEqualToTransform(host.transform, transform)) host.transform = transform;
-    DKGlassPlaceCollapsePlatter(collapsePlatter, size.width, left, capsuleX, capsuleScale);
+    DKGlassPlaceCollapsePlatter(collapsePlatter, size.width, capsuleScale);
     DKGlassPadElementsLayout(douyinBar, groupFrame);
     if (!available) return;
 
@@ -1476,6 +1550,16 @@ static void DKGlassTeardown(AWENormalModeTabBar *douyinBar, NSArray *buttons) {
     [gPlusKey removeFromSuperview];
     [gQuickPill removeFromSuperview];
     [gProfileKey removeFromSuperview];
+    [gFallbackCollapseKey.layer removeAllAnimations];
+    [gFallbackCollapseKey removeFromSuperview];
+    gCollapseTransitionGeneration++;
+    gFallbackCollapseKey = nil;
+    gFallbackCollapseIcon = nil;
+    gFallbackCollapseHit = nil;
+    gFallbackCollapseDot = nil;
+    gFallbackCollapseIconSignature = nil;
+    gUsingFallbackCollapse = NO;
+    gFallbackCollapseTransitioning = NO;
     gBarHost.delegate = nil;
     gBarHost = nil;
     gHostSide = DKTabBarCollapseSideOff;
@@ -1528,7 +1612,8 @@ static void DKGlassMakeBar(DKTabBarCollapseSide side, CGRect frame) API_AVAILABL
     }
     gBarHost = [[UITabBarController alloc] init];
     gBarHost.delegate = gProxy;
-    gBarHost.tabBarMinimizeBehavior = UITabBarMinimizeBehaviorOnScrollDown;
+    // 由我们的手势统一驱动，避免系统自行收起而三段侧键仍停在展开态。
+    gBarHost.tabBarMinimizeBehavior = UITabBarMinimizeBehaviorNever;
     gBarHost.view.backgroundColor = UIColor.clearColor;
     gBarHost.view.frame = frame;
     gBar = gBarHost.tabBar;
@@ -1574,8 +1659,9 @@ static void DKGlassUpdate(AWENormalModeTabBar *douyinBar) API_AVAILABLE(ios(26.0
         gPlusKey = DKGlassMakePlusKey(gProxy);
         gQuickPill = DKGlassMakeQuickPill(gProxy);
         gProfileKey = DKGlassMakeProfileKey(gProxy);
+        if (side != DKTabBarCollapseSideOff) gFallbackCollapseKey = DKGlassMakeFallbackCollapseKey(gProxy);
     }
-    if (gBarHost) DKTabBarCollapseAttach(controller.view);
+    if (side != DKTabBarCollapseSideOff) DKTabBarCollapseAttach(controller.view);
 
     // 作为子视图挂在抖音底栏内：显隐/透明度/位置全部随父视图继承。
     UIView *host = DKGlassHostView();
@@ -1583,12 +1669,14 @@ static void DKGlassUpdate(AWENormalModeTabBar *douyinBar) API_AVAILABLE(ios(26.0
     if (gPlusKey.superview != douyinBar) [douyinBar addSubview:gPlusKey];
     if (gQuickPill.superview != douyinBar) [douyinBar addSubview:gQuickPill];
     if (gProfileKey.superview != douyinBar) [douyinBar addSubview:gProfileKey];
+    if (gFallbackCollapseKey && gFallbackCollapseKey.superview != douyinBar) [douyinBar addSubview:gFallbackCollapseKey];
     // 置顶兜底——其他插件遍历底栏子视图后可能改动层级。圆键在胶囊之上。
-    if (douyinBar.subviews.lastObject != gProfileKey) {
+    if (douyinBar.subviews.lastObject != (gFallbackCollapseKey ?: gProfileKey)) {
         [douyinBar bringSubviewToFront:host];
         [douyinBar bringSubviewToFront:gPlusKey];
         [douyinBar bringSubviewToFront:gQuickPill];
         [douyinBar bringSubviewToFront:gProfileKey];
+        if (gFallbackCollapseKey) [douyinBar bringSubviewToFront:gFallbackCollapseKey];
     }
 
     DKGlassObserveStyle(douyinBar);
@@ -1611,8 +1699,11 @@ void DKGlassTabBarRefresh(void) {
 
 #pragma mark - 动态收缩
 
-// 拍摄键与系统形变同时淡入淡出；形变本身由 UIKit 完成。
+// 拍摄键与三段侧键跟随系统形变，收起后立即停用命中与无障碍入口。
 static void DKGlassAnimatePlusKey(void) {
+    BOOL enabled = !gCollapsed;
+    gPlusKey.userInteractionEnabled = gQuickPill.userInteractionEnabled = gProfileKey.userInteractionEnabled = enabled;
+    gPlusKey.accessibilityElementsHidden = gQuickPill.accessibilityElementsHidden = gProfileKey.accessibilityElementsHidden = !enabled;
     [UIView animateWithDuration:0.4 delay:0.0 usingSpringWithDamping:0.86 initialSpringVelocity:0.0
                         options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
                      animations:^{
@@ -1624,40 +1715,135 @@ static void DKGlassAnimatePlusKey(void) {
     DKAudioVisualizerLayout(gDouyinBar);
 }
 
-// 系统没有公开手动收缩的方法，入口在 visual provider。系统改名时不收缩，底栏保持展开。
-void DKGlassTabBarSetCollapsed(BOOL collapsed) {
-    if (collapsed == gCollapsed || !gCollapsePlatter) return;
+// 只调用已确认 ABI 的私有入口；缺少入口或圆底时可使用公开 UIView/UIGlassEffect 圆键。
+static id DKGlassNativeCollapseProvider(void) {
+    if (!gBarHost || !gCollapsePlatter || ![gCollapsePlatter isDescendantOfView:gBar]) return nil;
     static Ivar providerIvar;
     static dispatch_once_t once;
     dispatch_once(&once, ^{ providerIvar = class_getInstanceVariable(UITabBar.class, "_visualProvider"); });
-    id provider = providerIvar ? object_getIvar(gBar, providerIvar) : nil;
+    const char *type = providerIvar ? ivar_getTypeEncoding(providerIvar) : NULL;
+    if (!type || type[0] != '@') return nil;
+    id provider = object_getIvar(gBar, providerIvar);
     SEL selector = NSSelectorFromString(@"setMinimized:");
-    if (![provider respondsToSelector:selector]) return;
+    Method method = provider ? class_getInstanceMethod(object_getClass(provider), selector) : NULL;
+    NSMethodSignature *signature = method ? [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(method)] : nil;
+    if (signature.numberOfArguments != 3 || strcmp(signature.methodReturnType, "v") != 0
+        || strcmp([signature getArgumentTypeAtIndex:2], @encode(BOOL)) != 0) return nil;
+    return provider;
+}
+
+static void DKGlassSetFallbackCollapsed(BOOL collapsed) API_AVAILABLE(ios(26.0)) {
+    if (!gFallbackCollapseKey) return;
+    if (gBarHost) {
+        // 私有 provider 失效后不再依赖其隐藏状态，展开态退回公开 UITabBar。
+        UITabBarController *oldHost = gBarHost;
+        NSArray<UITabBarItem *> *items = gBar.items;
+        UITabBarItem *selected = gBar.selectedItem;
+        [oldHost.view removeFromSuperview];
+        oldHost.delegate = nil;
+        oldHost.viewControllers = @[];
+        gBarHost = nil;
+        gBar = [[UITabBar alloc] initWithFrame:gDouyinBar.bounds];
+        gBar.delegate = gProxy;
+        gBar.overrideUserInterfaceStyle = gGlassStyle;
+        gBar.items = items;
+        gBar.selectedItem = selected;
+        gPlatter = nil;
+        gCollapsePlatter = nil;
+        gCollapseDot = nil;
+        gMeasuredPlatterFrame = CGRectZero;
+    }
+    gUsingFallbackCollapse = YES;
+    gCollapsed = collapsed;
+    gFallbackCollapseTransitioning = YES;
+    NSUInteger generation = ++gCollapseTransitionGeneration;
+    // 原生失败时带来的 item 可能仍是圆键图；展开时恢复完整标题/图标样式。
+    DKGlassApplyItemImages();
+    DKGlassTabBarRefresh();
+    gFallbackCollapseHit.enabled = collapsed;
+    NSTimeInterval duration = UIAccessibilityIsReduceMotionEnabled() ? 0.0 : 0.22;
+    // 不对玻璃或其祖先做 alpha 动画；材质按 UIKit 的 effect 动画显隐。
+    [UIView animateWithDuration:duration delay:0.0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
+                     animations:^{
+        gFallbackCollapseKey.effect = collapsed ? DKGlassMakeGlassEffect(gGlassStyle, YES) : nil;
+    } completion:^(__unused BOOL finished) {
+        if (generation != gCollapseTransitionGeneration) return;
+        gFallbackCollapseTransitioning = NO;
+        if (!collapsed) {
+            gUsingFallbackCollapse = NO;
+            gFallbackCollapseKey.hidden = YES;
+        }
+        DKGlassTabBarRefresh();
+    }];
+    DKRuntimeLogEvent(@"tab_bar", @"collapse_changed", @{@"collapsed": @(collapsed), @"backend": @"glass_circle", @"side": @(gHostSide)});
+}
+
+void DKGlassTabBarSetCollapsed(BOOL collapsed) {
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ DKGlassTabBarSetCollapsed(collapsed); });
+        return;
+    }
+    if (!gBar || gHostSide == DKTabBarCollapseSideOff || collapsed == gCollapsed) return;
+    if (collapsed) DKQuickActionsMenuDismiss();
+    if (gUsingFallbackCollapse) {
+        if (@available(iOS 26.0, *)) DKGlassSetFallbackCollapsed(collapsed);
+        return;
+    }
+    id provider = nil;
+    @try { provider = DKGlassNativeCollapseProvider(); } @catch (__unused NSException *exception) {}
+    if (!provider) {
+        if (@available(iOS 26.0, *)) DKGlassSetFallbackCollapsed(collapsed);
+        return;
+    }
 
     // 图片先换好：圆键沿用选中项的图。
     gCollapsed = collapsed;
     DKGlassApplyItemImages();
-    ((void (*)(id, SEL, BOOL))objc_msgSend)(provider, selector, collapsed);
+    NSUInteger generation = ++gCollapseTransitionGeneration;
+    @try {
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(provider, NSSelectorFromString(@"setMinimized:"), collapsed);
+    } @catch (__unused NSException *exception) {
+        if (@available(iOS 26.0, *)) DKGlassSetFallbackCollapsed(collapsed);
+        return;
+    }
     DKGlassAnimatePlusKey();
+    DKRuntimeLogEvent(@"tab_bar", @"collapse_changed", @{@"collapsed": @(collapsed), @"backend": @"native", @"side": @(gHostSide)});
+    if (collapsed) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.55 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (generation != gCollapseTransitionGeneration || !gCollapsed || gUsingFallbackCollapse) return;
+        UIView *circle = gCollapsePlatter;
+        BOOL displayed = circle.window != nil;
+        if (displayed && !CGRectIntersectsRect([circle convertRect:circle.bounds toView:circle.window], circle.window.bounds)) displayed = NO;
+        for (UIView *view = circle; view; view = view.superview) {
+            if (view.hidden || view.alpha <= 0.01) { displayed = NO; break; }
+        }
+        if (displayed) return;
+        // 有入口但当前系统未建立可见圆底时，恢复系统状态后转独立圆键。
+        gUsingFallbackCollapse = YES;
+        @try { ((void (*)(id, SEL, BOOL))objc_msgSend)(provider, NSSelectorFromString(@"setMinimized:"), NO); }
+        @catch (__unused NSException *exception) {}
+        if (@available(iOS 26.0, *)) DKGlassSetFallbackCollapsed(YES);
+    });
 }
 
 // 点圆键由系统直接展开，胶囊一显示就同步状态，拍摄键与系统形变同时开始。
 void DKGlassTabBarPlatterDidShow(UIView *platter) {
-    if (!gCollapsed || platter != gPlatter) return;
+    if (gUsingFallbackCollapse || !gCollapsed || platter != gPlatter) return;
     gCollapsed = NO;
+    gCollapseTransitionGeneration++;
     DKGlassApplyItemImages();
     DKGlassAnimatePlusKey();
 }
 
 UIView *DKGlassTabBarCollapsePlatter(void) {
-    return gCollapsePlatter;
+    return gUsingFallbackCollapse ? gFallbackCollapseKey : gCollapsePlatter;
 }
 
 CGRect DKGlassTabBarCollapseFrame(void) {
-    return gCollapseFrame;
+    return gUsingFallbackCollapse ? gFallbackCollapseKey.frame : gCollapseFrame;
 }
 
 UIView *DKGlassTabBarCollapsedHitView(void) {
+    if (gUsingFallbackCollapse && (gCollapsed || gFallbackCollapseTransitioning)) return gFallbackCollapseKey;
     return gCollapsed ? gCollapsePlatter : nil;
 }
 
@@ -1740,6 +1926,7 @@ UIView *DKGlassTabBarCollapsedHitView(void) {
 #pragma mark - 设置项注册
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyGlassTabBar, ^AWESettingItemModel *{
         // 选定后立刻生效，不必等抖音下一次布局。
         AWESettingItemModel *item = DKMakeGlassChoice(DKKeyGlassTabBar, DKKeyGlassTabBarClear, @"悬浮玻璃底栏", ^{

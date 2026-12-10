@@ -1,5 +1,6 @@
 #import "DKRuntimeLog.h"
 #import "DKKeys.h"
+#import "DKRuntimeLoadGuard.h"
 #import <errno.h>
 #import <fcntl.h>
 #import <math.h>
@@ -163,7 +164,7 @@ void DKRuntimeLogEvent(NSString *module, NSString *event, NSDictionary *fields) 
         @autoreleasepool {
             if (atomic_load_explicit(&gLogEnabled, memory_order_relaxed)) {
                 DKLogAppend(@{@"time": [gLogFormatter stringFromDate:date], @"session": gLogSession,
-                              @"module": category, @"event": name, @"mainThread": @(main), @"fields": details});
+                              @"pid": @(getpid()), @"module": category, @"event": name, @"mainThread": @(main), @"fields": details});
             }
             atomic_fetch_sub_explicit(&gPendingEvents, 1, memory_order_relaxed);
         }
@@ -188,7 +189,7 @@ void DKRuntimeLogEventThrottled(NSString *module, NSString *event, NSDictionary 
 static NSDictionary *DKLogEnvironment(void) {
     return @{@"plugin": DK_VERSION, @"app": [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"",
              @"build": [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"] ?: @"",
-             @"system": NSProcessInfo.processInfo.operatingSystemVersionString};
+             @"system": NSProcessInfo.processInfo.operatingSystemVersionString, @"pid": @(getpid())};
 }
 
 void DKRuntimeLogInstall(void) {
@@ -201,6 +202,8 @@ void DKRuntimeLogInstall(void) {
         }
     });
     DKRuntimeLogEvent(@"runtime", @"session_started", DKLogEnvironment());
+    DKRuntimeLogEvent(@"runtime", @"image_context", DKRuntimeLoadGuardDiagnostics());
+    for (NSDictionary *image in DKRuntimeLoadGuardLoadedImages()) DKRuntimeLogEvent(@"runtime", @"plugin_image", image);
 }
 
 void DKRuntimeLogSetEnabled(BOOL enabled) {
@@ -214,6 +217,18 @@ static NSString *DKLogReadOnQueue(void) {
     NSDictionary *environment = DKLogEnvironment();
     NSMutableString *text = [NSMutableString stringWithFormat:@"Douyin-Assistant %@ 诊断日志\n记录状态：%@；总容量上限：512 KiB\nApp %@ (%@)；系统 %@\n丢弃的过量事件：%u\n\n",
                             DK_VERSION, DKRuntimeLogEnabled() ? @"开启" : @"关闭", environment[@"app"], environment[@"build"], environment[@"system"], atomic_load(&gDroppedEvents)];
+    NSDictionary *imageContext = DKRuntimeLoadGuardDiagnostics();
+    NSArray<NSDictionary *> *loadedImages = DKRuntimeLoadGuardLoadedImages();
+    [text appendFormat:@"当前进程：%@；本插件映像：%@；主映像：%@；相关映像：%lu\n",
+        imageContext[@"pid"], imageContext[@"name"], [imageContext[@"primary_image"] boolValue] ? @"是" : @"否", (unsigned long)loadedImages.count];
+    for (NSDictionary *image in loadedImages) {
+        NSMutableString *path = [NSMutableString string];
+        for (NSUInteger index = 0; index < [image[@"path_parts"] unsignedIntegerValue]; index++) {
+            [path appendString:image[[NSString stringWithFormat:@"path_%lu", (unsigned long)index]] ?: @""];
+        }
+        [text appendFormat:@"  映像 %@：%@%@\n", image[@"index"], path, [image[@"path_truncated"] boolValue] ? @"…" : @""];
+    }
+    [text appendString:@"\n"];
     if (gLogStorageError) [text appendFormat:@"日志存储错误：%@\n\n", gLogStorageError];
     for (NSNumber *previous in @[@YES, @NO]) {
         NSError *error = nil;

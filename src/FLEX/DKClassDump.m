@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKClassDump.m — ObjC 运行时类头文件生成与安全内省过滤。
 
 #import "DKClassDump.h"
@@ -25,6 +26,7 @@ static Class DKcNSProxy;
 
 __attribute__((constructor))
 static void DKClassDumpInit(void) {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKcNSObject = [NSObject class];
     DKcNSProxy = [NSProxy class];
 

@@ -18,13 +18,13 @@ UITabBar *DKGlassTabBarCurrent(void);
 /// 当前挂在抖音底栏下的玻璃底栏视图：动态收缩开启时是私有控制器的 view，否则是 UITabBar 本身。
 UIView *DKGlassBarHostCurrent(void);
 
-/// 动态收缩：切换收缩状态。形变由系统完成；系统入口不可用时保持展开。
+/// 动态收缩：优先系统形变，系统入口不可用时使用同材质独立圆键。
 void DKGlassTabBarSetCollapsed(BOOL collapsed);
 /// 底板被系统显示时调用：收缩状态下胶囊显示，说明点圆键开始展开，同步内部状态。
 void DKGlassTabBarPlatterDidShow(UIView *platter);
 /// 收缩底板；未建立时为 nil。
 UIView *DKGlassTabBarCollapsePlatter(void);
-/// 收缩底板在 UITabBar 内的位置与尺寸。UIKit 写入时一律换成这个值。
+/// 收缩底板在其实际父视图坐标中的位置与尺寸。
 CGRect DKGlassTabBarCollapseFrame(void);
 /// 收缩状态下接收触摸的圆键；未收缩时为 nil。
 UIView *DKGlassTabBarCollapsedHitView(void);

@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKTopBarSettings.xm — 顶栏入口相关设置项注册：入口档位、滑动屏蔽、玻璃尺寸与顶栏透明度。
 
 #import "DouyinHeaders.h"
@@ -15,6 +16,7 @@ static AWESettingItemModel *DKTopBarGlassSizeItem(NSString *key, NSString *title
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyTopBarGlass, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeGlassChoice(DKKeyTopBarGlass, DKKeyTopBarGlassClear, @"顶栏液态玻璃", ^{
             DKTopBarGlassRefresh();

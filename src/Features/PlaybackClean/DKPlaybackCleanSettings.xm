@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKPlaybackCleanSettings.xm — 播放页精简的设置项登记（昵称上方标签与底部相关栏目在各自目录子页登记）。
 
 #import "DKPlaybackClean.h"
@@ -11,6 +12,7 @@ static AWESettingItemModel *DKCleanSettingItem(NSString *key, NSString *title, N
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     NSArray<NSArray<NSString *> *> *items = @[
         // 播放页元素
         @[ DKKeyPlaybackFullscreenMode, @"全屏观看",

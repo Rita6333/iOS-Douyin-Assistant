@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKCommentStickerSave.xm — 评论表情长按菜单：在「添加到表情」后并列「保存表情包」，按评论模型保存原表情。
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
@@ -76,6 +77,7 @@ static id DKCommentForCell(UICollectionViewCell *cell) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyMediaSaveCommentSticker, ^AWESettingItemModel *{
         return DKMakeSwitch(DKKeyMediaSaveCommentSticker, @"保存评论区表情包",
                             @"长按评论表情的菜单、单击评论表情后的表情页里增加「保存表情包」；也可长按评论用「保存到相册」保存。动图存为 GIF。");

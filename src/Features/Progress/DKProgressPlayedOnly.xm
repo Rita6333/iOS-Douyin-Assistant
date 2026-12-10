@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKProgressPlayedOnly.xm — 进度条只显示已播段。
 
 #import "DKProgressPlayedOnly.h"
@@ -52,6 +53,7 @@ NSString *DKProgressPlayedOnlyStatus(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     %init;
     DKSettingsRegister(DKKeyProgressPlayedOnly, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeSwitch(DKKeyProgressPlayedOnly, @"进度条只显示已播时长",

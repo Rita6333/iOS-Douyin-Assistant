@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 #import "DY778Enhancements.h"
 #import "DY778Core.h"
 #import "DY778EditHistory.h"
@@ -36,6 +37,7 @@ static void DY778InstallModules(void) {
     DY778InstallListClear();
 }
 __attribute__((constructor)) static void DY778Start(void) {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     @autoreleasepool {
         NSBundle *bundle = NSBundle.mainBundle;
         if ([bundle.bundlePath.pathExtension isEqualToString:@"appex"] ||

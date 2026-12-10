@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKCommentMenuGrid.xm — 评论长按菜单等宽宫格与格内内容排版。
 
 #import "DouyinHeaders.h"
@@ -418,6 +419,7 @@ static void DKGridResetCell(UIView *cell) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     Class section = NSClassFromString(kDKCommentNormalSectionClass);
     SEL size = @selector(sizeForItemAtIndex:model:collectionViewSize:);
     SEL config = @selector(configCell:index:model:);

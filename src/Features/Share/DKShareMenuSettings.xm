@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKShareMenuSettings.xm — 分享面板精简：动态目录中的每个功能按钮独立移除，选择进入配置备份。
 #import "DKKeys.h"
 #import "DKSettings.h"
@@ -19,6 +20,7 @@ static void DKOpenShareMenuPage(UIViewController *presenter) {
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyShareMenu, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeAction(DKKeyShareMenu, @"分享面板精简", nil,
             ^(__unused AWESettingItemModel *it, UIViewController *presenter) {

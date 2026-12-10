@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKProgressTime.xm — 进度条旁显示已播与总时长，按进度条实际 frame 摆放读数。
 
 #import "DKProgressTime.h"
@@ -478,6 +479,7 @@ void DKProgressTimeLayoutContainer(UIView *container) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     %init;
     DKSettingsRegister(DKKeyProgressTimeStyle, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKSettingsWithInfo(

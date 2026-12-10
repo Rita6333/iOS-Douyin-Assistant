@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKUnreadBadge.xm — 未读红点移除：按父容器区分底栏、顶栏频道与左侧栏三处 DUXBadge，各由独立开关控制。
 // 接管 setHidden: 记录宿主原值并写 YES，在挂入视图树/窗口时补齐；关闭开关后写回原值并触发布局重算。
 
@@ -125,6 +126,7 @@ static AWESettingItemModel *DKUnreadBadgeSwitch(NSString *key, NSString *title, 
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     %init;
     DKSettingsRegister(DKKeyTabBarRemoveBadge, ^AWESettingItemModel *{
         return DKUnreadBadgeSwitch(DKKeyTabBarRemoveBadge, @"移除底栏未读红点",

@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKSettingsMigration.m — 旧布尔开关向三档单选模式键的一次性存储迁移。
 
 #import <Foundation/Foundation.h>
@@ -30,5 +31,6 @@ static void DKMigrateSwitchesToModes(void) {
 
 __attribute__((constructor))
 static void DKSettingsMigrationCtor(void) {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKMigrateSwitchesToModes();
 }

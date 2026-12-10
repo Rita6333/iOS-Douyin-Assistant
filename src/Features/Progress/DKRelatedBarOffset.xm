@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKRelatedBarOffset.xm — 通过原生底部容器归属定位底部相关栏目，叠加 transform 上移，命中区域随栏目移动。
 #import "DKRelatedBarOffset.h"
 #import "DKProgressOffset.h"
@@ -47,6 +48,7 @@ NSString *DKRelatedBarOffsetStatus(void) {
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyRelatedBarOffset, ^{
         AWESettingItemModel *item = DKMakeAdjustSliderWithNote(DKKeyRelatedBarOffset, @"底部相关栏目上移",
             @"上移：0 pt 为抖音原位。", ^NSString *(NSInteger value) { return DKRelatedBarOffsetNote(value); },

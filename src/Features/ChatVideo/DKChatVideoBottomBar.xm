@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKChatVideoBottomBar.xm — 作品详情页底栏移除（好友页/搜索页/用户作品页）及视频全屏下的底栏背景透明化。
 // 评论输入栏显隐归 DKCommentBottomBar 统一接管，本文件只写它的 backgroundColor 与 opaque。
 
@@ -167,6 +168,7 @@ static void DKApplyDetailBarTransparency(AWECommentInputBackgroundView *bar) {
 #pragma mark - 设置项注册
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     %init;
     Class coordinatorClass = NSClassFromString(@"AWEAwemeDetailBottomBarCoordinator");
     if (class_getInstanceMethod(coordinatorClass, @selector(updateBottomBarBackgroundViewWithBottomBarView:))

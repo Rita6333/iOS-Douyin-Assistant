@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKSearchFooterHooks.xm — 榜单末尾的完整榜单入口：限定搜索中间页卡片，同时阻断 Lynx 命中。
 #import "DKSearchClean.h"
 #import "DKKeys.h"
@@ -66,3 +67,8 @@ static void DKSearchApplyFooter(LynxUI *ui) {
     return %orig;
 }
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

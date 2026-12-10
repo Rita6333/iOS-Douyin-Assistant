@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKLongPressMenuSettings.xm — 「作品长按菜单」「评论长按菜单」两个设置子页入口，子页含宫格排列与按目录逐项的移除开关。
 
 #import "DouyinHeaders.h"
@@ -97,6 +98,7 @@ static void DKRegisterMenu(DKLongPressMenuKind kind, NSString *key, NSString *hi
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKRegisterMenu(DKLongPressMenuFeed, DKKeyFeedMenu, DKKeyFeedMenuHidePrefix);
     DKRegisterMenu(DKLongPressMenuComment, DKKeyCommentMenu, DKKeyCommentMenuHidePrefix);
 }

@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKComposeTouchRemap.xm — Compose 渲染视图布局挂钩与触控点重映射实现。
 
 #import "DKComposeTouchRemap.h"
@@ -113,6 +114,7 @@ void DKComposeSetTouchRegions(UIView *touchView, NSArray<DKComposeTouchRegion *>
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     Class renderClass = objc_getClass("DanceUICompose.ComposeRenderingUIViewImpl");
     if (renderClass) %init(DKComposeHooks, DKComposeRenderView=renderClass);
     Class rowClass = objc_getClass("DanceUI._RenderNodeLayerView");

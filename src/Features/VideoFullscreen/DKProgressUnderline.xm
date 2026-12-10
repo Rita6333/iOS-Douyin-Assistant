@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKProgressUnderline.xm — 视频全屏开启时遮掉原生进度条底边背景，关闭时恢复原生绘制与显隐。
 
 #import "DKVideoFullscreen.h"
@@ -81,6 +82,7 @@ void DKProgressUnderlineRefresh(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     gDKPureUnderlines = [NSMapTable weakToWeakObjectsMapTable];
     Class feed = NSClassFromString(@"AWEDProgressFeedContainer");
     if ([feed instancesRespondToSelector:@selector(progressSliderUnderView)]) {

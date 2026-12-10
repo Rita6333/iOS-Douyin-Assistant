@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKPromptSettings.xm — 通用提示面板的共用材质设置项。
 
 #import "DKSettings.h"
@@ -6,6 +7,7 @@
 
 // 材质存值由开关键与清透键两个 BOOL 共同表示，各业务共用同一份。
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyMediaSaveGlass, ^AWESettingItemModel *{
         return DKSettingsWithInfo(
             DKMakeGlassChoice(DKKeyMediaSaveGlass, DKKeyMediaSaveGlassClear, @"提示面板材质", ^{

@@ -2,7 +2,7 @@
 
 ![Douyin-Assistant](./assets/banner.svg)
 
-iOS 抖音界面与作品工具，当前版本 **0.8.13**。
+iOS 抖音界面与作品工具，当前版本 **0.8.14**。
 
 [安装包下载](https://github.com/Rita6333/iOS-Douyin-Assistant/releases/latest) · [构建状态](https://github.com/Rita6333/iOS-Douyin-Assistant/actions/workflows/build.yml)
 
@@ -33,7 +33,11 @@ iOS 抖音界面与作品工具，当前版本 **0.8.13**。
 
 相同功能通过统一入口配置。底层持久化标识保留兼容，升级可沿用已有设置和备份。
 
-评论玻璃适配新版 Swift 面板与列表。实际显示需在设备安装后确认。
+评论玻璃适配新版 Swift 面板与列表，需在“界面与外观 → 液态玻璃”开启。实际显示需在设备安装后确认。
+
+0.8.14 修复顶部搜索位被错误遮罩、互动玻璃误识别图标及动态收缩底栏的兼容路径。新增进程与加载来源诊断，用于区分重复注入和多进程日志。
+
+请只安装一份插件。新版本会阻止带初始化守卫的重复副本再次安装 Hook；已混装的旧版动态库仍需在注入工具中移除，升级包无法卸载已经加载的旧副本。
 
 飞机“一键发送给最近分享对象”仍在适配，目前记录诊断并提示状态；尚未启用直接发送。
 
@@ -41,9 +45,9 @@ iOS 抖音界面与作品工具，当前版本 **0.8.13**。
 
 | 环境 | 文件 |
 | --- | --- |
-| Rootful | `Douyin-Assistant_0.8.13_arm-rootful.deb` |
-| Rootless | `Douyin-Assistant_0.8.13_arm64-rootless.deb` |
-| RootHide | `Douyin-Assistant_0.8.13_arm64e-roothide.deb` |
+| Rootful | `Douyin-Assistant_0.8.14_arm-rootful.deb` |
+| Rootless | `Douyin-Assistant_0.8.14_arm64-rootless.deb` |
+| RootHide | `Douyin-Assistant_0.8.14_arm64e-roothide.deb` |
 | 动态库 | `Douyin-Assistant.dylib` |
 
 在 [GitHub Releases](https://github.com/Rita6333/iOS-Douyin-Assistant/releases/latest) 下载适合自己安装环境的文件。

@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKProfileCleanTabs.xm — 个人主页的分页移除。
 // 在 tabArray 懒构建后按 profileTabType 过滤并回写 _tabArray / _numOfTab（全移时保留原数组），
 // 设置改动走 updateUser:shouldRefreshTab:YES 与 p_updateTabView 重载。
@@ -118,3 +119,8 @@ NSString *DKProfileCleanTabsStatus(void) {
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

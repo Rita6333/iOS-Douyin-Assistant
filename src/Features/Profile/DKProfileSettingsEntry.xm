@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKProfileSettingsEntry.xm — 个人主页功能区的 DYKiller 设置入口（仅自己主页）。
 
 #import "DouyinHeaders.h"
@@ -329,6 +330,7 @@ NSString *DKProfileSettingsEntryStatus(void) {
 #pragma mark - 设置
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyProfileSettingsEntry, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeSwitch(DKKeyProfileSettingsEntry, @"个人主页添加Douyin-Assistant入口",
             @"只在自己的主页添加入口，点击直接打开Douyin-Assistant设置。可在下方选择入口位置。");
@@ -345,4 +347,9 @@ NSString *DKProfileSettingsEntryStatus(void) {
         DKSettingsOnChange(item, ^{ DKProfileSettingsEntryRefresh(); });
         return DKSettingsWithInfo(item, @"功能区图标下方的文字，也是顶部入口的辅助功能名称。需先开启「个人主页添加Douyin-Assistant入口」。");
     });
+}
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
 }

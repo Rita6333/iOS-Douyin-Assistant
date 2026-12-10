@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKInteractionGlass.xm — 为视频右侧互动按钮（赞/评/藏/转）与音乐唱片添加液态玻璃圆底。
 
 #import "DKInteractionGlass.h"
@@ -159,12 +160,14 @@ static UIView *DKButtonIconView(AWEFeedVideoButton *button, UIView *excluding) {
     if (DKButtonHasImageView(button, image)) return image;
     if (button.currentImage && DKButtonHasImageView(button, button.imageView)) return button.imageView;
     for (UIView *sub in button.subviews) {
-        if (sub == excluding || sub.hidden || [sub isKindOfClass:UILabel.class]) continue;
+        if (sub == excluding || sub.hidden || [sub isKindOfClass:UILabel.class]
+            || [sub isKindOfClass:UIVisualEffectView.class]) continue;
         if (DKButtonHasImageView(button, (UIImageView *)sub)) return sub;
     }
     // 点赞/收藏按钮可能使用 Lottie 动效容器而非 UIImageView
     for (UIView *sub in button.subviews) {
-        if (sub == excluding || sub.hidden || [sub isKindOfClass:UILabel.class]) continue;
+        if (sub == excluding || sub.hidden || [sub isKindOfClass:UILabel.class]
+            || [sub isKindOfClass:UIVisualEffectView.class]) continue;
         CGFloat w = CGRectGetWidth(sub.bounds), h = CGRectGetHeight(sub.bounds);
         if (w >= 18.0 && w <= 56.0 && h >= 18.0 && h <= 56.0) return sub;
     }
@@ -433,6 +436,7 @@ void DKInteractionGlassRefresh(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyInteractionGlass, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKSettingsWithInfo(
             DKMakeGlassChoice(DKKeyInteractionGlass, DKKeyInteractionGlassClear, @"互动按钮玻璃圆底", ^{

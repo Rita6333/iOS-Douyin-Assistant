@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKFeedLongPressSave.xm — 作品长按面板：按开关加入无水印保存项，并与原生「保存至相册」去重。
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
@@ -195,6 +196,7 @@ static NSArray *DKFeedPanelData(UIViewController *panel, NSArray *original, DKMe
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyMediaSaveVideo, ^AWESettingItemModel *{
         return DKMakeSwitch(DKKeyMediaSaveVideo, @"保存视频",
                             @"长按视频出现「保存视频」，保存无水印的高清播放源（HEVC 或 H.264）；视频形式的实况存为实况。开启后移除原生「保存至相册」，作者禁止下载的作品同样可保存。");

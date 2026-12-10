@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKTopBarEntrance.xm — 顶栏入口（左侧栏 ≡ 与搜索图标）的隐藏/移除，并同步评论区搜索图标副本。
 
 #import "DouyinHeaders.h"
@@ -110,3 +111,8 @@ static void DKEntranceApplySearchCopy(UIView *copy) {
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

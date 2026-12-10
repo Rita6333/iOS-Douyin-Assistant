@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKDoubleColumnCopilot.xm — 移除双列作品流右下角 AI 按钮：拦截状态机可见性判定，改值后调用 showCopilotView 即时刷新。
 
 #import "DKDoubleColumnFeed.h"
@@ -34,6 +35,7 @@ NSString *DKDoubleColumnCopilotStatus(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyDoubleColumnRemoveCopilot, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeSwitch(DKKeyDoubleColumnRemoveCopilot, @"移除AI按钮",
             @"点击首页后的双列作品流右下角的 AI 按钮。开启后不显示、不响应点击，关闭后立即恢复。");
@@ -43,4 +45,9 @@ NSString *DKDoubleColumnCopilotStatus(void) {
             }
         });
     });
+}
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
 }

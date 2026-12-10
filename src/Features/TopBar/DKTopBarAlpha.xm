@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKTopBarAlpha.xm — 首页顶栏整体透明度：用半透明 mask 淡出，不改 alpha 以保留 0% 时的点击命中。
 
 #import "DKTopBarAlpha.h"
@@ -48,3 +49,8 @@ NSString *DKTopBarAlphaStatus(void) {
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

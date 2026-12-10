@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKPublishInfoHooks.xm — 播放页文案下方的发布时间与地区。
 // 借用 AWEPlayInteractionTimestampElement 在 layoutElementView 接管写入，保留原生激活判定与样式 / 宽度约束以便复位；
 // 超宽时在不遮挡同层元素栈的前提下向右延展。
@@ -368,6 +369,7 @@ NSString *DKPublishInfoStatus(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     Class cls = objc_getClass("AWEPlayInteractionTimestampElement");
     Method method = cls ? class_getClassMethod(cls, @selector(shouldActiveWithData:context:)) : NULL;
     if (method) gDKNativeShouldActive = (BOOL (*)(id, SEL, id, id))method_getImplementation(method);

@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKSettingsMenu.xm — 在抖音设置主页注入 DYKiller 入口，并按布局表构建各级设置页。
 
 #import "DKSettingsInternal.h"
@@ -500,3 +501,8 @@ static AWESettingItemModel *DKOwnItemAtIndexPath(AWESettingBaseViewController *p
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

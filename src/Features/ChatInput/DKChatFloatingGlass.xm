@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKChatFloatingGlass.xm — 表情提示芯片、最近照片条、消息列表底部提示与右上角未读提示的浮动玻璃。
 
 #import "DKChatFloatingGlass.h"
@@ -370,6 +371,7 @@ void DKChatFloatingGlassRefresh(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     gDKChatChips = [NSHashTable weakObjectsHashTable];
     gDKChatPhotoStrips = [NSHashTable weakObjectsHashTable];
     gDKChatPhotoAssetCells = [NSHashTable weakObjectsHashTable];

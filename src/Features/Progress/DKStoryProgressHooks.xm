@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKStoryProgressHooks.xm — 图片指示器 / 剧集分段条 AWEStoryProgressContainerView 的统一布局入口（清屏页与交互层互不重叠）。
 
 #import "DouyinHeaders.h"
@@ -20,3 +21,8 @@
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

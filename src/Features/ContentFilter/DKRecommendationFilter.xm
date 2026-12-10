@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKRecommendationFilter.xm — 推荐网络转换与冷启动缓存的批次入口。
 #import "DKContentFilter.h"
 #import "DKContentFilterExtended.h"
@@ -69,6 +70,7 @@ static id DKFilterTransfer(id controller, id array, NSString *entry, id (^native
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     Class base = NSClassFromString(@"AWEListDataController");
     SEL transfer = @selector(transferAwemeListIfNeededWithArray:isInitFetch:);
     Class hot = NSClassFromString(@"AWEHotListDataController");

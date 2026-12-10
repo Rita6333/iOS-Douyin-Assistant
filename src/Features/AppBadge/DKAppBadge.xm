@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKAppBadge.xm — 屏幕顶部应用药丸浮层（融合自 AppBadge-v1.4.5，统一挂载进 DYKiller 设置系统）。
 
 #import "DKAppBadge.h"
@@ -727,6 +728,7 @@ void DKAppBadgePresentSettings(UIViewController *presenter) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyAppBadgeEnabled, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKSettingsWithInfo(
             DKMakeSwitch(DKKeyAppBadgeEnabled, @"顶部信息胶囊", @"在屏幕顶部刘海/灵动岛下方显示应用图标与名称，可自定义图标、配色与内边距。"),

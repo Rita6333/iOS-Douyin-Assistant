@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKSplashAdFilter.xm — 开屏广告解码与启动广告显示网关。
 #import "DKContentFilter.h"
 #import "DouyinHeaders.h"
@@ -55,6 +56,7 @@ static BOOL DKFilterSplashBlocked(id object, NSString *entry) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     Class cls = NSClassFromString(@"TTAdSplashModel");
     BOOL install = DKFilterMethod(cls, @selector(initWithDictionary:), "@", @[@"@"]);
     if (install) { %init(DKFilterSplashDictionary); }

@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKSettingsCell.xm — 设置行增强：标题末尾的 ⓘ 说明按钮与破坏性项的红色图标。
 
 #import "DKSettingsInternal.h"
@@ -133,3 +134,8 @@ static void DKBrandEntryIconLayout(AWESettingsTableViewCell *cell) {
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

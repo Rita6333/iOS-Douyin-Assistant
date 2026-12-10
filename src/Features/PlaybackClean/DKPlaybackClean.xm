@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKPlaybackClean.xm — 播放页元素的显示 / 隐藏 / 移除。
 
 #import "DKPlaybackClean.h"
@@ -312,5 +313,6 @@ NSString *DKPlaybackCleanStatus(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     %init;
 }

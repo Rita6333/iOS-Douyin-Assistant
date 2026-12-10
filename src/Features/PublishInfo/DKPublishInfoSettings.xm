@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKPublishInfoSettings.xm — 发布时间与发布地区的显示项、颜色与 GeoNames 账号设置。
 #import "DKPublishInfo.h"
 #import "DKProfilePublishInfo.h"
@@ -58,6 +59,7 @@ static void DKRegisterPartColors(BOOL location) {
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyPublishTimeEnabled, ^AWESettingItemModel *{
         return DKSettingsOnChange(DKMakeSwitch(DKKeyPublishTimeEnabled, @"显示具体发布时间",
             @"在播放页显示作品发布的年月日与时分秒，按设备时区展示。"), ^{ DKPublishInfoRefresh(); });

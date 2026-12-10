@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKCommentSurvey.xm — 移除评论列表的氛围评价卡片。
 
 #import "DKKeys.h"
@@ -24,6 +25,7 @@ static NSString *const kDKCommentSurveySectionClass = @"AWECommentPanelListSwift
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyRemoveCommentSurvey, ^AWESettingItemModel *{
         return DKMakeSwitch(DKKeyRemoveCommentSurvey, @"移除评论区氛围评价",
                             @"移除评论列表中「你对该视频下的评论氛围是否满意？」评价卡片，下方评论随之上移");

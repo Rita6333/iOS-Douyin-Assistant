@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKInteractionIconSettings.xm — 互动图标自定义的设置子页。
 
 #import "DKInteractionIconAssets.h"
@@ -43,6 +44,7 @@ static void DKRegisterInteractionStyle(DKInteractionIconSlot slot, NSString *tit
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKRegisterInteractionStyle(DKInteractionIconLikeBefore, @"点赞");
     DKRegisterInteractionStyle(DKInteractionIconComment, @"评论");
     DKRegisterInteractionStyle(DKInteractionIconFavoriteBefore, @"收藏");

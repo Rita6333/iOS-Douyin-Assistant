@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKBackupSettings.xm — 备份工具设置页：导出、恢复、撤销与恢复默认。
 
 #import "DKBackupDetailPage.h"
@@ -361,6 +362,7 @@ static void DKReset(UIViewController *presenter) {
 #pragma mark - 设置项注册
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyBackupExport, ^AWESettingItemModel *{
         return DKSettingsWithoutBackup(DKMakeAction(DKKeyBackupExport, @"备份到文件", DKExportDetail(),
             ^(__unused AWESettingItemModel *item, UIViewController *presenter) { DKExport(presenter); }));

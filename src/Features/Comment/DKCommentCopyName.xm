@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKCommentCopyName.xm — 复制评论时去掉剪贴板开头的「@作者昵称: 」前缀。
 
 #import "DouyinHeaders.h"
@@ -68,6 +69,7 @@ static void DKCopyRewrite(NSString *name, NSInteger before) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKSettingsRegister(DKKeyCommentCopyWithoutName, ^AWESettingItemModel *{
         return DKMakeSwitch(DKKeyCommentCopyWithoutName, @"复制评论移除用户名",
                             @"长按评论点「复制该评论」时只复制评论内容。抖音原生复制为「@用户名: 评论内容」，开启后为「评论内容」。");

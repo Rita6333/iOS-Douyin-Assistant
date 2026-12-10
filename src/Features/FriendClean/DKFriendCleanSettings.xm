@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKFriendCleanSettings.xm — 朋友页精简设置：三档单选改值后立即刷新，推荐卡片过滤从下次加载生效。
 
 #import "DKFriendClean.h"
@@ -11,6 +12,7 @@ static AWESettingItemModel *DKFriendCleanSettingItem(NSString *key, NSString *ti
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     NSArray<NSArray<NSString *> *> *items = @[
         // 顶栏
         @[ DKKeyFriendAvatarEntryMode, @"头像和加号",

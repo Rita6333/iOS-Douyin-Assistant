@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKProgressOffset.xm — 进度条与图片指示器的整体上移，并测量两者原生底边用于对齐提示。
 
 #import "DKProgressOffset.h"
@@ -228,6 +229,7 @@ NSString *DKProgressOffsetStatus(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     if ([NSClassFromString(@"AWEDProgressLayoutFeedStrategy") instancesRespondToSelector:@selector(posAdjustY)]) {
         %init(DKProgressOffsetFeedHooks);
     }

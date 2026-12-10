@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKSideBarSwipe.xm — 屏蔽最左侧频道右滑展开左侧栏，不影响点击入口与滑动关闭。
 
 #import "DouyinHeaders.h"
@@ -12,3 +13,8 @@
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

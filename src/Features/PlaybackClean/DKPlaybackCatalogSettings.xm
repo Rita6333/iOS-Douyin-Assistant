@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKPlaybackCatalogSettings.xm — 播放页动态目录的设置页：区域统一档位、按分组展示的已收录类型，以及自定义名称。
 #import "DKPlaybackCatalog.h"
 #import "DKPlaybackClean.h"
@@ -100,6 +101,7 @@ static void DKCatalogRegister(DKPlaybackCatalogKind kind) {
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     DKCatalogRegister(DKPlaybackCatalogAnchors);
     DKCatalogRegister(DKPlaybackCatalogBottomBars);
 }

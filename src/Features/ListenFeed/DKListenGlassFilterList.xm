@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKListenGlassFilterList.xm — 听抖音分类列表页的顶部玻璃与列表上沿延伸。
 
 #import "DKListenGlass.h"
@@ -70,6 +71,7 @@ void DKListenFilterListGlassRefresh(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     gDKListenFilterLists = [NSHashTable weakObjectsHashTable];
     if (DKGlassOSAvailable()) %init(DKListenGlassFilterListHooks);
 }

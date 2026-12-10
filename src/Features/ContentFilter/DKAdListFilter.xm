@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKAdListFilter.xm — 广告过滤在列表写入前创建新数组，保留宿主持有的原数组。
 #import "DKContentFilter.h"
 #import "DouyinHeaders.h"
@@ -64,6 +65,7 @@ static id DKFilterAdList(id controller, id array, NSString *entry) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     Class base = NSClassFromString(@"AWEListDataController");
     SEL selector = @selector(setDataSource:);
     BOOL install = DKFilterMethod(base, selector, "v", @[@"@"]);

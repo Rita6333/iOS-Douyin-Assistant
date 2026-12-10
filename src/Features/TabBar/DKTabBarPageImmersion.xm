@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKTabBarPageImmersion.xm — 底栏页面底部沉浸：商城页与个人主页二级分页取消底部让位。
 
 #import "DKTabBarPageImmersion.h"
@@ -257,3 +258,8 @@ NSString *DKTabBarPageImmersionStatus(void) {
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

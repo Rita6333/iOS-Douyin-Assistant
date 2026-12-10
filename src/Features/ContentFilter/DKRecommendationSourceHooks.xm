@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKRecommendationSourceHooks.xm — 页面配置后同步语义来源，不访问视图或改变数据控制器。
 #import "DKContentFilter.h"
 #import "DouyinHeaders.h"
@@ -55,6 +56,7 @@ static void DKFilterSyncFeedSource(AWEFeedTableViewController *owner, NSString *
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     Class cls = NSClassFromString(@"AWEFeedTableViewController");
     BOOL controller = [cls isSubclassOfClass:UIViewController.class];
     BOOL install = controller && DKFilterMethod(cls, @selector(initWithType:dataController:), "@", @[@"q", @"@"]);

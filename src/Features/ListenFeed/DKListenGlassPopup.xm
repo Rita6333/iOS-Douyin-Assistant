@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKListenGlassPopup.xm — 听抖音倍速与定时弹层的内容区玻璃卡片，材质固定为模糊玻璃。
 
 #import "DKListenGlass.h"
@@ -41,5 +42,6 @@ static const CGFloat kDKListenPopupEdge = 8.0;
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     if (DKGlassOSAvailable()) %init(DKListenGlassPopupHooks);
 }

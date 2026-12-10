@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKProfileCleanTopBar.xm — 个人主页顶栏四项的精简。
 // 移除令 canShow 返回 NO 由原生收拢，隐藏对 navigationItemView 挂透明 mask，设置改动经 reloadData 重排并重挂 mask。
 
@@ -173,3 +174,8 @@ NSString *DKProfileCleanTopBarStatus(void) {
 }
 
 %end
+
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

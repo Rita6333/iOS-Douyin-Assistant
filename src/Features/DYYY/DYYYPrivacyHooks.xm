@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 #import "DKDYYYShim.h"
 #import "DYYYPrivacyRecordUploadGuard.h"
 
@@ -323,3 +324,7 @@ static BOOL DYYYShouldSkipPrivacyRecordTaskStart(id task) {
 
 %end
 
+%ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
+    %init;
+}

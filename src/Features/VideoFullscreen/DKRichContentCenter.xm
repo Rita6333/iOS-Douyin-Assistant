@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKRichContentCenter.xm — 图文画面按外层 Cell 居中，保留原生横向布局；静态图在满高画布内完整显示。
 
 #import "DKVideoFullscreen.h"
@@ -223,6 +224,7 @@ NSString *DKRichContentCenterStats(void) {
 }
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     gDKRichCenteredViews = [NSHashTable weakObjectsHashTable];
     DKVideoFullscreenRegisterRestore(DKRichCenterRestoreAll);
     Class image = NSClassFromString(@"BDMultiContentContainer.ImageContentView");

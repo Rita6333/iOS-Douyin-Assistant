@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 #import "DKDYYYShim.h"
 #import "DYYYLoginBypassManager.h"
 #import "DYYYLoginRepairHooks.h"
@@ -352,6 +353,7 @@ static NSURL *DYYYLoginBypassURLByReplacingBundleIdentifier(NSURL *url) {
 
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     // 宿主初始化期间不创建账号服务，也不提前改写 Bundle 身份。
     dispatch_async(dispatch_get_main_queue(), ^{
         [DYYYLoginBypassManager configureInitialStateIfNeeded];

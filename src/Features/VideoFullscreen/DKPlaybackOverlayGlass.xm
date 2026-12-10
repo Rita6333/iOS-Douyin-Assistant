@@ -1,3 +1,4 @@
+#import "DKRuntimeLoadGuard.h"
 // DKPlaybackOverlayGlass.xm — 清屏按钮与长按倍速提示的玻璃外观，保留原生内容和触摸入口。
 #import "DKPlaybackOverlay.h"
 #import "DKGlassTabBar.h"
@@ -205,6 +206,7 @@ void DKPlaybackOverlayGlassRefresh(void) {
 %end
 
 %ctor {
+    if (!DKRuntimeLoadGuardShouldInitialize()) return;
     gDKPlaybackGlassHosts = [NSHashTable weakObjectsHashTable];
     gDKPlaybackGlassScenes = [NSHashTable weakObjectsHashTable];
     if (DKGlassOSAvailable()) { %init(DKPlaybackGlass); }

@@ -89,7 +89,7 @@ static UIButton *gPlusHit = nil;
 static __weak UIView *gPlusButton = nil;
 static UIImage *gPlusSourceIcon = nil;
 
-// 三段式液态玻璃底栏扩展组件：中间 [⚡ ✈] 双快捷胶囊 + 右侧个人头像圆钮。
+// 三段式的中段承载功能与分享，右段单列个人头像。
 static UIVisualEffectView *gQuickPill = nil;
 static UIButton *gQuickBoltBtn = nil;
 static UIButton *gQuickPlaneBtn = nil;
@@ -337,10 +337,7 @@ static UIColor *DKGlassInkColor(BOOL selected) {
 
 // 颜色改档与图标换样式共用；自定义图片保留原色。
 static void DKGlassSyncPlusInk(void) {
-    if (gQuickBoltBtn) gQuickBoltBtn.tintColor = DKGlassInkColor(YES);
-    if (gQuickPlaneBtn) gQuickPlaneBtn.tintColor = DKGlassInkColor(YES);
-    if (!gPlusIcon || DKPlusCurrentStyle() == DKPlusStyleCustom
-        || gPlusIconInkStyle == gInkStyle) return;
+    if (!gPlusIcon || gPlusIconInkStyle == gInkStyle || DKPlusCurrentStyle() == DKPlusStyleCustom) return;
     gPlusIconInkStyle = gInkStyle;
     gPlusIcon.tintColor = DKGlassInkColor(YES);
 }
@@ -418,6 +415,11 @@ static void DKGlassApplyInk(UIUserInterfaceStyle style) {
     if (style == UIUserInterfaceStyleUnspecified || !gBar || style == gInkStyle) return;
     gInkStyle = style;
     gInkApplyCount++;
+    UIColor *ink = DKGlassInkColor(YES);
+    gQuickBoltBtn.tintColor = ink;
+    gQuickPlaneBtn.tintColor = ink;
+    gProfileAvatar.tintColor = ink;
+    gProfileAvatar.layer.borderColor = ink.CGColor;
     DKGlassApplyItemImages();
     DKGlassSyncPlusInk();
 }
@@ -621,7 +623,6 @@ static void DKGlassSyncPlusIcon(UIView *button) {
 }
 
 - (void)quickBoltDidTap {
-    // 闪电是插件功能入口，拍摄入口仍由独立圆键承载。
     [self openSettings];
 }
 
@@ -729,8 +730,8 @@ static void DKGlassSyncBadges(void) {
         NSString *current = item.badgeValue;
         if (current != value && ![current isEqualToString:value]) item.badgeValue = value;
     }
-    gCollapseDot.backgroundColor = [UIColor.systemRedColor resolvedColorWithTraitCollection:gBar.traitCollection];
-    gCollapseDot.hidden = !unread || DKPrefBool(DKKeyGlassTabBarCollapseHideDot);
+    BOOL hideDot = !unread || DKPrefBool(DKKeyGlassTabBarCollapseHideDot);
+    if (gCollapseDot.hidden != hideDot) gCollapseDot.hidden = hideDot;
 }
 
 #pragma mark - 内容镜像
@@ -800,8 +801,7 @@ static BOOL DKGlassSyncItems(UITabBarController *controller, NSArray *buttons) {
     BOOL profileSelected = triPod && profileBtn && (NSInteger)controller.selectedIndex == profileKind;
     BOOL profileChanged = gProfileSelected != profileSelected;
     gProfileSelected = profileSelected;
-    gProfileAvatar.layer.borderWidth = profileSelected ? 1.8 : 0.0;
-    gProfileAvatar.layer.borderColor = DKGlassInkColor(YES).CGColor;
+    if (profileChanged) gProfileAvatar.layer.borderWidth = profileSelected ? 1.8 : 0.0;
 
     if (mirrored.count == 0) return NO;
     // 按钮引用每次都刷新：抖音可能重建出标题相同的新按钮，签名察觉不到，
@@ -1049,6 +1049,7 @@ static NSUInteger gGeometryReference = 0;
 static CGFloat gGeometryTarget = 0.0;
 static CGFloat gGeometryMeasured = 0.0;
 static BOOL gInsetMeasured = NO;
+static CGRect gMeasuredPlatterFrame = {{0.0, 0.0}, {0.0, 0.0}};
 
 static void DKGlassCollectTabButtons(UIView *root, NSMutableArray<UIView *> *result) {
     for (UIView *subview in root.subviews) {
@@ -1209,9 +1210,13 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
         gInsetMeasured = NO;
     }
 
-    // 拍摄按钮被移除时圆键一并隐藏。
     BOOL available = gPlusButton != nil;
-    if (gPlusKey.isHidden == available) gPlusKey.hidden = !available;
+    BOOL triPod = DKGlassTriPodEnabled();
+    BOOL showProfile = triPod && gProfileButton != nil;
+    BOOL hidePlusKey = triPod || !available;
+    if (gPlusKey.isHidden != hidePlusKey) gPlusKey.hidden = hidePlusKey;
+    if (gQuickPill.isHidden == triPod) gQuickPill.hidden = !triPod;
+    if (gProfileKey.isHidden == showProfile) gProfileKey.hidden = !showProfile;
 
     CGFloat capsuleScale = DKGlassSizeFactor(DKKeyGlassTabBarCapsuleHeight);
     CGFloat length = DKGlassSizeFactor(DKKeyGlassTabBarCapsuleLength);
@@ -1222,11 +1227,20 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
         gGeometryTarget = DKGlassCapsuleWidth(count, reference, size.width, length);
         CGFloat barWidth = gGeometryTarget + 2.0 * gMetrics.inset;
         CGRect barBounds = host.bounds;
-        if (fabs(CGRectGetWidth(barBounds) - barWidth) > 0.01 || CGRectGetHeight(barBounds) != size.height) {
+        BOOL resized = fabs(CGRectGetWidth(barBounds) - barWidth) > 0.01 || CGRectGetHeight(barBounds) != size.height;
+        if (resized) {
             host.bounds = CGRectMake(0.0, 0.0, barWidth, size.height);
         }
-        [host layoutIfNeeded];
-        platterView = DKGlassFindPlatter(gBar);
+        BOOL needsLayout = resized || !gPlatter || host.layer.needsLayout || gBar.layer.needsLayout;
+        if (needsLayout) [host layoutIfNeeded];
+        platterView = gPlatter;
+        if (![platterView isDescendantOfView:gBar] || DKGlassIsCollapseShape(platterView)) {
+            platterView = DKGlassFindPlatter(gBar);
+        }
+        CGRect frame = platterView ? [platterView convertRect:platterView.bounds toView:gBar] : CGRectZero;
+        if (!needsLayout && platterView == gPlatter && count == gGeometryCount &&
+            reference == gGeometryReference && CGRectEqualToRect(frame, gMeasuredPlatterFrame)) break;
+        gMeasuredPlatterFrame = frame;
         if (!DKGlassMeasure(platterView, count)) break;
     }
     gGeometryCount = count;
@@ -1249,22 +1263,18 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
     CGFloat diameter = gMetrics.height * DKGlassSizeFactor(DKKeyGlassTabBarPlusSize);
     gGeometryMeasured = capsule;
 
-    // 三段式液态玻璃底栏：[主三图标胶囊]  [⚡ ✈ 快捷双胶囊]  (个人头像圆钮)
-    BOOL triPod = DKGlassTriPodEnabled() && gProfileButton != nil && gQuickPill != nil && gProfileKey != nil;
     if (triPod) {
-        if (!gPlusKey.isHidden) gPlusKey.hidden = YES;
-        if (gQuickPill.isHidden) gQuickPill.hidden = NO;
-        if (gProfileKey.isHidden) gProfileKey.hidden = NO;
-
         CGFloat gap = 8.0;
-        CGFloat naturalGroupWidth = capsule + gMetrics.height * (kDKQuickPillWidthRatio + 1.0);
-        CGFloat availableWidth = MAX(1.0, size.width - 24.0 - gap * 2.0);
+        CGFloat quickWidth = gMetrics.height * kDKQuickPillWidthRatio;
+        CGFloat naturalGroupWidth = capsule + quickWidth + (showProfile ? gMetrics.height : 0.0);
+        CGFloat gaps = gap * (showProfile ? 2 : 1);
+        CGFloat availableWidth = MAX(1.0, size.width - 24.0 - gaps);
         CGFloat effectiveScale = MIN(capsuleScale, availableWidth / MAX(naturalGroupWidth, 1.0));
         CGFloat actualCapsuleW = capsule * effectiveScale;
         CGFloat podH = gMetrics.height * effectiveScale;
         CGFloat profileD = podH;
-        CGFloat quickW = podH * kDKQuickPillWidthRatio;
-        CGFloat totalGroup = actualCapsuleW + gap + quickW + gap + profileD;
+        CGFloat quickW = quickWidth * effectiveScale;
+        CGFloat totalGroup = actualCapsuleW + gaps + quickW + (showProfile ? profileD : 0.0);
         CGRect groupFrame = CGRectMake((size.width - totalGroup) / 2.0, gMetrics.top, totalGroup, gMetrics.height);
         groupFrame.origin.x = DKGlassPadGroupLeft(douyinBar, groupFrame);
         CGFloat left = CGRectGetMinX(groupFrame);
@@ -1283,18 +1293,19 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
         if (gProfileKey.alpha != podAlpha) gProfileKey.alpha = podAlpha;
 
         // 快捷键与头像在原始尺寸中布局，再和主胶囊一起等比缩放。
-        CGSize quickSize = CGSizeMake(gMetrics.height * kDKQuickPillWidthRatio, gMetrics.height);
+        CGSize quickSize = CGSizeMake(quickWidth, gMetrics.height);
         CGRect quickBounds = (CGRect){CGPointZero, quickSize};
         if (!CGRectEqualToRect(gQuickPill.bounds, quickBounds)) gQuickPill.bounds = quickBounds;
         CGPoint quickCenter = CGPointMake(left + actualCapsuleW + gap + quickW * 0.5, bottom - podH * 0.5);
         if (!CGPointEqualToPoint(gQuickPill.center, quickCenter)) gQuickPill.center = quickCenter;
         if (!CGAffineTransformEqualToTransform(gQuickPill.transform, transform)) gQuickPill.transform = transform;
-        CGFloat halfW = quickSize.width * 0.5;
-        CGRect boltFrame = CGRectMake(0.0, 0.0, halfW, quickSize.height);
-        CGRect planeFrame = CGRectMake(halfW, 0.0, halfW, quickSize.height);
+        CGFloat slotWidth = quickWidth * 0.5;
+        CGRect boltFrame = CGRectMake(0.0, 0.0, slotWidth, quickSize.height);
+        CGRect planeFrame = CGRectOffset(boltFrame, slotWidth, 0.0);
         if (!CGRectEqualToRect(gQuickBoltBtn.frame, boltFrame)) gQuickBoltBtn.frame = boltFrame;
         if (!CGRectEqualToRect(gQuickPlaneBtn.frame, planeFrame)) gQuickPlaneBtn.frame = planeFrame;
 
+        if (!showProfile) return;
         CGRect profileBounds = CGRectMake(0.0, 0.0, gMetrics.height, gMetrics.height);
         if (!CGRectEqualToRect(gProfileKey.bounds, profileBounds)) gProfileKey.bounds = profileBounds;
         CGPoint profileCenter = CGPointMake(left + actualCapsuleW + gap + quickW + gap + profileD * 0.5,
@@ -1314,9 +1325,6 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
         }
         return;
     }
-
-    if (gQuickPill && !gQuickPill.isHidden) gQuickPill.hidden = YES;
-    if (gProfileKey && !gProfileKey.isHidden) gProfileKey.hidden = YES;
 
     // 纵向取默认胶囊带：iPad 两侧元素按钮按它排高度，不随尺寸设置变化。
     CGFloat group = capsuleWidth + (available ? kDKPlusKeyGap + diameter : 0.0);
@@ -1461,6 +1469,7 @@ static void DKGlassMakeBar(DKTabBarCollapseSide side, CGRect frame) API_AVAILABL
     gBar = gBarHost.tabBar;
     gCollapseDot = [[UIView alloc] init];
     gCollapseDot.layer.cornerRadius = kDKCollapseDotSide / 2.0;
+    gCollapseDot.backgroundColor = UIColor.systemRedColor;
     gCollapseDot.userInteractionEnabled = NO;
     gCollapseDot.hidden = YES;
 }
@@ -1696,7 +1705,7 @@ UIView *DKGlassTabBarCollapsedHitView(void) {
 
     DKSettingsRegister(DKKeyGlassTabBarTriPod, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeSwitch(DKKeyGlassTabBarTriPod, @"三段式液态玻璃底栏",
-            @"将底栏拆分为「左：首页/朋友/消息单图标胶囊 + 中：功能设置 / 分享当前视频 + 右：个人头像圆钮」，尺寸统一跟随胶囊高度（需先开启悬浮玻璃底栏）。");
+            @"左侧切换页面，中间点闪电打开功能设置、点飞机分享当前视频，右侧点头像进入个人页。需先开启悬浮玻璃底栏。");
         return DKSettingsOnChange(item, ^{
             gProfileAvatarLoaded = NO;
             DKGlassTabBarRefresh();

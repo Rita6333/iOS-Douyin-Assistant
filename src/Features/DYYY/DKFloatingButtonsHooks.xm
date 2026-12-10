@@ -64,6 +64,7 @@ static void DKFloatSyncInteractionController(UIViewController *controller) {
     %orig;
     DKFloatSyncInteractionController(self);
     if (hideButton && hideButton.isElementsHidden) {
+        [hideButton registerClearSubtree:self.viewIfLoaded];
         [hideButton hideUIElements];
     }
 }
@@ -208,6 +209,14 @@ static void DKFloatSyncInteractionController(UIViewController *controller) {
 %end
 
 %hook AWEFeedViewCell
+
+- (void)didMoveToWindow {
+    %orig;
+    if (hideButton.isElementsHidden && self.window) {
+        [hideButton registerClearSubtree:self];
+        [hideButton hideUIElements];
+    }
+}
 
 - (void)layoutSubviews {
     if (hideButton && hideButton.isElementsHidden) {

@@ -24,8 +24,8 @@ BOOL DKMusicDiscIsCleanMode(void);
 /// 供 AWEElementStackView hitTest: 调用，确保清屏上移后的音乐唱片可稳定响应触摸。
 UIView *DKMusicDiscStackHitTest(AWEElementStackView *stack, CGPoint point, UIEvent *event);
 
-/// 播放页控制器显示/复用时同步清屏态与当前倍速。
-void DKMusicDiscSyncInteractionController(UIViewController *controller);
+/// 显示或布局时同步清屏态，页面显示时同步播放倍速。
+void DKMusicDiscSyncInteractionController(UIViewController *controller, BOOL appearing);
 
 /// 设置变更时刷新全部可见交互栈。
 void DKMusicDiscRadialRefresh(void);

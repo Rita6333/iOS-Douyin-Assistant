@@ -163,31 +163,22 @@ static void DKCollectViewsOfClass(UIView *root, Class cls, NSMutableArray *out) 
     for (UIView *sub in root.subviews) DKCollectViewsOfClass(sub, cls, out);
 }
 
-static BOOL DKIsRightStack(AWEElementStackView *stack) {
-    if (!stack || !DKPlayInteractionControllerForView(stack)) return NO;
-    if ([stack.accessibilityLabel isEqualToString:@"right"]) return YES;
-    NSMutableArray *btns = [NSMutableArray array];
-    DKCollectViewsOfClass(stack, NSClassFromString(@"AWEFeedVideoButton"), btns);
-    return btns.count >= 2;
-}
-
-static UIView *DKMusicRowInStack(AWEElementStackView *stack) {
-    Class musicCls = NSClassFromString(@"AWEMusicCoverButton");
-    if (!musicCls) return nil;
-    for (UIView *row in stack.arrangedSubviews) {
-        NSMutableArray *m = [NSMutableArray array];
-        DKCollectViewsOfClass(row, musicCls, m);
-        if (m.count) return row;
+static AWEMusicCoverButton *DKFindMusicButton(UIView *view, Class musicClass) {
+    if (!musicClass) return nil;
+    if ([view isKindOfClass:musicClass]) return (AWEMusicCoverButton *)view;
+    for (UIView *subview in view.subviews) {
+        AWEMusicCoverButton *button = DKFindMusicButton(subview, musicClass);
+        if (button) return button;
     }
     return nil;
 }
 
-static AWEMusicCoverButton *DKMusicButtonInStack(AWEElementStackView *stack) {
-    Class musicCls = NSClassFromString(@"AWEMusicCoverButton");
-    if (!musicCls) return nil;
-    NSMutableArray *m = [NSMutableArray array];
-    DKCollectViewsOfClass(stack, musicCls, m);
-    return m.firstObject;
+static BOOL DKIsRightStack(AWEElementStackView *stack, AWEMusicCoverButton *musicButton) {
+    if (musicButton) return YES;
+    if ([stack.accessibilityLabel isEqualToString:@"right"]) return YES;
+    NSMutableArray *btns = [NSMutableArray array];
+    DKCollectViewsOfClass(stack, NSClassFromString(@"AWEFeedVideoButton"), btns);
+    return btns.count >= 2;
 }
 
 static DKRadialTargetKind DKRoleForVideoButton(AWEFeedVideoButton *button, NSUInteger fallbackIndex) {
@@ -419,9 +410,10 @@ static void DKDiscSetViewCleanState(UIView *view, BOOL clean, BOOL animated) {
     if (clean) {
         if (!objc_getAssociatedObject(view, &kDKDiscCleanHiddenAppliedKey)) {
             objc_setAssociatedObject(view, &kDKDiscOriginalAlphaKey, @(view.alpha), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            objc_setAssociatedObject(view, &kDKDiscCleanHiddenAppliedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(view, &kDKDiscCleanHiddenAppliedKey, @(view.userInteractionEnabled), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
-        view.userInteractionEnabled = NO;
+        if (view.userInteractionEnabled) view.userInteractionEnabled = NO;
+        if (view.alpha == 0.0) return;
         if (animated) {
             [UIView animateWithDuration:0.30 delay:0 options:UIViewAnimationOptionBeginFromCurrentState animations:^{
                 view.alpha = 0.0;
@@ -432,9 +424,11 @@ static void DKDiscSetViewCleanState(UIView *view, BOOL clean, BOOL animated) {
     } else if (objc_getAssociatedObject(view, &kDKDiscCleanHiddenAppliedKey)) {
         NSNumber *orig = objc_getAssociatedObject(view, &kDKDiscOriginalAlphaKey);
         CGFloat targetAlpha = orig ? orig.doubleValue : 1.0;
+        BOOL originalInteraction = [objc_getAssociatedObject(view, &kDKDiscCleanHiddenAppliedKey) boolValue];
         objc_setAssociatedObject(view, &kDKDiscCleanHiddenAppliedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         objc_setAssociatedObject(view, &kDKDiscOriginalAlphaKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        view.userInteractionEnabled = YES;
+        if (view.userInteractionEnabled != originalInteraction) view.userInteractionEnabled = originalInteraction;
+        if (view.alpha == targetAlpha) return;
         if (animated) {
             [UIView animateWithDuration:0.28 delay:0 options:UIViewAnimationOptionBeginFromCurrentState animations:^{
                 view.alpha = targetAlpha;
@@ -495,7 +489,59 @@ static UIView *DKFindViewOfClassInWindow(UIView *referenceView, NSString *classN
 }
 
 static AWEFeedTopBarContainer *DKFindFeedTopBar(UIView *referenceView) {
-    return (AWEFeedTopBarContainer *)DKFindViewOfClassInWindow(referenceView, @"AWEFeedTopBarContainer");
+    static __weak AWEFeedTopBarContainer *cachedBar;
+    static __weak UIWindow *searchedWindow;
+    static CFTimeInterval retryAfter;
+    UIWindow *window = referenceView.window;
+    if (!window) return nil;
+    AWEFeedTopBarContainer *bar = cachedBar;
+    if (bar.window == window && !bar.hidden) return bar;
+    CFTimeInterval now = CACurrentMediaTime();
+    if (searchedWindow == window && now < retryAfter) return nil;
+    bar = (AWEFeedTopBarContainer *)DKFindViewOfClassInWindow(referenceView, @"AWEFeedTopBarContainer");
+    cachedBar = bar;
+    searchedWindow = window;
+    retryAfter = bar ? 0 : now + 0.25;
+    return bar;
+}
+
+static void DKDiscPositionRow(UIView *row, AWEElementStackView *stack, BOOL move, BOOL animated) {
+    NSValue *original = objc_getAssociatedObject(row, &kDKDiscOriginalTransformKey);
+    if (!move && !original) return;
+    if (!original) {
+        original = [NSValue valueWithCGAffineTransform:row.transform];
+        objc_setAssociatedObject(row, &kDKDiscOriginalTransformKey, original, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    CGAffineTransform target = original.CGAffineTransformValue;
+    if (move && stack.window) {
+        CGPoint center = CGPointMake(row.center.x + target.tx, row.center.y + target.ty);
+        CGPoint targetPoint = [stack convertPoint:center toView:stack.window];
+        targetPoint.y = CGRectGetHeight(stack.window.bounds) * 0.62;
+        target.ty = [stack convertPoint:targetPoint fromView:stack.window].y - row.center.y;
+    } else if (!move) {
+        objc_setAssociatedObject(row, &kDKDiscOriginalTransformKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (CGAffineTransformEqualToTransform(row.transform, target)) return;
+    if (animated) {
+        [UIView animateWithDuration:0.25 delay:0
+                            options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionCurveEaseInOut
+                         animations:^{ row.transform = target; } completion:nil];
+    } else {
+        row.transform = target;
+    }
+}
+
+static void DKDiscApplyStackRows(AWEElementStackView *stack, AWEMusicCoverButton *musicButton, BOOL clean, BOOL animated) {
+    // 栈可能在唱片挂载前被当成普通栈隐藏。恢复整条可见链，并重新判断复用后的每一行。
+    DKDiscSetViewCleanState(stack, NO, animated);
+    if (clean && musicButton && stack.clipsToBounds) stack.clipsToBounds = NO;
+    UIView *musicRow = musicButton;
+    while (musicRow && musicRow.superview != stack) musicRow = musicRow.superview;
+    for (UIView *row in stack.arrangedSubviews) {
+        BOOL isMusic = row == musicRow;
+        DKDiscSetViewCleanState(row, clean && !isMusic, animated);
+        DKDiscPositionRow(row, stack, clean && isMusic, animated);
+    }
 }
 
 static void DKApplyCleanChromeForVC(UIViewController *vc, BOOL clean, BOOL animated) {
@@ -512,48 +558,9 @@ static void DKApplyCleanChromeForVC(UIViewController *vc, BOOL clean, BOOL anima
     for (UIView *sub in root.subviews) {
         if (stackCls && [sub isKindOfClass:stackCls]) {
             AWEElementStackView *stack = (AWEElementStackView *)sub;
-            if (DKIsRightStack(stack)) {
-                stack.clipsToBounds = NO;
-                UIView *musicRow = DKMusicRowInStack(stack);
-                for (UIView *row in stack.arrangedSubviews) {
-                    if (row == musicRow) {
-                        // 清屏模式下始终确保唱片行可见：VC 首次布局前 musicRow 可能为 nil，
-                        // 导致该行被意外隐藏（kDKDiscCleanHiddenAppliedKey 已置），此处显式恢复。
-                        DKDiscSetViewCleanState(row, NO, animated);
-                        continue;
-                    }
-                    DKDiscSetViewCleanState(row, clean, animated);
-                }
-                if (musicRow) {
-                    NSValue *originalValue = objc_getAssociatedObject(musicRow, &kDKDiscOriginalTransformKey);
-                    if (clean && !originalValue) {
-                        originalValue = [NSValue valueWithCGAffineTransform:musicRow.transform];
-                        objc_setAssociatedObject(musicRow, &kDKDiscOriginalTransformKey, originalValue, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-                    }
-                    CGAffineTransform original = originalValue ? originalValue.CGAffineTransformValue : musicRow.transform;
-                    CGAffineTransform target = original;
-                    if (clean && stack.window) {
-                        CGPoint nativeCenter = CGPointMake(musicRow.center.x + original.tx, musicRow.center.y + original.ty);
-                        CGPoint targetWindowPoint = [stack convertPoint:nativeCenter toView:stack.window];
-                        targetWindowPoint.y = CGRectGetHeight(stack.window.bounds) * 0.62;
-                        CGPoint targetInStack = [stack convertPoint:targetWindowPoint fromView:stack.window];
-                        // row.center 不含 transform，直接计算目标平移，重复布局不会累加上次位移。
-                        target.ty = targetInStack.y - musicRow.center.y;
-                    }
-                    if (!clean) {
-                        objc_setAssociatedObject(musicRow, &kDKDiscOriginalTransformKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-                    }
-                    void (^moveBlock)(void) = ^{
-                        musicRow.transform = target;
-                    };
-                    if (animated) {
-                        [UIView animateWithDuration:0.25 delay:0
-                                            options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionCurveEaseInOut
-                                         animations:moveBlock completion:nil];
-                    } else {
-                        moveBlock();
-                    }
-                }
+            AWEMusicCoverButton *button = DKFindMusicButton(stack, NSClassFromString(@"AWEMusicCoverButton"));
+            if (!clean || DKIsRightStack(stack, button)) {
+                DKDiscApplyStackRows(stack, button, clean, animated);
             } else {
                 DKDiscSetViewCleanState(stack, clean, animated);
             }
@@ -563,6 +570,12 @@ static void DKApplyCleanChromeForVC(UIViewController *vc, BOOL clean, BOOL anima
                    (landscapeCls && [sub isKindOfClass:landscapeCls])) {
             DKDiscSetViewCleanState(sub, clean, animated);
         }
+    }
+    // 部分布局把互动栈包在容器内，栈布局时加上的清屏状态也要随同一页进退清屏。
+    for (AWEElementStackView *stack in gDKDiscStacks) {
+        if (stack.superview == root || ![stack isDescendantOfView:root]) continue;
+        AWEMusicCoverButton *button = DKFindMusicButton(stack, NSClassFromString(@"AWEMusicCoverButton"));
+        DKDiscApplyStackRows(stack, button, clean, animated);
     }
 
     AWEFeedTopBarContainer *topBar = DKFindFeedTopBar(root);
@@ -1120,6 +1133,7 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
     DKRadialTargetKind newKind = hovered ? hovered.kind : DKRadialTargetNone;
 
     if (newKind != _activeTarget) {
+        DKRadialTargetKind previousKind = _activeTarget;
         _activeTarget = newKind;
         if (newKind != DKRadialTargetNone) {
             [_selectionHaptic selectionChanged];
@@ -1127,6 +1141,7 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         [CATransaction begin];
         [CATransaction setDisableActions:YES];
         for (DKRadialTargetProxy *proxy in _targets) {
+            if (proxy.kind != previousKind && proxy.kind != newKind) continue;
             BOOL isHot = (proxy == hovered);
             if (proxy.kind >= DKRadialTargetSave) {
                 proxy.glassView.effect = [UIBlurEffect effectWithStyle:(isHot ? UIBlurEffectStyleSystemMaterialDark : UIBlurEffectStyleSystemUltraThinMaterialDark)];
@@ -1145,7 +1160,10 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
     }
 
     CGPoint anchorEnd = hovered ? hovered.centerInOverlay : _currentFingerPoint;
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
     [self updateTrailToPoint:anchorEnd highlighted:hovered];
+    [CATransaction commit];
 }
 
 - (void)executeTarget:(DKRadialTargetProxy *)proxy {
@@ -1405,11 +1423,14 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
 
     BOOL wantTap = DKDiscTapCleanEnabled();
     BOOL wantMenu = DKDiscMenuEnabled();
-    if (wantTap || wantMenu) {
+    if ((wantTap || wantMenu) && !button.userInteractionEnabled) {
         button.userInteractionEnabled = YES;
     }
 
     UITapGestureRecognizer *tap = objc_getAssociatedObject(button, &kDKDiscTapGestureKey);
+    UILongPressGestureRecognizer *press = objc_getAssociatedObject(button, &kDKDiscPressGestureKey);
+    if (!wantTap && !wantMenu && !tap && !press) return;
+    BOOL needsFailureRule = !tap || !press;
     if (!tap) {
         tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(handleDiscTap:)];
         tap.cancelsTouchesInView = YES;
@@ -1417,9 +1438,8 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         [button addGestureRecognizer:tap];
         objc_setAssociatedObject(button, &kDKDiscTapGestureKey, tap, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    tap.enabled = wantTap;
+    if (tap.enabled != wantTap) tap.enabled = wantTap;
 
-    UILongPressGestureRecognizer *press = objc_getAssociatedObject(button, &kDKDiscPressGestureKey);
     if (!press) {
         press = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(handleDiscLongPress:)];
         press.minimumPressDuration = 0.20;
@@ -1429,9 +1449,9 @@ static void DKDiscSetCleanMode(BOOL clean, UIViewController *anchorVC, AWEMusicC
         [button addGestureRecognizer:press];
         objc_setAssociatedObject(button, &kDKDiscPressGestureKey, press, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    press.enabled = wantMenu;
+    if (press.enabled != wantMenu) press.enabled = wantMenu;
 
-    if (tap && press) [tap requireGestureRecognizerToFail:press];
+    if (needsFailureRule) [tap requireGestureRecognizerToFail:press];
 }
 
 @end
@@ -1452,28 +1472,28 @@ void DKMusicDiscAttachButton(AWEMusicCoverButton *button) {
 }
 
 void DKMusicDiscRadialApplyStack(AWEElementStackView *stack) {
-    if (!DKIsRightStack(stack)) return;
+    if (!DKDiscMenuEnabled() && !DKDiscTapCleanEnabled() && !gDKDiscCleanMode) return;
+    UIViewController *vc = DKPlayInteractionControllerForView(stack);
+    if (!vc) return;
+    AWEMusicCoverButton *musicButton = DKFindMusicButton(stack, NSClassFromString(@"AWEMusicCoverButton"));
+    if (!DKIsRightStack(stack, musicButton)) return;
     if (!gDKDiscStacks) gDKDiscStacks = [NSHashTable weakObjectsHashTable];
     [gDKDiscStacks addObject:stack];
 
-    UIViewController *vc = DKPlayInteractionControllerForView(stack);
-    if (vc) {
-        if (!gDKDiscControllers) gDKDiscControllers = [NSHashTable weakObjectsHashTable];
-        [gDKDiscControllers addObject:vc];
-    }
+    if (!gDKDiscControllers) gDKDiscControllers = [NSHashTable weakObjectsHashTable];
+    [gDKDiscControllers addObject:vc];
 
-    AWEMusicCoverButton *musicButton = DKMusicButtonInStack(stack);
     if (musicButton) {
         [[DKMusicDiscGestureHandler shared] attachToMusicButton:musicButton stack:stack];
     }
-    if (vc && DKMusicDiscIsCleanMode()) {
-        DKApplyCleanChromeForVC(vc, YES, NO);
+    if (DKMusicDiscIsCleanMode()) {
+        DKDiscApplyStackRows(stack, musicButton, YES, NO);
     }
 }
 
 UIView *DKMusicDiscStackHitTest(AWEElementStackView *stack, CGPoint point, UIEvent *event) {
-    if (!DKMusicDiscIsCleanMode() || !DKIsRightStack(stack)) return nil;
-    AWEMusicCoverButton *musicButton = DKMusicButtonInStack(stack);
+    if (!DKMusicDiscIsCleanMode() || !DKPlayInteractionControllerForView(stack)) return nil;
+    AWEMusicCoverButton *musicButton = DKFindMusicButton(stack, NSClassFromString(@"AWEMusicCoverButton"));
     if (!musicButton || musicButton.hidden || musicButton.alpha < 0.01) return nil;
     CGPoint ptInMusic = [musicButton convertPoint:point fromView:stack];
     if (CGRectContainsPoint(CGRectInset(musicButton.bounds, -10.0, -10.0), ptInMusic)) {
@@ -1482,14 +1502,16 @@ UIView *DKMusicDiscStackHitTest(AWEElementStackView *stack, CGPoint point, UIEve
     return nil;
 }
 
-void DKMusicDiscSyncInteractionController(UIViewController *controller) {
+void DKMusicDiscSyncInteractionController(UIViewController *controller, BOOL appearing) {
     if (!controller) return;
-    if (!gDKDiscControllers) gDKDiscControllers = [NSHashTable weakObjectsHashTable];
-    [gDKDiscControllers addObject:controller];
+    if (appearing) {
+        if (!gDKDiscControllers) gDKDiscControllers = [NSHashTable weakObjectsHashTable];
+        [gDKDiscControllers addObject:controller];
+    }
     if (DKMusicDiscIsCleanMode()) {
         DKApplyCleanChromeForVC(controller, YES, NO);
     }
-    if (fabs(gDKDiscSpeed - 1.0) > 0.05) {
+    if (appearing && fabs(gDKDiscSpeed - 1.0) > 0.05) {
         DKMusicDiscApplyPlaybackSpeed(controller, gDKDiscSpeed);
     }
 }

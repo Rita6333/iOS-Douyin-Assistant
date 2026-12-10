@@ -40,6 +40,35 @@ static char kNativeBackdropEffectKey;  // 原生背景材质：由下方液态�
 static char kGlassClearModeKey;         // 玻璃：当前 effect 是否按 Clear 构造
 static char kGlassMaterializingKey;     // 玻璃：已排入 materialize，防止重复排队
 static char kFoldMaskedHiddenKey;       // 被折叠条盖住的兄弟：抖音原本的 hidden
+static char kCoverSweepKey;
+static char kCoverSweepOwnerKey;
+static char kGlassShapeKey;
+static char kGlassRadiusKey;
+static NSUInteger gCoverSweepGeneration = 1;
+
+@interface DKCommentCoverSweep : NSObject
+@property (nonatomic) NSUInteger generation;
+@property (nonatomic) CGSize size;
+@property (nonatomic) NSUInteger childCount;
+@property (nonatomic, weak) UIView *owner;
+@property (nonatomic, weak) UIView *field;
+@property (nonatomic, weak) UIView *root;
+@property (nonatomic) NSUInteger maxDepth;
+@property (nonatomic) BOOL tracksHeight;
+@property (nonatomic) BOOL queued;
+@property (nonatomic, strong) NSHashTable<UIView *> *foldRows;
+@end
+@implementation DKCommentCoverSweep
+@end
+
+static DKCommentCoverSweep *DKCoverSweep(UIView *view) {
+    DKCommentCoverSweep *state = objc_getAssociatedObject(view, &kCoverSweepKey);
+    if (!state) {
+        state = [DKCommentCoverSweep new];
+        objc_setAssociatedObject(view, &kCoverSweepKey, state, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    return state;
+}
 
 // 会话内是否接管过槽位，用于未开启时跳过查找与还原。
 static BOOL gEverAttached = NO;
@@ -48,6 +77,7 @@ static NSHashTable<UIView *> *gGlassSlots = nil;
 static NSHashTable *gClearedCovers = nil;
 static NSHashTable<UIVisualEffectView *> *gNativeBackdrops = nil;
 static BOOL gWritingNativeBackdrop = NO;
+static BOOL gWritingCoverState = NO;
 static NSHashTable *gFoldMaskedViews = nil;
 static __weak UIWindowScene *gObservedScene = nil;
 static NSUInteger gRenderOptimizeBlocks = 0;
@@ -104,6 +134,9 @@ static BOOL DKViewChainVisible(UIView *view) {
 
 // 抖音的 window override 恒为浅色，真实系统外观从 UIWindowScene 取。
 static UIUserInterfaceStyle gGlassStyle = UIUserInterfaceStyleUnspecified;
+static BOOL gAppliedGlassStyle = NO;
+static UIUserInterfaceStyle gAppliedGlassInterfaceStyle = UIUserInterfaceStyleUnspecified;
+static BOOL gAppliedGlassClear = NO;
 
 static BOOL DKColorsEqual(UIColor *lhs, UIColor *rhs) {
     return lhs == rhs || [lhs isEqual:rhs];
@@ -188,9 +221,12 @@ static BOOL DKGlassNeedsAppearance(UIVisualEffectView *glass, BOOL clear, UIUser
 
 static void DKApplyGlassStyle(UIUserInterfaceStyle style, BOOL animated) API_AVAILABLE(ios(26.0)) {
     if (style == UIUserInterfaceStyleUnspecified) return;
-    gGlassStyle = style;
-
     BOOL clear = DKCommentGlassUsesClearMaterial();
+    if (gAppliedGlassStyle && gAppliedGlassInterfaceStyle == style && gAppliedGlassClear == clear) return;
+    gGlassStyle = style;
+    gAppliedGlassInterfaceStyle = style;
+    gAppliedGlassStyle = YES;
+    gAppliedGlassClear = clear;
     NSArray<UIVisualEffectView *> *carriers = gGlassCarriers.allObjects;
     UIUserInterfaceStyle override = DKGlassOverrideStyle(clear, style);
 
@@ -257,6 +293,10 @@ static UIView *DKInputContainer(UIViewController *controller) {
 static UIView *DKInputFieldSlot(UIView *container) {
     if (!container) return nil;
 
+    DKCommentCoverSweep *state = DKCoverSweep(container);
+    UIView *cached = state.field;
+    if (cached && DKViewIsVisible(cached) && [cached isDescendantOfView:container]) return cached;
+
     NSMutableArray<UIView *> *candidates = [NSMutableArray array];
     DKCollectSlotCandidates(container, 0, candidates);
 
@@ -267,7 +307,10 @@ static UIView *DKInputFieldSlot(UIView *container) {
         if (fabs(candidateSize.width - size.width) <= kDKSlotSizeTolerance) continue;
         // 排除圆角控件（如发送键），输入框胶囊本身不是 UIControl。
         if ([candidate isKindOfClass:UIControl.class]) continue;
-        if (candidate.layer.cornerRadius > 0.0) return candidate;
+        if (candidate.layer.cornerRadius > 0.0) {
+            state.field = candidate;
+            return candidate;
+        }
     }
     return nil;
 }
@@ -295,7 +338,8 @@ static BOOL DKGlassShapeIsBar(DKGlassShape shape) {
 }
 
 static void DKSyncPanelGlassHeight(void);
-static void DKClearCoverLayers(UIView *slot, NSUInteger maxDepth);
+static BOOL DKClearCoverLayersIfNeeded(UIView *slot, NSUInteger maxDepth, BOOL tracksHeight);
+static void DKSyncCommentList(AWEListKitMagicCollectionView *list, UIView *owner);
 
 // 输入栏容器尺寸变化时同步重算主面板让位高度（不改自身 frame），并补扫新出现的满幅底色。
 @interface DKCommentBarGlassView : DKGlassFlexView {
@@ -313,7 +357,7 @@ static void DKClearCoverLayers(UIView *slot, NSUInteger maxDepth);
     CGSize size = self.bounds.size;
     if (CGSizeEqualToSize(size, _dkSweptSize)) return;
     _dkSweptSize = size;
-    DKClearCoverLayers(self.superview, kDKInputCoverWalkDepth);
+    DKClearCoverLayersIfNeeded(self.superview, kDKInputCoverWalkDepth, YES);
 }
 
 @end
@@ -331,6 +375,14 @@ static UIVisualEffectView *DKMakeGlassShell(DKGlassShape shape) API_AVAILABLE(io
 // 圆角必须写在玻璃自身的 cornerConfiguration 上：宿主 masksToBounds 只会硬裁，玻璃得不到折射与高光。
 static void DKApplyGlassShape(UIVisualEffectView *glass, UIView *slot, DKGlassShape shape)
     API_AVAILABLE(ios(26.0)) {
+    CGFloat radius = shape == DKGlassShapeBarFlat ? 0.0 : slot.layer.cornerRadius;
+    if (shape != DKGlassShapeField && shape != DKGlassShapeBarFlat && radius <= 0.0) radius = kDKTopRadiusFloor;
+    NSNumber *installedShape = objc_getAssociatedObject(glass, &kGlassShapeKey);
+    NSNumber *installedRadius = objc_getAssociatedObject(glass, &kGlassRadiusKey);
+    if (installedShape && installedShape.unsignedIntegerValue == shape
+        && installedRadius && fabs(installedRadius.doubleValue - radius) < 0.01) return;
+    objc_setAssociatedObject(glass, &kGlassShapeKey, @(shape), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(glass, &kGlassRadiusKey, @(radius), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     // BarFlat 与 BarRounded 间切换必须显式写回 0 半径，不能留着上一次的圆角。
     if (shape == DKGlassShapeBarFlat) {
         glass.cornerConfiguration =
@@ -339,16 +391,13 @@ static void DKApplyGlassShape(UIVisualEffectView *glass, UIView *slot, DKGlassSh
     }
     // 输入框跟随槽位 cornerRadius 而非写死 capsule，避免多行/加图拉高后两端过圆切出兄弟文字与缩略图。
     if (shape == DKGlassShapeField) {
-        CGFloat radius = slot.layer.cornerRadius;
         glass.cornerConfiguration = radius > 0.0
             ? [UICornerConfiguration configurationWithUniformRadius:[UICornerRadius fixedRadius:radius]]
             : [UICornerConfiguration capsuleConfiguration];
         return;
     }
 
-    CGFloat floor = slot.layer.cornerRadius;
-    if (floor <= 0.0) floor = kDKTopRadiusFloor;
-    UICornerRadius *top = [UICornerRadius containerConcentricRadiusWithMinimum:floor];
+    UICornerRadius *top = [UICornerRadius containerConcentricRadiusWithMinimum:radius];
     glass.cornerConfiguration =
         [UICornerConfiguration configurationWithUniformTopRadius:top
                                                 bottomLeftRadius:nil
@@ -421,28 +470,34 @@ static BOOL DKColorIsNeutralBackdrop(UIColor *color, UITraitCollection *traits) 
 }
 
 static BOOL DKIsCommentTextView(UIView *view) {
+    static Class labelClass;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ labelClass = NSClassFromString(@"YYLabel"); });
     return [view isKindOfClass:UILabel.class]
-        || [view isKindOfClass:NSClassFromString(@"YYLabel")];
+        || [view isKindOfClass:labelClass];
 }
 
 static void DKClearCoverOpaque(UIView *view) {
-    NSNumber *original = objc_getAssociatedObject(view, &kCoverOriginalOpaqueKey) ?: @(view.opaque);
+    if (!view) return;
+    NSNumber *original = objc_getAssociatedObject(view, &kCoverOriginalOpaqueKey);
+    if (original) return;
+    original = @(view.opaque);
     if (view.opaque) view.opaque = NO;
     objc_setAssociatedObject(view, &kCoverOriginalOpaqueKey, original, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [gClearedCovers addObject:view];
 }
 
 static void DKClearCoverColor(UIView *view) {
-    if (objc_getAssociatedObject(view, &kCoverOriginalColorKey)) {
-        if (DKColorIsOpaque(view.backgroundColor)) view.backgroundColor = UIColor.clearColor;
-        return;
-    }
     if (!DKColorIsOpaque(view.backgroundColor)) return;
-    objc_setAssociatedObject(view, &kCoverOriginalColorKey,
-                             view.backgroundColor, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    [gClearedCovers addObject:view];
-    view.backgroundColor = UIColor.clearColor;
+    if (!objc_getAssociatedObject(view, &kCoverOriginalColorKey)) {
+        objc_setAssociatedObject(view, &kCoverOriginalColorKey,
+                                 view.backgroundColor, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
     DKClearCoverOpaque(view);
+    BOOL previous = gWritingCoverState;
+    gWritingCoverState = YES;
+    view.backgroundColor = UIColor.clearColor;
+    gWritingCoverState = previous;
 }
 
 static void DKClearNativeBackdrop(UIVisualEffectView *view, UIView *slot) {
@@ -466,7 +521,20 @@ static void DKClearNativeBackdrop(UIVisualEffectView *view, UIView *slot) {
 // 清扫容器与原生文字绘制底色，保留彩色标签、控件和图片内容。
 static void DKWalkClearCovers(UIView *view, UIView *slot, NSUInteger depth, NSUInteger maxDepth) {
     if (depth > maxDepth) return;
+    DKCommentCoverSweep *sweep = DKCoverSweep(slot);
+    if (objc_getAssociatedObject(view, &kCoverSweepOwnerKey) != sweep) {
+        objc_setAssociatedObject(view, &kCoverSweepOwnerKey, sweep, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    static Class listClass;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ listClass = NSClassFromString(@"AWEListKitMagicCollectionView"); });
     for (UIView *sub in view.subviews) {
+        if ([sub isKindOfClass:listClass]) {
+            DKSyncCommentList((AWEListKitMagicCollectionView *)sub, slot);
+            continue;
+        }
+        // 评论 cell 由可见列表单独同步，面板清扫不再重复走整张列表。
+        if ([slot isKindOfClass:listClass] && [sub isKindOfClass:UICollectionViewCell.class]) continue;
         if ([sub isKindOfClass:UIVisualEffectView.class]) {
             DKClearNativeBackdrop((UIVisualEffectView *)sub, slot);
             continue;
@@ -485,9 +553,24 @@ static void DKWalkClearCovers(UIView *view, UIView *slot, NSUInteger depth, NSUI
     }
 }
 
-static void DKClearCoverLayers(UIView *slot, NSUInteger maxDepth) {
-    if (!slot) return;
+static BOOL DKClearCoverLayersIfNeeded(UIView *slot, NSUInteger maxDepth, BOOL tracksHeight) {
+    if (!slot) return NO;
+    DKCommentCoverSweep *state = DKCoverSweep(slot);
+    if (state.root != slot) state.root = slot;
+    state.maxDepth = maxDepth;
+    state.tracksHeight = tracksHeight;
+    CGSize size = slot.bounds.size;
+    NSUInteger childCount = slot.subviews.count;
+    if (state.generation == gCoverSweepGeneration && state.childCount == childCount
+        && fabs(state.size.width - size.width) < 0.5
+        && (!tracksHeight || fabs(state.size.height - size.height) < 0.5)) return NO;
+    // 先标记，再清扫，避免材质写入触发布局时重入同一轮。
+    state.generation = gCoverSweepGeneration;
+    state.size = size;
+    state.childCount = childCount;
+    state.foldRows = nil;
     DKWalkClearCovers(slot, slot, 0, maxDepth);
+    return YES;
 }
 
 static void DKRestoreCoverColor(UIView *view) {
@@ -501,6 +584,7 @@ static void DKRestoreCoverColor(UIView *view) {
 }
 
 static void DKRestoreAllCovers(void) {
+    gCoverSweepGeneration++;
     NSArray<UIView *> *views = gClearedCovers.allObjects;
     [gClearedCovers removeAllObjects];
     for (UIView *view in views) DKRestoreCoverColor(view);
@@ -526,11 +610,10 @@ static UIView *DKAttachGlass(UIView *slot, DKGlassShape shape, BOOL requireOpaqu
         glass = DKMakeGlassShell(shape);
         objc_setAssociatedObject(slot, &kSlotGlassKey, glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [gGlassCarriers addObject:glass];
+        [gGlassSlots addObject:slot];
         gEverAttached = YES;
     }
-    [gGlassSlots addObject:slot];
-
-    ((DKGlassFlexView *)glass).flexSourceView = slot;
+    if (((DKGlassFlexView *)glass).flexSourceView != slot) ((DKGlassFlexView *)glass).flexSourceView = slot;
     DKApplyGlassShape((UIVisualEffectView *)glass, slot, shape);
     return glass;
 }
@@ -647,15 +730,48 @@ static void DKSyncFoldRow(UIView *fold) {
     }
 }
 
-static void DKSyncFoldRowsIn(UIView *view, Class foldClass, NSUInteger depth) {
+static void DKCollectFoldRowsIn(UIView *view, Class foldClass, NSUInteger depth, NSHashTable<UIView *> *rows) {
     if (depth > kDKFoldWalkDepth) return;
     for (UIView *sub in view.subviews) {
         if ([sub isKindOfClass:foldClass]) {
-            DKSyncFoldRow(sub);
+            [rows addObject:sub];
             continue;
         }
         if ([sub isKindOfClass:UILabel.class] || [sub isKindOfClass:UIImageView.class]) continue;
-        DKSyncFoldRowsIn(sub, foldClass, depth + 1);
+        DKCollectFoldRowsIn(sub, foldClass, depth + 1, rows);
+    }
+}
+
+static void DKSyncCommentList(AWEListKitMagicCollectionView *list, UIView *owner) {
+    DKCommentCoverSweep *state = DKCoverSweep(list);
+    if (owner) state.owner = owner;
+    if (!state.owner || ![list isDescendantOfView:state.owner]) return;
+    if (DKColorIsNeutralBackdrop(list.backgroundColor, list.traitCollection)) {
+        DKClearCoverColor(list);
+        DKClearCoverOpaque(list);
+    }
+    DKClearCoverLayersIfNeeded(list, kDKPanelCoverWalkDepth, NO);
+    Class foldClass = DKFoldDisplayClass();
+    for (UICollectionViewCell *cell in list.visibleCells) {
+        DKCommentCoverSweep *cellState = DKCoverSweep(cell.contentView);
+        if (DKClearCoverLayersIfNeeded(cell.contentView, kDKPanelCoverWalkDepth, YES)) {
+            if (DKColorIsNeutralBackdrop(cell.backgroundColor, cell.traitCollection)) {
+                DKClearCoverColor(cell);
+                DKClearCoverOpaque(cell);
+            }
+            if (DKColorIsNeutralBackdrop(cell.contentView.backgroundColor, cell.traitCollection)) {
+                DKClearCoverColor(cell.contentView);
+                DKClearCoverOpaque(cell.contentView);
+            }
+        }
+        if (!cellState.foldRows) {
+            cellState.foldRows = [NSHashTable weakObjectsHashTable];
+            if (foldClass) DKCollectFoldRowsIn(cell.contentView, foldClass, 0, cellState.foldRows);
+        }
+        // 折叠显隐独立于背景扫描，固定缓存的几行逐次同步即可。
+        for (UIView *fold in cellState.foldRows.allObjects) {
+            if ([fold isDescendantOfView:cell.contentView]) DKSyncFoldRow(fold);
+        }
     }
 }
 
@@ -693,12 +809,11 @@ static void DKSyncInputGlass(UIView *container) API_AVAILABLE(ios(26.0)) {
     UIVisualEffectView *barGlass = (UIVisualEffectView *)DKAttachGlass(container, shape, NO);
     if (barGlass) {
         gLastInputContainer = container;
-        ((DKGlassFlexView *)barGlass).flexSourceView = container;
         if (!CGRectEqualToRect(barGlass.frame, container.bounds)) {
             barGlass.frame = container.bounds;
         }
         DKEnsureBackmost(container, barGlass);
-        DKClearCoverLayers(container, kDKInputCoverWalkDepth);
+        DKClearCoverLayersIfNeeded(container, kDKInputCoverWalkDepth, YES);
     }
 
     UIView *field = DKInputFieldSlot(container);
@@ -709,7 +824,16 @@ static void DKSyncInputGlass(UIView *container) API_AVAILABLE(ios(26.0)) {
     gLastFieldSlot = field;
     if (!CGRectEqualToRect(glass.frame, field.bounds)) glass.frame = field.bounds;
     DKEnsureBackmost(field, glass);
-    DKClearCoverLayers(field, kDKInputCoverWalkDepth);
+    DKClearCoverLayersIfNeeded(field, kDKInputCoverWalkDepth, YES);
+}
+
+static void DKSyncSlotGlassAppearance(UIView *slot, UIUserInterfaceStyle style) API_AVAILABLE(ios(26.0)) {
+    UIVisualEffectView *glass = objc_getAssociatedObject(slot, &kSlotGlassKey);
+    if (!glass || !glass.effect) return;
+    BOOL clear = DKCommentGlassUsesClearMaterial();
+    UIUserInterfaceStyle override = DKGlassOverrideStyle(clear, style);
+    if (glass.overrideUserInterfaceStyle != override) glass.overrideUserInterfaceStyle = override;
+    if (DKGlassNeedsAppearance(glass, clear, style)) DKInstallGlassEffect(glass, DKMakeCommentGlassEffect(clear, style), clear);
 }
 
 static void DKMaterializeSlotGlass(UIView *slot, UIViewController *controller) API_AVAILABLE(ios(26.0)) {
@@ -762,7 +886,7 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
         gLastFieldSlot = nil;
 
         DKEnsureBackmost(panel, panelGlass);
-        DKClearCoverLayers(panel, kDKPanelCoverWalkDepth);
+        DKClearCoverLayersIfNeeded(panel, kDKPanelCoverWalkDepth, NO);
 
         // 先摆输入栏，再按它实际盖住的那一段给主面板玻璃定高。
         DKSyncInputGlass(inputContainer);
@@ -772,17 +896,22 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
     [CATransaction commit];
 
     if (panelGlass) {
-        DKApplyGlassStyle(style, YES);
+        // 普通布局只检查当前三层材质。全局遍历保留给设置与场景外观变化。
+        gGlassStyle = style;
+        DKSyncSlotGlassAppearance(panel, style);
+        DKSyncSlotGlassAppearance(inputContainer, style);
+        DKSyncSlotGlassAppearance(gLastFieldSlot, style);
         DKMaterializeGlass(panelGlass, controller);
         if (DKViewIsVisible(inputContainer)) {
             DKMaterializeSlotGlass(inputContainer, controller);
-            DKMaterializeSlotGlass(DKInputFieldSlot(inputContainer), controller);
+            DKMaterializeSlotGlass(gLastFieldSlot, controller);
         }
         DKApplyEmoticonBars();
     }
 }
 
 static void DKCommentGlassRefreshAll(void) API_AVAILABLE(ios(26.0)) {
+    gCoverSweepGeneration++;
     if (!DKCommentGlassEnabled()) {
         // 输入栏重建或控制器更换后，旧槽位可能已不在当前视图树内。
         for (UIView *slot in gGlassSlots.allObjects) DKDetachGlass(slot);
@@ -833,7 +962,26 @@ static void DKCommentGlassRefreshAll(void) API_AVAILABLE(ios(26.0)) {
 
 %hook UIView
 
+- (void)didAddSubview:(UIView *)subview {
+    %orig;
+    // 只标记已清扫过的评论容器，新增内容不触发全窗口或整张列表扫描。
+    DKCommentCoverSweep *state = objc_getAssociatedObject(self, &kCoverSweepOwnerKey);
+    if (!state || !state.root || [gGlassCarriers containsObject:subview]) return;
+    state.generation = 0;
+    if (state.queued || !DKCommentGlassEnabled()) return;
+    state.queued = YES;
+    __weak UIView *weakRoot = state.root;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        state.queued = NO;
+        UIView *root = weakRoot;
+        if (root.window && DKCommentGlassEnabled()) {
+            DKClearCoverLayersIfNeeded(root, state.maxDepth, state.tracksHeight);
+        }
+    });
+}
+
 - (void)setBackgroundColor:(UIColor *)color {
+    if (gWritingCoverState) { %orig; return; }
     BOOL cover = objc_getAssociatedObject(self, &kCoverOriginalColorKey) != nil;
     BOOL textBacking = objc_getAssociatedObject(self, &kCoverOriginalOpaqueKey) != nil && DKIsCommentTextView(self);
     BOOL slot = objc_getAssociatedObject(self, &kSlotOriginalColorKey) != nil;
@@ -858,6 +1006,7 @@ static void DKCommentGlassRefreshAll(void) API_AVAILABLE(ios(26.0)) {
 }
 
 - (void)setOpaque:(BOOL)opaque {
+    if (gWritingCoverState) { %orig; return; }
     if (objc_getAssociatedObject(self, &kCoverOriginalOpaqueKey) && DKCommentGlassEnabled()) {
         objc_setAssociatedObject(self, &kCoverOriginalOpaqueKey, @(opaque), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         %orig(NO);
@@ -925,26 +1074,30 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
 
 %hook AWEListKitMagicCollectionView
 
+- (UICollectionViewCell *)dequeueReusableCellWithReuseIdentifier:(NSString *)identifier forIndexPath:(NSIndexPath *)indexPath {
+    UICollectionViewCell *cell = %orig;
+    // 复用后的内容在本轮布局落定后清扫一次。
+    DKCommentCoverSweep *state = objc_getAssociatedObject(cell.contentView, &kCoverSweepKey);
+    if (state) state.generation = 0;
+    return cell;
+}
+
 - (void)layoutSubviews {
     %orig;
     if (!DKCommentGlassEnabled()) return;
     // 列表复用、加载更多只布局 collection，不一定重新布局评论控制器。
-    UIView *managedSlot = nil;
-    UIView *ancestor = self;
-    for (NSUInteger depth = 0; ancestor && depth < 20; depth++, ancestor = ancestor.superview) {
-        if (!objc_getAssociatedObject(ancestor, &kSlotGlassKey)) continue;
-        managedSlot = ancestor;
-        break;
+    UIView *managedSlot = DKCoverSweep(self).owner;
+    if (!managedSlot || ![self isDescendantOfView:managedSlot]) {
+        UIView *ancestor = self.superview;
+        managedSlot = nil;
+        for (NSUInteger depth = 0; ancestor && depth < 20; depth++, ancestor = ancestor.superview) {
+            if (!objc_getAssociatedObject(ancestor, &kSlotGlassKey)) continue;
+            managedSlot = ancestor;
+            break;
+        }
     }
     if (!managedSlot) return;
-    if (DKColorIsNeutralBackdrop(self.backgroundColor, self.traitCollection)) {
-        DKClearCoverColor(self);
-        DKClearCoverOpaque(self);
-    }
-    DKClearCoverLayers(self, kDKPanelCoverWalkDepth);
-    Class foldClass = DKFoldDisplayClass();
-    if (!foldClass) return;
-    DKSyncFoldRowsIn(self, foldClass, 0);
+    DKSyncCommentList(self, managedSlot);
 }
 
 %end

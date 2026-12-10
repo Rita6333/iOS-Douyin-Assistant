@@ -10,13 +10,13 @@
 
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
-    DKMusicDiscSyncInteractionController(self);
+    DKMusicDiscSyncInteractionController(self, YES);
 }
 
 - (void)viewDidLayoutSubviews {
     %orig;
     if (DKMusicDiscIsCleanMode()) {
-        DKMusicDiscSyncInteractionController(self);
+        DKMusicDiscSyncInteractionController(self, NO);
     }
 }
 

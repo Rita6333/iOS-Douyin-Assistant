@@ -2,6 +2,7 @@
 
 #import "DKInteractionGlass.h"
 #import "DKGlassGuard.h"
+#import "DKInteractionIconRules.h"
 #import "DKKeys.h"
 #import "DKSettings.h"
 #import "DKUtils.h"
@@ -14,6 +15,8 @@ static char kDKInteractionGlassPillKey;
 static char kDKInteractionGlassClipsKey;
 static char kDKMusicGlassRingKey;
 static char kDKGlassAppliedClearKey;
+static char kDKGlassRegisteredButtonKey;
+static char kDKGlassRegisteredMusicKey;
 static void DKCollectClassInTree(UIView *root, Class cls, NSMutableArray *out);
 static NSHashTable<AWEElementStackView *> *gDKGlassStacks;
 static NSHashTable<AWEFeedVideoButton *> *gDKGlassButtons;
@@ -54,6 +57,8 @@ static UILabel *DKButtonCountLabel(AWEFeedVideoButton *button) {
 
 static BOOL DKIsCoreInteractionButton(AWEFeedVideoButton *button) {
     if (!button || CGRectIsEmpty(button.bounds)) return NO;
+    NSString *name = [button respondsToSelector:@selector(imageNameString)] ? button.imageNameString : @"";
+    if (DKInteractionIconSlotForName(name) != DKInteractionIconUnknown) return YES;
     // 排除位于作者头像上方的辅助按钮（例如 "..." 更多按钮）
     Class stackCls = NSClassFromString(@"AWEElementStackView");
     Class avatarCls = NSClassFromString(@"AWEPlayInteractionUserProfileContainerView");
@@ -76,7 +81,6 @@ static BOOL DKIsCoreInteractionButton(AWEFeedVideoButton *button) {
     }
     // 仅对标准尺寸互动按钮（赞/评/藏/转）生效，跳过无数字的小型功能按钮
     if (DKButtonCountLabel(button)) return YES;
-    NSString *name = [button respondsToSelector:@selector(imageNameString)] ? button.imageNameString : @"";
     if ([name containsString:@"like"] || [name containsString:@"digg"] ||
         [name containsString:@"comment"] || [name containsString:@"favorite"] ||
         [name containsString:@"collect"] || [name containsString:@"star"] ||
@@ -144,15 +148,18 @@ static CGRect DKButtonGlassFrame(AWEFeedVideoButton *button, UIView *icon) {
 static void DKSetGlassCircleFrame(UIVisualEffectView *glass, CGRect frame) {
     if (!CGRectEqualToRect(glass.frame, frame)) glass.frame = frame;
     if (@available(iOS 26.0, *)) return; // 系统胶囊随 bounds 更新圆角。
-    glass.layer.cornerRadius = CGRectGetWidth(frame) * 0.5;
+    CGFloat radius = CGRectGetWidth(frame) * 0.5;
+    if (glass.layer.cornerRadius != radius) glass.layer.cornerRadius = radius;
 }
 
 static void DKApplyButtonGlass(AWEFeedVideoButton *button) {
     if (!button) return;
-    if (!gDKGlassButtons) gDKGlassButtons = [NSHashTable weakObjectsHashTable];
-    [gDKGlassButtons addObject:button];
-
     UIVisualEffectView *pill = objc_getAssociatedObject(button, &kDKInteractionGlassPillKey);
+    if (!objc_getAssociatedObject(button, &kDKGlassRegisteredButtonKey)) {
+        if (!gDKGlassButtons) gDKGlassButtons = [NSHashTable weakObjectsHashTable];
+        [gDKGlassButtons addObject:button];
+        objc_setAssociatedObject(button, &kDKGlassRegisteredButtonKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
     if (!DKInteractionGlassEnabled() || !DKIsCoreInteractionButton(button)) {
         if (pill) {
             [pill removeFromSuperview];
@@ -188,15 +195,18 @@ static void DKApplyButtonGlass(AWEFeedVideoButton *button) {
     if (button.subviews.firstObject != pill) [button insertSubview:pill atIndex:0];
     DKApplyGlassEffectIfNeeded(pill, clear);
     DKSetGlassCircleFrame(pill, DKButtonGlassFrame(button, iconView));
-    pill.hidden = DKPrefDisplayMode(DKKeyInteractionDisplay) != DKDisplayModeShow;
+    BOOL hidden = DKPrefDisplayMode(DKKeyInteractionDisplay) != DKDisplayModeShow;
+    if (pill.hidden != hidden) pill.hidden = hidden;
 }
 
 static void DKApplyMusicGlassRing(AWEMusicCoverButton *musicButton) {
     if (!musicButton) return;
-    if (!gDKGlassMusicButtons) gDKGlassMusicButtons = [NSHashTable weakObjectsHashTable];
-    [gDKGlassMusicButtons addObject:musicButton];
-
     UIVisualEffectView *ring = objc_getAssociatedObject(musicButton, &kDKMusicGlassRingKey);
+    if (!objc_getAssociatedObject(musicButton, &kDKGlassRegisteredMusicKey)) {
+        if (!gDKGlassMusicButtons) gDKGlassMusicButtons = [NSHashTable weakObjectsHashTable];
+        [gDKGlassMusicButtons addObject:musicButton];
+        objc_setAssociatedObject(musicButton, &kDKGlassRegisteredMusicKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
     if (!DKInteractionGlassEnabled()) {
         if (ring) {
             [ring removeFromSuperview];
@@ -207,7 +217,7 @@ static void DKApplyMusicGlassRing(AWEMusicCoverButton *musicButton) {
 
     UIView *host = musicButton.superview ?: musicButton;
     if (CGRectIsEmpty(musicButton.bounds)) return;
-    host.clipsToBounds = NO;
+    if (host.clipsToBounds) host.clipsToBounds = NO;
 
     BOOL clear = DKInteractionGlassClear();
     if (!ring) {
@@ -224,7 +234,7 @@ static void DKApplyMusicGlassRing(AWEMusicCoverButton *musicButton) {
         [host insertSubview:ring atIndex:0];
     } else if (ring.superview != host) {
         [host insertSubview:ring atIndex:0];
-    } else {
+    } else if (host.subviews.firstObject != ring) {
         [host sendSubviewToBack:ring];
     }
 
@@ -242,23 +252,23 @@ static void DKCollectClassInTree(UIView *root, Class cls, NSMutableArray *out) {
     for (UIView *sub in root.subviews) DKCollectClassInTree(sub, cls, out);
 }
 
+static void DKCollectInteractionViews(UIView *root, Class buttonClass, Class musicClass, NSMutableArray *buttons, NSMutableArray *musics) {
+    if ([root isKindOfClass:buttonClass]) [buttons addObject:root];
+    if ([root isKindOfClass:musicClass]) [musics addObject:root];
+    for (UIView *sub in root.subviews) DKCollectInteractionViews(sub, buttonClass, musicClass, buttons, musics);
+}
+
 void DKInteractionGlassApplyStack(AWEElementStackView *stack) {
-    if (!stack || !DKPlayInteractionControllerForView(stack)) return;
+    if (!DKInteractionGlassEnabled() || !stack || !DKPlayInteractionControllerForView(stack)) return;
+    NSMutableArray *buttons = [NSMutableArray array];
+    NSMutableArray *musics = [NSMutableArray array];
+    DKCollectInteractionViews(stack, %c(AWEFeedVideoButton), %c(AWEMusicCoverButton), buttons, musics);
     BOOL isRight = [stack.accessibilityLabel isEqualToString:@"right"];
-    if (!isRight) {
-        NSMutableArray *check = [NSMutableArray array];
-        DKCollectClassInTree(stack, %c(AWEFeedVideoButton), check);
-        if (check.count < 2) return;
-    }
+    if (!isRight && buttons.count < 2) return;
     if (!gDKGlassStacks) gDKGlassStacks = [NSHashTable weakObjectsHashTable];
     [gDKGlassStacks addObject:stack];
 
-    NSMutableArray *buttons = [NSMutableArray array];
-    DKCollectClassInTree(stack, %c(AWEFeedVideoButton), buttons);
     for (AWEFeedVideoButton *btn in buttons) DKApplyButtonGlass(btn);
-
-    NSMutableArray *musics = [NSMutableArray array];
-    DKCollectClassInTree(stack, %c(AWEMusicCoverButton), musics);
     for (AWEMusicCoverButton *m in musics) DKApplyMusicGlassRing(m);
 }
 

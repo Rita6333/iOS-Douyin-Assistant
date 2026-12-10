@@ -31,7 +31,7 @@ void DKAdjustAlpha(UIView *view, CGFloat factor) {
     }
 
     if (factor >= 0.9999) {
-        if (applied && base) view.alpha = original;
+        if (applied && base && fabs(current - original) >= 0.005) view.alpha = original;
         objc_setAssociatedObject(view, &kDKAdjustBaseAlphaKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         objc_setAssociatedObject(view, &kDKAdjustAppliedAlphaKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
@@ -62,7 +62,7 @@ void DKAdjustTransform(UIView *view, CGAffineTransform delta) {
     }
 
     if (DKAdjustTransformEqual(delta, CGAffineTransformIdentity)) {
-        if (appliedValue && baseValue) view.transform = original;
+        if (appliedValue && baseValue && !DKAdjustTransformEqual(current, original)) view.transform = original;
         objc_setAssociatedObject(view, &kDKAdjustBaseTransformKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         objc_setAssociatedObject(view, &kDKAdjustAppliedTransformKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
@@ -95,8 +95,11 @@ void DKAdjustFade(UIView *view, CGFloat factor, CGSize outset) {
     }
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    mask.frame = CGRectInset(view.bounds, -outset.width, -outset.height);
-    mask.backgroundColor = [UIColor colorWithWhite:1.0 alpha:factor].CGColor;
+    CGRect frame = CGRectInset(view.bounds, -outset.width, -outset.height);
+    if (!CGRectEqualToRect(mask.frame, frame)) mask.frame = frame;
+    if (!mask.backgroundColor || fabs(CGColorGetAlpha(mask.backgroundColor) - factor) >= 0.0001) {
+        mask.backgroundColor = [UIColor colorWithWhite:1.0 alpha:factor].CGColor;
+    }
     if (!owned) view.layer.mask = mask;
     [CATransaction commit];
 }

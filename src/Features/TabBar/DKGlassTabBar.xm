@@ -8,6 +8,7 @@
 #import "DKMusicDiscRadialMenu.h"
 #import "DKPlusIcon.h"
 #import "DKPrompt.h"
+#import "DKRuntimeLog.h"
 #import "DY778Avatar.h"
 #import "DKTabBarAppearance.h"
 #import "DKTabBarBackdrop.h"
@@ -640,11 +641,13 @@ static void DKGlassSyncPlusIcon(UIView *button) {
     }
     SEL selector = NSSelectorFromString(kDKPlusClickSelector);
     if (controller && button && [controller respondsToSelector:selector]) {
+        DKRuntimeLogEvent(@"tab_bar", @"capture_open", @{@"controller_class": NSStringFromClass(controller.class), @"button_hidden": @(button.hidden)});
         ((void (*)(id, SEL, id))objc_msgSend)(controller, selector, button);
         return;
     }
     DKPromptContent *content = [DKPromptContent new];
     content.title = @"当前页面无法打开拍摄，请返回首页重试";
+    DKRuntimeLogEvent(@"tab_bar", @"capture_unavailable", @{@"controller_found": @(controller != nil), @"button_found": @(button != nil), @"selector_available": @([controller respondsToSelector:selector])});
     content.tone = DKPromptToneInformation;
     DKPromptPostResult(content, DKPromptSceneForResponder(gDouyinBar), @"tripod_capture");
 }
@@ -655,6 +658,7 @@ static void DKGlassSyncPlusIcon(UIView *button) {
 }
 
 - (void)quickBoltDidTap {
+    DKRuntimeLogEvent(@"tab_bar", @"settings_tap", @{});
     [self openSettings];
 }
 
@@ -680,7 +684,9 @@ static void DKGlassSyncPlusIcon(UIView *button) {
 
 - (void)quickPlaneDidTap {
     UIWindowScene *scene = DKPromptSceneForResponder(gDouyinBar);
-    if (DKMusicDiscShareCurrentVideo(scene)) return;
+    BOOL shared = DKMusicDiscShareCurrentVideo(scene);
+    DKRuntimeLogEvent(@"tab_bar", @"share_tap", @{@"native_share_opened": @(shared)});
+    if (shared) return;
     DKPromptContent *content = [DKPromptContent new];
     content.title = @"当前页面没有可分享的作品";
     content.tone = DKPromptToneInformation;

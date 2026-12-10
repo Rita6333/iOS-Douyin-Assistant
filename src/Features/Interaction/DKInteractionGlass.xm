@@ -5,11 +5,13 @@
 #import "DKImageOpaque.h"
 #import "DKInteractionIconRules.h"
 #import "DKKeys.h"
+#import "DKRuntimeLog.h"
 #import "DKSettings.h"
 #import "DKUtils.h"
 #import "DouyinHeaders.h"
 
 #import <QuartzCore/QuartzCore.h>
+#import <math.h>
 #import <objc/runtime.h>
 
 static char kDKInteractionGlassPillKey;
@@ -19,6 +21,7 @@ static char kDKGlassAppliedClearKey;
 static char kDKGlassRegisteredButtonKey;
 static char kDKGlassRegisteredMusicKey;
 static char kDKCountInkKey;
+static char kDKMusicHostClippingKey;
 static void DKCollectClassInTree(UIView *root, Class cls, NSMutableArray *out);
 static NSHashTable<AWEElementStackView *> *gDKGlassStacks;
 static NSHashTable<AWEFeedVideoButton *> *gDKGlassButtons;
@@ -34,6 +37,48 @@ static const CGFloat kDKGlassLabelGap = 2.0;
 @property (nonatomic) CGFloat topInset;
 @end
 @implementation DKGlassCountInk
+@end
+
+// 圆环仍挂在图标父视图以允许外溢；绑定对象随按钮销毁时负责摘除兄弟圆环。
+@interface DKMusicHostClipping : NSObject
+@property (nonatomic) BOOL original;
+@property (nonatomic) NSUInteger users;
+@end
+@implementation DKMusicHostClipping
+@end
+
+@interface DKMusicRingBinding : NSObject
+@property (nonatomic, weak) UIView *host;
+@property (nonatomic, strong) UIVisualEffectView *ring;
+- (void)detach;
+- (void)attachToHost:(UIView *)host;
+@end
+
+@implementation DKMusicRingBinding
+- (void)detach {
+    UIView *host = self.host;
+    if (self.ring.superview == self.host) [self.ring removeFromSuperview];
+    DKMusicHostClipping *clipping = objc_getAssociatedObject(host, &kDKMusicHostClippingKey);
+    if (clipping.users > 0 && --clipping.users == 0) {
+        if (host.clipsToBounds != clipping.original) host.clipsToBounds = clipping.original;
+        objc_setAssociatedObject(host, &kDKMusicHostClippingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    self.host = nil;
+}
+- (void)attachToHost:(UIView *)host {
+    if (self.host == host) return;
+    [self detach];
+    DKMusicHostClipping *clipping = objc_getAssociatedObject(host, &kDKMusicHostClippingKey);
+    if (!clipping) {
+        clipping = [DKMusicHostClipping new];
+        clipping.original = host.clipsToBounds;
+        objc_setAssociatedObject(host, &kDKMusicHostClippingKey, clipping, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    clipping.users++;
+    if (host.clipsToBounds) host.clipsToBounds = NO;
+    self.host = host;
+}
+- (void)dealloc { [self detach]; }
 @end
 
 static BOOL DKInteractionGlassEnabled(void) {
@@ -136,7 +181,8 @@ static void DKApplyGlassEffectIfNeeded(UIVisualEffectView *view, BOOL clear) {
 // textRect 包含行首留白。只在计数、字体或排版尺寸变化时量一次字形墨迹，
 // 避免把整行的 ascender 留白也从玻璃直径中扣除。
 static CGFloat DKCountInkInset(UILabel *label, CGRect textRect) {
-    if (CGRectGetWidth(textRect) > 160 || CGRectGetHeight(textRect) > 48) return 0;
+    if (CGRectIsEmpty(textRect) || !isfinite(textRect.size.width) || !isfinite(textRect.size.height)
+        || CGRectGetWidth(textRect) > 160 || CGRectGetHeight(textRect) > 48) return 0;
     DKGlassCountInk *cache = objc_getAssociatedObject(label, &kDKCountInkKey);
     NSAttributedString *text = label.attributedText;
     if (cache && cache.plain == (text == nil) && CGSizeEqualToSize(cache.size, textRect.size) && [cache.font isEqual:label.font]
@@ -197,6 +243,10 @@ static CGRect DKButtonGlassFrame(AWEFeedVideoButton *button, UIView *icon) {
 }
 
 static void DKSetGlassCircleFrame(UIVisualEffectView *glass, CGRect frame) {
+    if (!isfinite(frame.origin.x) || !isfinite(frame.origin.y) || !isfinite(frame.size.width) || !isfinite(frame.size.height)) {
+        DKRuntimeLogEventThrottled(@"interaction_glass", @"invalid_geometry", @{}, 10.0);
+        return;
+    }
     if (!CGRectEqualToRect(glass.frame, frame)) glass.frame = frame;
     if (@available(iOS 26.0, *)) return; // 系统胶囊随 bounds 更新圆角。
     CGFloat radius = CGRectGetWidth(frame) * 0.5;
@@ -257,23 +307,23 @@ static void DKApplyButtonGlass(AWEFeedVideoButton *button) {
 
 static void DKApplyMusicGlassRing(AWEMusicCoverButton *musicButton) {
     if (!musicButton) return;
-    UIVisualEffectView *ring = objc_getAssociatedObject(musicButton, &kDKMusicGlassRingKey);
+    DKMusicRingBinding *binding = objc_getAssociatedObject(musicButton, &kDKMusicGlassRingKey);
+    UIVisualEffectView *ring = binding.ring;
     if (!objc_getAssociatedObject(musicButton, &kDKGlassRegisteredMusicKey)) {
         if (!gDKGlassMusicButtons) gDKGlassMusicButtons = [NSHashTable weakObjectsHashTable];
         [gDKGlassMusicButtons addObject:musicButton];
         objc_setAssociatedObject(musicButton, &kDKGlassRegisteredMusicKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    if (!DKInteractionGlassEnabled()) {
-        if (ring) {
-            [ring removeFromSuperview];
+    if (!DKInteractionGlassEnabled() || !musicButton.superview || !musicButton.window || !DKPlayInteractionControllerForView(musicButton)) {
+        if (binding) {
+            [binding detach];
             objc_setAssociatedObject(musicButton, &kDKMusicGlassRingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
         return;
     }
 
-    UIView *host = musicButton.superview ?: musicButton;
+    UIView *host = musicButton.superview;
     if (CGRectIsEmpty(musicButton.bounds)) return;
-    if (host.clipsToBounds) host.clipsToBounds = NO;
 
     BOOL clear = DKInteractionGlassClear();
     if (!ring) {
@@ -286,9 +336,13 @@ static void DKApplyMusicGlassRing(AWEMusicCoverButton *musicButton) {
             ring.layer.borderWidth = 0.5;
             ring.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.20].CGColor;
         }
-        objc_setAssociatedObject(musicButton, &kDKMusicGlassRingKey, ring, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        binding = [DKMusicRingBinding new];
+        binding.ring = ring;
+        [binding attachToHost:host];
+        objc_setAssociatedObject(musicButton, &kDKMusicGlassRingKey, binding, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [host insertSubview:ring atIndex:0];
     } else if (ring.superview != host) {
+        [binding attachToHost:host];
         [host insertSubview:ring atIndex:0];
     } else if (host.subviews.firstObject != ring) {
         [host sendSubviewToBack:ring];
@@ -296,6 +350,7 @@ static void DKApplyMusicGlassRing(AWEMusicCoverButton *musicButton) {
 
     DKApplyGlassEffectIfNeeded(ring, clear);
     CGRect btnRect = [musicButton convertRect:musicButton.bounds toView:host];
+    if (!isfinite(btnRect.origin.x) || !isfinite(btnRect.origin.y) || !isfinite(btnRect.size.width) || !isfinite(btnRect.size.height)) return;
     CGFloat diameter = MAX(CGRectGetWidth(btnRect), CGRectGetHeight(btnRect)) + 2.0 * kDKGlassIconPadding;
     DKSetGlassCircleFrame(ring, CGRectMake(CGRectGetMidX(btnRect) - diameter * 0.5,
                                            CGRectGetMidY(btnRect) - diameter * 0.5,
@@ -342,6 +397,7 @@ void DKInteractionGlassRefresh(void) {
     for (AWEMusicCoverButton *m in gDKGlassMusicButtons.allObjects) {
         DKApplyMusicGlassRing(m);
     }
+    DKRuntimeLogEvent(@"interaction_glass", @"preferences_refreshed", @{@"enabled": @(DKInteractionGlassEnabled()), @"clear": @(DKInteractionGlassClear()), @"buttons": @(gDKGlassButtons.count), @"music_buttons": @(gDKGlassMusicButtons.count)});
 }
 
 %hook AWEFeedVideoButton
@@ -356,6 +412,16 @@ void DKInteractionGlassRefresh(void) {
 %end
 
 %hook AWEMusicCoverButton
+
+- (void)didMoveToSuperview {
+    %orig;
+    DKApplyMusicGlassRing(self);
+}
+
+- (void)didMoveToWindow {
+    %orig;
+    DKApplyMusicGlassRing(self);
+}
 
 - (void)layoutSubviews {
     %orig;

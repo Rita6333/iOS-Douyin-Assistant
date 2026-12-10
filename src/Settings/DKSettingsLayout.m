@@ -517,6 +517,14 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
         DKSection(@"调试", @[
             DKRow(DKKeyDebugInspectorEnabled, @"ic_videosearch_outlined_20"),
+            DKPage(@"诊断日志", @"ic_text_outlined_20", @[
+                DKSectionWithFooter(@"本地记录", @"记录插件版本、操作、界面状态与错误码，不采集聊天内容或视频文案，不自动上传。最多保留约 512 KiB。", @[
+                    DKRow(DKKeyRuntimeLogEnabled, @"ic_record_outlined"),
+                    DKRow(DKKeyRuntimeLogView, @"ic_text_outlined_20"),
+                    DKRow(DKKeyRuntimeLogExport, @"ic_phonearrowup_outlined_20"),
+                    DKRow(DKKeyRuntimeLogClear, @"ic_trash_outlined_20"),
+                ]),
+            ]),
         ]),
         DKSection(@"高级", @[
             DKRow(DKKeyAdjustRangeExtended, @"ic_fullscreen_outlined_16"),

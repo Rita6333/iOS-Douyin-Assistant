@@ -6,6 +6,7 @@
 #import "DKClassDump.h"
 #import "DKKeys.h"
 #import "DKZipWriter.h"
+#import "DKRuntimeLog.h"
 
 NSString *const DKDebugExportWorkingDirectoryKey = @"DKDebugExportWorkingDirectory";
 
@@ -148,6 +149,7 @@ static NSString *DKReadme(DKDebugExportContext *context, DKDebugExportMode mode)
     [text appendFormat:@"System: %@ %@\n", context.metadata[@"systemName"] ?: @"",
      context.metadata[@"systemVersion"] ?: @""];
     [text appendFormat:@"Mode: %@\n\n", DKModeName(mode)];
+    [text appendString:@"- logs/runtime.log: 有界本地诊断事件（版本、界面状态与错误码）\n\n"];
 
     if (mode == DKDebugExportModeAudio) {
         DKAudioProbeCapture *capture = context.audioCapture;
@@ -267,6 +269,7 @@ DKDebugExportResult *DKDebugCreateExport(DKDebugExportContext *context,
     DKWriteString(sink, @"README.txt", DKReadme(context, mode), mode == DKDebugExportModeAudio);
     DKWriteData(sink, @"ui/screenshot.png", context.screenshotPNG, NO);
     DKWriteString(sink, @"probe/tabbar.txt", context.probeText, NO);
+    DKWriteString(sink, @"logs/runtime.log", DKRuntimeLogSnapshot(), NO);
 
     if (mode == DKDebugExportModeAudio) {
         DKWriteAudioFiles(sink, context.audioCapture, progress);

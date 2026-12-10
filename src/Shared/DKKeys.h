@@ -496,6 +496,10 @@ static NSString *const DKKeyProfileSettingsEntryName = @"DYKillerProfileSettings
 #pragma mark - 功能组：调试工具
 
 static NSString *const DKKeyDebugInspectorEnabled = @"DYKillerDebugInspectorEnabled";
+static NSString *const DKKeyRuntimeLogEnabled = @"DYKillerRuntimeLogEnabled";
+static NSString *const DKKeyRuntimeLogView = @"DYKillerRuntimeLogView";
+static NSString *const DKKeyRuntimeLogExport = @"DYKillerRuntimeLogExport";
+static NSString *const DKKeyRuntimeLogClear = @"DYKillerRuntimeLogClear";
 
 #pragma mark - 功能组：视频特色交互（刷新率胶囊 / 玻璃圆底 / 音乐盘弧形菜单 / 进度宠物）
 

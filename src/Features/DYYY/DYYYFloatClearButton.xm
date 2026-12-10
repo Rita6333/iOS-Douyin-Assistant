@@ -9,6 +9,7 @@
 #import "DKDYYYShim.h"
 #import "DKDYYYShim.h"
 #import "DYYYFloatingButtonCoordinator.h"
+#import "DKRuntimeLog.h"
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #import <float.h>
@@ -118,14 +119,17 @@ static BOOL DYYYHasCapturedClearTargetViewState(UIView *view) {
     return view && objc_getAssociatedObject(view, &dyyyClearStateCapturedKey) != nil;
 }
 
-static void DYYYCaptureClearTargetViewStateIfNeeded(UIView *view) {
+static void DYYYCaptureClearTargetViewStateIfNeeded(UIView *view, BOOL usesHidden) {
     if (!view || DYYYHasCapturedClearTargetViewState(view)) {
         return;
     }
 
     objc_setAssociatedObject(view, &dyyyClearStateCapturedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(view, &dyyyClearOriginalAlphaKey, @(view.alpha), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(view, &dyyyClearOriginalHiddenKey, @(view.hidden), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (usesHidden) {
+        objc_setAssociatedObject(view, &dyyyClearOriginalHiddenKey, @(view.hidden), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    } else {
+        objc_setAssociatedObject(view, &dyyyClearOriginalAlphaKey, @(view.alpha), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
 }
 
 void DYYYApplyClearTargetViewHiddenState(UIView *view) {
@@ -133,10 +137,14 @@ void DYYYApplyClearTargetViewHiddenState(UIView *view) {
         return;
     }
 
-    DYYYCaptureClearTargetViewStateIfNeeded(view);
-    if (DYYYIsDynamicAlphaView(view)) {
-        if (!view.hidden) view.hidden = YES;
+    BOOL usesHidden = DYYYIsDynamicAlphaView(view);
+    if (usesHidden) {
+        if (!view.hidden) {
+            DYYYCaptureClearTargetViewStateIfNeeded(view, YES);
+            view.hidden = YES;
+        }
     } else if (view.alpha != 0) {
+        DYYYCaptureClearTargetViewStateIfNeeded(view, NO);
         view.alpha = 0.0;
     }
 }
@@ -148,10 +156,10 @@ void DYYYRestoreClearTargetViewStateIfNeeded(UIView *view) {
 
     NSNumber *originalHidden = objc_getAssociatedObject(view, &dyyyClearOriginalHiddenKey);
     NSNumber *originalAlpha = objc_getAssociatedObject(view, &dyyyClearOriginalAlphaKey);
-    if (originalHidden) {
+    if (originalHidden && view.hidden != originalHidden.boolValue) {
         view.hidden = originalHidden.boolValue;
     }
-    if (originalAlpha) {
+    if (originalAlpha && view.alpha != originalAlpha.floatValue) {
         view.alpha = originalAlpha.floatValue;
     }
 
@@ -866,6 +874,11 @@ static NSSet<UIView *> *DYYYMusicViewsToPreserve(NSHashTable<UIView *> *stacks) 
     initTargetClassNames();
     BOOL entering = !self.isElementsHidden;
     self.isElementsHidden = YES;
+    if (entering) {
+        DKRuntimeLogEvent(@"float_clear", @"enabled", @{
+            @"manual": @(self.manualClearActive), @"purification": @(self.homePurificationActive)
+        });
+    }
     if (self.needsDiscovery) {
         self.needsDiscovery = NO;
         for (UIWindow *window in UIApplication.sharedApplication.windows) [self registerClearSubtree:window];
@@ -893,6 +906,7 @@ static NSSet<UIView *> *DYYYMusicViewsToPreserve(NSHashTable<UIView *> *stacks) 
 }
 
 - (void)safeResetState {
+    BOOL wasHidden = self.isElementsHidden;
     self.manualClearActive = NO;
     _homePurificationActive = NO;
     self.isElementsHidden = NO;
@@ -902,6 +916,7 @@ static NSSet<UIView *> *DYYYMusicViewsToPreserve(NSHashTable<UIView *> *stacks) 
     [self restoreAWEPlayInteractionProgressContainerView];
     [self.hiddenViewsList removeAllObjects];
     self.selected = NO;
+    if (wasHidden) DKRuntimeLogEvent(@"float_clear", @"disabled", @{});
 
     if (self.superview) {
         [self.superview bringSubviewToFront:self];

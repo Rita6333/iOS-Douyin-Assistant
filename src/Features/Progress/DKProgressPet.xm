@@ -2,11 +2,15 @@
 
 #import "DKProgressPet.h"
 #import "DKKeys.h"
+#import "DKPrompt.h"
+#import "DKRuntimeLog.h"
 #import "DKSettings.h"
 #import "DKUtils.h"
 #import "DouyinHeaders.h"
 
 #import <PhotosUI/PhotosUI.h>
+#import <ImageIO/ImageIO.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <QuartzCore/QuartzCore.h>
 #import <math.h>
 #import <objc/runtime.h>
@@ -24,6 +28,11 @@ static const CGFloat kDKPetSize = 18.0;
 static const long long kDKPetProgressStateWakeup = 2; // 与 DKProgressTime.xm 一致：暂停/拖动唤醒态
 static NSHashTable<UIView *> *gDKProgressPetContainers;
 static NSString *const kDKPetCustomImageFile = @"progress_pet_custom.png";
+static const NSInteger kDKPetThumbnailPixels = 128;
+// 图片与读取状态只在主线程更新，所有宠物共用一份解码后的缩略图。
+static UIImage *gDKPetCustomImage;
+static BOOL gDKPetCustomReadStarted;
+static NSUInteger gDKPetPickerGeneration;
 
 static AWEDProgressCoreContainer *DKPetProgressCore(AWEFeedProgressSlider *slider) {
     if (!slider || ![slider respondsToSelector:@selector(progressSliderDelegate)]) return nil;
@@ -35,6 +44,38 @@ static NSString *DKProgressPetCustomPath(void) {
     NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
     NSString *dir = [docs stringByAppendingPathComponent:@"DYKiller"];
     return [dir stringByAppendingPathComponent:kDKPetCustomImageFile];
+}
+
+static UIImage *DKPetReadThumbnail(NSURL *url) {
+    if (!url) return nil;
+    NSDictionary *readOptions = @{ (__bridge NSString *)kCGImageSourceShouldCache: @NO };
+    CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)url, (__bridge CFDictionaryRef)readOptions);
+    if (!source) return nil;
+    NSDictionary *options = @{ (__bridge NSString *)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
+                               (__bridge NSString *)kCGImageSourceCreateThumbnailWithTransform: @YES,
+                               (__bridge NSString *)kCGImageSourceShouldCacheImmediately: @YES,
+                               (__bridge NSString *)kCGImageSourceThumbnailMaxPixelSize: @(kDKPetThumbnailPixels) };
+    CGImageRef thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)options);
+    CFRelease(source);
+    if (!thumb) return nil;
+    UIImage *image = [UIImage imageWithCGImage:thumb];
+    CGImageRelease(thumb);
+    return image;
+}
+
+static void DKPetLoadCustomImage(void) {
+    if (gDKPetCustomReadStarted) return;
+    gDKPetCustomReadStarted = YES;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        UIImage *image = DKPetReadThumbnail([NSURL fileURLWithPath:DKProgressPetCustomPath()]);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            // 旧文件读取期间用户可能已经换图。
+            if (image && !gDKPetCustomImage) {
+                gDKPetCustomImage = image;
+                DKProgressPetRefresh();
+            }
+        });
+    });
 }
 
 static UIImage *DKDrawCatFrame(NSUInteger step) {
@@ -181,9 +222,8 @@ static UIImage *DKDrawStarFrame(NSUInteger step) {
 
 static NSArray<UIImage *> *DKPetFramesForStyle(DKProgressPetStyle style) {
     if (style == DKProgressPetStyleCustom) {
-        NSData *data = [NSData dataWithContentsOfFile:DKProgressPetCustomPath()];
-        UIImage *img = data ? [UIImage imageWithData:data] : nil;
-        if (img) return @[img];
+        DKPetLoadCustomImage();
+        if (gDKPetCustomImage) return @[gDKPetCustomImage];
     }
     static NSArray<UIImage *> *cat, *dog, *star;
     if (style == DKProgressPetStyleDog) {
@@ -308,6 +348,11 @@ static double DKPetSliderRatio(AWEFeedProgressSlider *slider, double fallback) {
     CGFloat x = CGRectGetMinX(bounds) + CGRectGetWidth(bounds) * ratio;
     CGFloat y = hasTrack ? CGRectGetMidY(bounds) : CGRectGetMaxY(bounds) - 1.5;
     CGPoint tip = [source convertPoint:CGPointMake(x, y) toView:container];
+    if (!isfinite(tip.x) || !isfinite(tip.y)) {
+        if (!self.hidden) self.hidden = YES;
+        [self syncAnimation];
+        return;
+    }
     CGPoint center = CGPointMake(tip.x, tip.y - kDKPetSize * 0.44);
     if (!CGPointEqualToPoint(self.center, center)) self.center = center;
     AWEDProgressCoreContainer *core = DKPetProgressCore(slider);
@@ -463,37 +508,72 @@ void DKProgressPetRefresh(void) {
 
 @interface DKProgressPetPickerDelegate : NSObject <PHPickerViewControllerDelegate>
 @property (nonatomic, copy) dispatch_block_t completion;
-+ (instancetype)shared;
 @end
 
-@implementation DKProgressPetPickerDelegate
-+ (instancetype)shared {
-    static DKProgressPetPickerDelegate *d;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ d = [DKProgressPetPickerDelegate new]; });
-    return d;
+static char kDKPetPickerDelegateKey;
+static BOOL gDKPetImportInFlight;
+
+static void DKPetReportImportError(NSError *error, UIWindowScene *scene) {
+    DKRuntimeLogEvent(@"ProgressPet", @"image_import_failed", @{ @"domain": error.domain, @"code": @(error.code) });
+    DKPromptContent *notice = [DKPromptContent new];
+    notice.tone = DKPromptToneFailure;
+    notice.title = @"宠物图片保存失败";
+    notice.subtitle = error.code == NSFileWriteOutOfSpaceError && [error.domain isEqualToString:NSCocoaErrorDomain]
+        ? @"设备空间不足。" : @"请重新选择一张可读取的图片。";
+    DKPromptPostResult(notice, scene, @"progress_pet_image");
 }
+
+@implementation DKProgressPetPickerDelegate
 - (void)picker:(PHPickerViewController *)picker didFinishPicking:(NSArray<PHPickerResult *> *)results {
+    UIWindowScene *scene = picker.view.window.windowScene;
     [picker dismissViewControllerAnimated:YES completion:nil];
-    if (!results.count) return;
+    if (!results.count || gDKPetImportInFlight) return;
+    gDKPetImportInFlight = YES;
     NSItemProvider *provider = results.firstObject.itemProvider;
-    if (![provider canLoadObjectOfClass:UIImage.class]) return;
-    [provider loadObjectOfClass:UIImage.class completionHandler:^(id<NSItemProviderReading> obj, NSError *err) {
-        if (err || ![obj isKindOfClass:UIImage.class]) return;
-        UIImage *img = (UIImage *)obj;
-        NSData *png = UIImagePNGRepresentation(img);
-        if (!png.length) return;
-        NSString *path = DKProgressPetCustomPath();
-        [NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent
-                               withIntermediateDirectories:YES attributes:nil error:nil];
-        [png writeToFile:path atomically:YES];
+    // NSItemProvider 后台回调返回后会回收临时文件，缩略图解码在回调内完成。
+    [provider loadFileRepresentationForTypeIdentifier:UTTypeImage.identifier completionHandler:^(NSURL *url, NSError *loadError) {
+        NSError *error = loadError;
+        UIImage *image = error ? nil : DKPetReadThumbnail(url);
+        NSData *png = image ? UIImagePNGRepresentation(image) : nil;
+        if (!error && !png.length) error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileReadCorruptFileError userInfo:nil];
+        NSURL *dest = [NSURL fileURLWithPath:DKProgressPetCustomPath()];
+        BOOL saved = !error && [NSFileManager.defaultManager createDirectoryAtURL:dest.URLByDeletingLastPathComponent
+                                    withIntermediateDirectories:YES attributes:nil error:&error]
+            && [png writeToURL:dest options:NSDataWritingAtomic error:&error];
+        if (!saved && !error) error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileWriteUnknownError userInfo:nil];
         dispatch_async(dispatch_get_main_queue(), ^{
+            gDKPetImportInFlight = NO;
+            if (error) {
+                DKPetReportImportError(error, scene);
+                return;
+            }
+            gDKPetCustomReadStarted = YES;
+            gDKPetCustomImage = image;
+            DKRuntimeLogEvent(@"ProgressPet", @"image_imported", @{ @"width_px": @(CGImageGetWidth(image.CGImage)),
+                                                                   @"height_px": @(CGImageGetHeight(image.CGImage)) });
             if (self.completion) self.completion();
-            DKProgressPetRefresh();
         });
     }];
 }
 @end
+
+static void DKPetPresentPicker(UIViewController *presenter, dispatch_block_t completion) {
+    if (!presenter.viewIfLoaded.window || gDKPetImportInFlight) return;
+    if ([presenter.presentedViewController isKindOfClass:UIAlertController.class]) {
+        [presenter.presentedViewController dismissViewControllerAnimated:YES completion:^{ DKPetPresentPicker(presenter, completion); }];
+        return;
+    }
+    if (presenter.presentedViewController) return;
+    PHPickerConfiguration *cfg = [[PHPickerConfiguration alloc] init];
+    cfg.filter = [PHPickerFilter imagesFilter];
+    cfg.selectionLimit = 1;
+    PHPickerViewController *picker = [[PHPickerViewController alloc] initWithConfiguration:cfg];
+    DKProgressPetPickerDelegate *delegate = [DKProgressPetPickerDelegate new];
+    delegate.completion = completion;
+    picker.delegate = delegate;
+    objc_setAssociatedObject(picker, &kDKPetPickerDelegateKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [presenter presentViewController:picker animated:YES completion:nil];
+}
 
 %ctor {
     DKSettingsRegister(DKKeyProgressPet, ^AWESettingItemModel *{
@@ -503,22 +583,37 @@ void DKProgressPetRefresh(void) {
         return DKSettingsOnChange(item, ^{ DKProgressPetRefresh(); });
     });
     DKSettingsRegister(DKKeyProgressPetStyle, ^AWESettingItemModel *{
-        AWESettingItemModel *item = DKMakeChoice(DKKeyProgressPetStyle, @"宠物形象", @[ @"灵动萌猫", @"像素小狗", @"星光精灵", @"自定义图片" ]);
+        AWESettingItemModel *item = DKMakeChoiceConfirm(DKKeyProgressPetStyle, @"宠物形象", @[ @"灵动萌猫", @"像素小狗", @"星光精灵", @"自定义图片" ],
+            ^(NSInteger index, UIViewController *presenter, dispatch_block_t commit) {
+                NSUInteger generation = ++gDKPetPickerGeneration;
+                if (index != DKProgressPetStyleCustom || gDKPetCustomImage) { commit(); return; }
+                dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+                    UIImage *image = DKPetReadThumbnail([NSURL fileURLWithPath:DKProgressPetCustomPath()]);
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        if (generation != gDKPetPickerGeneration) return;
+                        if (gDKPetCustomImage || image) {
+                            if (!gDKPetCustomImage) gDKPetCustomImage = image;
+                            gDKPetCustomReadStarted = YES;
+                            commit();
+                        } else {
+                            DKPetPresentPicker(presenter, ^{ if (generation == gDKPetPickerGeneration) commit(); });
+                        }
+                    });
+                });
+            });
         return DKSettingsOnChange(item, ^{ DKProgressPetRefresh(); });
     });
     DKSettingsRegister(DKKeyProgressPetIcon, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeAction(DKKeyProgressPetIcon, @"选择自定义宠物图片", @"从相册选图（透明底 PNG 最佳）",
                                                  ^(__unused AWESettingItemModel *m, UIViewController *presenter) {
-            PHPickerConfiguration *cfg = [[PHPickerConfiguration alloc] init];
-            cfg.filter = [PHPickerFilter imagesFilter];
-            cfg.selectionLimit = 1;
-            PHPickerViewController *picker = [[PHPickerViewController alloc] initWithConfiguration:cfg];
-            [DKProgressPetPickerDelegate shared].completion = ^{
-                [NSUserDefaults.standardUserDefaults setInteger:DKProgressPetStyleCustom forKey:DKKeyProgressPetStyle];
+            NSUInteger generation = ++gDKPetPickerGeneration;
+            DKPetPresentPicker(presenter, ^{
+                if (generation == gDKPetPickerGeneration) {
+                    [NSUserDefaults.standardUserDefaults setInteger:DKProgressPetStyleCustom forKey:DKKeyProgressPetStyle];
+                }
                 DKSettingsReloadCurrentPage();
-            };
-            picker.delegate = [DKProgressPetPickerDelegate shared];
-            [presenter presentViewController:picker animated:YES completion:nil];
+                DKProgressPetRefresh();
+            });
         });
         return DKSettingsWithoutBackup(item);
     });

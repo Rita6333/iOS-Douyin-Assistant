@@ -2,6 +2,7 @@
 #import "DKOriginalQualityAPI.h"
 #import "DKKeys.h"
 #import "DKMediaSaveDiagnostics.h"
+#import "DKRuntimeLog.h"
 #import <math.h>
 
 static NSDictionary *DKParseDictionary(id value) {
@@ -185,37 +186,44 @@ static void DKParseFinish(void (^completion)(NSDictionary *, NSString *), NSDict
 void DKParseAPIResolve(NSString *shareURL, NSString *quality, void (^completion)(NSDictionary *, NSString *)) {
     NSURL *url = DKParseAPIRequestURL(shareURL, quality);
     if (!url) {
+        DKRuntimeLogEvent(@"parser", @"invalid_request", @{});
         DKParseFinish(completion, nil, @"解析接口地址、分享链接或画质无效");
         return;
     }
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20.0];
     [request setValue:@"application/json" forHTTPHeaderField:@"Accept"];
+    DKRuntimeLogEvent(@"parser", @"request_started", @{@"quality": [DKParseAPIQualities() containsObject:quality] ? quality : @"default"});
     DKMediaSaveNote([NSString stringWithFormat:@"解析接口请求，画质 %@", quality.length ? quality : @"默认"]);
     [[NSURLSession.sharedSession dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *networkError) {
         if (networkError) {
+            DKRuntimeLogEvent(@"parser", @"network_failed", @{@"domain": networkError.domain, @"code": @(networkError.code)});
             DKMediaSaveNote([NSString stringWithFormat:@"解析接口网络错误 %ld", (long)networkError.code]);
             DKParseFinish(completion, nil, networkError.code == NSURLErrorTimedOut ? @"解析接口请求超时" : @"解析接口网络请求失败");
             return;
         }
         NSInteger status = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
         if (status < 200 || status >= 300) {
+            DKRuntimeLogEvent(@"parser", @"http_failed", @{@"status": @(status)});
             DKMediaSaveNote([NSString stringWithFormat:@"解析接口 HTTP %ld", (long)status]);
             DKParseFinish(completion, nil, [NSString stringWithFormat:@"解析接口返回 HTTP %ld", (long)status]);
             return;
         }
         NSDictionary *json = data.length ? DKParseDictionary([NSJSONSerialization JSONObjectWithData:data options:0 error:nil]) : nil;
         if (!json) {
+            DKRuntimeLogEvent(@"parser", @"invalid_json", @{@"bytes": @(data.length)});
             DKParseFinish(completion, nil, @"解析接口返回格式无效");
             return;
         }
         id code = json[@"code"];
         if ([code respondsToSelector:@selector(integerValue)] && [code integerValue] != 200 && [code integerValue] != 0) {
+            DKRuntimeLogEvent(@"parser", @"business_failed", @{@"code": @([code integerValue])});
             DKMediaSaveNote([NSString stringWithFormat:@"解析接口业务状态 %ld", (long)[code integerValue]]);
             DKParseFinish(completion, nil, DKParseString(json[@"msg"]) ?: @"解析接口未能解析该作品");
             return;
         }
         NSDictionary *payload = DKParseDictionary(json[@"data"]) ?: json;
         NSDictionary *aweme = DKParseAweme(payload);
+        DKRuntimeLogEvent(@"parser", @"request_finished", @{@"success": @(aweme != nil), @"images": @([aweme[@"images"] count]), @"video": @(aweme[@"video"] != nil)});
         DKMediaSaveNote(aweme ? @"解析接口资源标准化完成" : @"解析接口没有可用媒体地址");
         DKParseFinish(completion, aweme, aweme ? nil : @"解析接口未返回可用下载链接");
     }] resume];

@@ -549,6 +549,9 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
     ]);
 
     DKSettingsPage *tools = DKPage(@"插件工具", @"ic_gearsimplify_outlined_20", @[
+        DKSection(@"配置更新", @[
+            DKRow(DKKeyRuntimeConfigSettings, @"ic_circlearrowin_outlined_20"),
+        ]),
         DKSection(@"快捷入口", @[
             DKRow(DKKeyProfileSettingsEntry, @"ic_gearsimplify_outlined_20"),
             DKRow(DKKeyProfileSettingsEntryPosition, @"ic_location_outlined_20"),
@@ -634,6 +637,9 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
     ]);
 
     DKSettingsPage *messages = DKPage(@"消息与聊天", @"ic_msgheart_outlined_20", @[
+        DKSection(@"消息主页", @[
+            DKRow(DKKeyMessageStudioSettings, @"ic_magic_outlined_20"),
+        ]),
         DKSection(@"私信留存、雷达与火花", @[
             DKRow(DKKeyDY778Recall, @"ic_msg_outlined_20"),
             DKRow(DKKeyDY778EditHistory, @"ic_pensketch_outlined_20"),
@@ -656,7 +662,10 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
     ]);
 
-    DKSettingsPage *profileTools = DKPage(@"主页数字与列表整理", @"ic_user_outlined_20", @[
+    DKSettingsPage *profileTools = DKPage(@"个人主页与列表整理", @"ic_user_outlined_20", @[
+        DKSection(@"主页样式", @[
+            DKRow(DKKeyProfileStudioSettings, @"ic_magic_outlined_20"),
+        ]),
         DKSection(@"显示与整理", @[
             DKRow(DKKeyDY778DisplayStats, @"ic_user_outlined_20"),
             DKRow(DKKeyDY778ListClear, @"ic_trash_outlined_20"),

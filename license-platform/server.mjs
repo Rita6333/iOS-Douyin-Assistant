@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { createPublicKey } from 'node:crypto';
 import { Store } from './store.mjs';
 import { PRODUCT, checkPassword, hashPassword, randomToken, sha256, signReceipt, validDevice, validNonce, RateLimiter } from './security.mjs';
+import { RuntimeConfigError, configFields, configVersion } from './runtime-config.mjs';
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const messageFor = { active: '授权有效', invalid: '激活凭证无效', disabled: '卡密已停用', expired: '卡密已到期', revoked: '设备授权已解除' };
@@ -17,13 +18,13 @@ function text(value, max, name, required = false) {
   if (typeof value !== 'string' || value.length > max || (required && !value.trim())) throw new HttpError(400, `${name}填写有误`);
   return value.trim();
 }
-async function body(req) {
+async function body(req, maximum = 8192) {
   if (!String(req.headers['content-type']).startsWith('application/json')) throw new HttpError(415, '请使用 JSON 请求');
   let size = 0;
   const chunks = [];
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 8192) throw new HttpError(413, '请求内容过大');
+    if (size > maximum) throw new HttpError(413, '请求内容过大');
     chunks.push(chunk);
   }
   try {
@@ -85,6 +86,12 @@ export function createApplication({ store, privateKey, publicUrl, trustProxy = f
       const ip = ipFor(req);
       if (req.method === 'GET' && path === '/api/health') return send(res, 200, { ok: true, product: PRODUCT, version: '1.0.0' });
       if (req.method === 'GET' && path === '/api/v1/config') return send(res, 200, { product: PRODUCT, public_key: publicKey, heartbeat_seconds: 300, lease_seconds: leaseSeconds });
+      if (req.method === 'POST' && path === '/api/v1/runtime-config') {
+        if (!publicLimiter.allow(ip)) { res.setHeader('Retry-After', '60'); throw new HttpError(429, '请求过于频繁，请稍后再试'); }
+        const input = await body(req, 256);
+        configFields(input, ['version'], '配置请求'); configVersion(input.version);
+        return send(res, 200, { manifest: store.currentRuntimeConfig()?.manifest ?? null });
+      }
       if (req.method === 'POST' && ['/api/v1/activate', '/api/v1/verify'].includes(path)) {
         if (!publicLimiter.allow(ip)) { res.setHeader('Retry-After', '60'); throw new HttpError(429, '请求过于频繁，请稍后再试'); }
         const input = await body(req);
@@ -141,6 +148,14 @@ export function createApplication({ store, privateKey, publicUrl, trustProxy = f
           setCookie(res, '', 0); return send(res, 200, { ok: true });
         }
         if (path === '/api/admin/stats' && req.method === 'GET') return send(res, 200, store.stats());
+        if (path === '/api/admin/runtime-config' && req.method === 'GET') return send(res, 200, store.runtimeConfig());
+        if (path === '/api/admin/runtime-config' && req.method === 'POST') {
+          const input = await body(req, 12288);
+          return send(res, 201, store.publishRuntimeConfig(input, privateKey, { username: user.username, ip }));
+        }
+        if (path === '/api/admin/runtime-config/rollback' && req.method === 'POST') {
+          return send(res, 201, store.rollbackRuntimeConfig(await body(req), privateKey, { username: user.username, ip }));
+        }
         const page = Math.max(1, Math.min(100000, Number.parseInt(url.searchParams.get('page'), 10) || 1));
         if (path === '/api/admin/cards' && req.method === 'GET') return send(res, 200, store.listCards({ q: (url.searchParams.get('q') ?? '').slice(0, 120), status: url.searchParams.get('status') ?? '', page }));
         if (path === '/api/admin/cards' && req.method === 'POST') {
@@ -179,7 +194,7 @@ export function createApplication({ store, privateKey, publicUrl, trustProxy = f
       throw new HttpError(404, '页面不存在');
     } catch (error) {
       if (res.headersSent) { res.destroy(); return; }
-      if (!(error instanceof HttpError)) console.error('Request failed:', error.message);
+      if (!(error instanceof HttpError) && !(error instanceof RuntimeConfigError)) console.error('Request failed:', error.message);
       send(res, error.status ?? 500, { ok: false, message: error.status ? error.message : '服务暂时不可用，请稍后重试' });
     }
   });

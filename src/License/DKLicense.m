@@ -2,6 +2,7 @@
 #import "DKLicenseCrypto.h"
 #import "DKLicenseConfig.h"
 #import "DKLicenseTransport.h"
+#import "DKRuntimeConfig.h"
 #import <UIKit/UIKit.h>
 #import <Security/Security.h>
 #import <CommonCrypto/CommonDigest.h>
@@ -206,6 +207,7 @@ void DKLicenseStart(void) {
     dispatch_once(&once, ^{
         DKLicenseFeaturesEnabledAtLaunch();
         dispatch_async(dispatch_get_main_queue(), ^{
+            DKRuntimeConfigStart();
             [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
                 if (!gLaunchPromptPresented && !gLaunchPromptScheduled) {
                     gLaunchPromptScheduled = YES;

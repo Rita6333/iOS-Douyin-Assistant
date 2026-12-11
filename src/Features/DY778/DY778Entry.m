@@ -16,6 +16,7 @@
 #import "DY778Spark.h"
 #import "DY778AutoSpark.h"
 #import "DY778ListClear.h"
+#import "DKMessageStudio.h"
 #import <objc/runtime.h>
 
 static void DY778InstallModules(void) {
@@ -38,6 +39,7 @@ static void DY778InstallModules(void) {
     DY778InstallSpark();
     DY778InstallAutoSpark();
     DY778InstallListClear();
+    DKMessageStudioInstall();
 }
 __attribute__((constructor)) static void DY778Start(void) {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;

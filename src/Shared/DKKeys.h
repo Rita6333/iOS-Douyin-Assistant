@@ -500,6 +500,8 @@ static NSString *const DKKeyRuntimeLogEnabled = @"DYKillerRuntimeLogEnabled";
 static NSString *const DKKeyRuntimeLogView = @"DYKillerRuntimeLogView";
 static NSString *const DKKeyRuntimeLogExport = @"DYKillerRuntimeLogExport";
 static NSString *const DKKeyRuntimeLogClear = @"DYKillerRuntimeLogClear";
+// 仅作设置入口标识；在线配置与开关由独立配置引擎保存，不纳入通用备份。
+static NSString *const DKKeyRuntimeConfigSettings = @"DYKillerRuntimeConfigSettings";
 
 #pragma mark - 功能组：视频特色交互（刷新率胶囊 / 玻璃圆底 / 音乐盘弧形菜单 / 进度宠物）
 
@@ -641,6 +643,9 @@ static NSString *const DKKeyDY778DisplayStats        = @"DYKillerDY778DisplaySta
 static NSString *const DKKeyDY778ListClear           = @"DYKillerDY778ListClear";
 static NSString *const DKKeyDY778SuspectedAds        = @"DYKillerDY778SuspectedAds";
 static NSString *const DKKeyDY778Cache               = @"DYKillerDY778Cache";
+// 本地消息主页装扮，账号配置由独立模块保存，此键只作设置入口标识。
+static NSString *const DKKeyMessageStudioSettings     = @"DYKillerMessageStudioSettings";
+static NSString *const DKKeyProfileStudioSettings     = @"DYKillerProfileStudioSettings";
 
 // 三段式液态玻璃底栏（iOS 26+）：主三图标胶囊 + 中间「⚡ ✈」快捷双胶囊 + 右侧个人头像圆钮。
 static NSString *const DKKeyGlassTabBarTriPod        = @"DYKillerGlassTabBarTriPod";

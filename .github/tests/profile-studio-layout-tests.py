@@ -26,18 +26,22 @@ typedef struct { CGFloat top, left, bottom, right; } UIEdgeInsets;
 @implementation DKFixtureTraits @end
 @interface UIView : NSObject
 @property(nonatomic, weak) UIView *parent;
+@property(nonatomic, readonly) UIView *superview;
 @property(nonatomic, strong) id window;
 @property(nonatomic) CGRect bounds;
 @property(nonatomic, strong) DKFixtureTraits *traitCollection;
 - (BOOL)isDescendantOfView:(UIView *)view;
 @end
 @implementation UIView
+- (UIView *)superview { return self.parent; }
 - (BOOL)isDescendantOfView:(UIView *)view {
     for (UIView *node = self; node; node = node.parent) if (node == view) return YES;
     return NO;
 }
 @end
-@interface UICollectionViewCell : UIView @end
+@interface UICollectionViewCell : UIView
+@property(nonatomic, strong) UIView *contentView;
+@end
 @implementation UICollectionViewCell @end
 @interface UICollectionViewLayout : NSObject @end
 @implementation UICollectionViewLayout @end
@@ -75,11 +79,20 @@ typedef struct { CGFloat top, left, bottom, right; } UIEdgeInsets;
 @implementation NSIndexPath (DKFixtureItems)
 - (NSInteger)section { return [self indexAtPosition:0]; }
 @end
-static char DKPSLCollectionKey;
+static char DKPSLCollectionKey, DKPSLAvatarKey;
+static NSHashTable *DKPSLAvatarCells;
 static NSMutableSet *DKPSLHooks;
 static BOOL fixtureAuthorized = YES;
 static BOOL DKLicenseIsAuthorized(void) { return fixtureAuthorized; }
 static NSString *DY778CurrentAccountID(void) { return @"account"; }
+@interface DKFixtureContext : NSObject
+@property(nonatomic) BOOL isCurrentUser;
+@end
+@implementation DKFixtureContext @end
+@interface DKFixtureAvatarOwner : NSObject
+@property(nonatomic, strong) DKFixtureContext *profileContext;
+@end
+@implementation DKFixtureAvatarOwner @end
 '''
 
 RUNNER = r'''
@@ -113,9 +126,27 @@ static DKPSLState *State(void) {
     objc_setAssociatedObject(collection, &DKPSLCollectionKey, state, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     CHECK(DKPSLHookSize(delegate), "native size ABI must be accepted"); return state;
 }
+static void TestAnchorOnlyBinding(void) {
+    DKPSLAvatarCells = [NSHashTable weakObjectsHashTable];
+    DKFixtureAvatarOwner *owner = [DKFixtureAvatarOwner new]; owner.profileContext = [DKFixtureContext new];
+    owner.profileContext.isCurrentUser = YES;
+    UICollectionViewCell *cell = [UICollectionViewCell new]; cell.contentView = [UIView new]; cell.contentView.parent = cell;
+    UIView *avatar = [UIView new], *badge = [UIView new]; avatar.parent = badge.parent = cell.contentView;
+    CHECK(DKPSLCaptureAvatar(owner, avatar, badge), "verified story anchor must bind without section configCell callback");
+    DKPSLAvatar *info = objc_getAssociatedObject(cell, &DKPSLAvatarKey);
+    CHECK(info.controller == owner && info.anchor == avatar && info.button == badge && info.target == cell.contentView,
+          "anchor binding must preserve controller, avatar, badge and their real native target");
+    CHECK([info.account isEqual:@"account"] && [DKPSLAvatarCells containsObject:cell], "anchor-only binding must be tracked for the current account");
+    UIView *outside = [UIView new];
+    CHECK(!DKPSLCaptureAvatar(owner, avatar, outside), "an unrelated badge cannot widen the movable target outside the native cell");
+    owner.profileContext.isCurrentUser = NO;
+    CHECK(!DKPSLCaptureAvatar(owner, avatar, badge), "another user's avatar must not be captured");
+    CHECK(!DKPSLCaptureAvatar(owner, outside, nil), "a detached avatar must not be captured");
+}
 int main(void) {
     @autoreleasepool {
         DKPSLHooks = [NSMutableSet set];
+        TestAnchorOnlyBinding();
         DKPSLState *state = State();
         CHECK(CGSizeEqualToSize(BridgeSize(state, Path(0)), CGSizeMake(350, 98)), "avatar must get available line width and retain native height");
         CHECK(CGSizeEqualToSize(BridgeSize(state, Path(1)), CGSizeMake(350, 98)), "name must get the same line width");
@@ -146,7 +177,7 @@ int main(void) {
         CHECK(BridgeSize(other, Path(0)).width == 120, "another inactive collection on the same hooked delegate class must remain native");
     }
     if (failures) return 1;
-    puts("Profile layout size bridge passed: native heights, exact identities, insets, disable, reuse, recursion and exceptions"); return 0;
+    puts("Profile layout bridge passed: anchor-only identity binding, native heights, exact identities, insets, disable, reuse, recursion and exceptions"); return 0;
 }
 '''
 
@@ -155,10 +186,13 @@ def extract(source, start, end):
 
 def generated_source():
     source = SOURCE.read_text(encoding='utf-8')
-    state = extract(source, '@interface DKPSLState', 'static BOOL DKPSLMethod(')
+    state = extract(source, '@interface DKPSLAvatar', 'static BOOL DKPSLMethod(')
     method = extract(source, 'static BOOL DKPSLMethod(', 'static id DKPSLObject(')
+    object_access = extract(source, 'static id DKPSLObject(', 'static BOOL DKPSLFiniteRect(')
+    ancestors = extract(source, 'static UIView *DKPSLAncestor(', 'static NSArray<UIView *> *DKPSLSubtree(')
+    anchor_binding = extract(source, 'static BOOL DKPSLCaptureAvatar(', 'static void DKPSLRestoreViews(')
     bridge = extract(source, 'static BOOL DKPSLIdentity(', '// The moved original container')
-    return PREAMBLE + state + method + bridge + RUNNER
+    return PREAMBLE + state + method + object_access + ancestors + anchor_binding + bridge + RUNNER
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

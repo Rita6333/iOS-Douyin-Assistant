@@ -1,16 +1,18 @@
 #import "DY778AutoSparkTemplate.h"
 #import <assert.h>
 #import <stdio.h>
+static NSTimeZone *fixtureTimeZone;
 
 static void Equal(NSString *text, NSDictionary *recipient, NSInteger sequence, NSDate *now, NSString *expected) {
-    NSString *actual = DY778AutoSparkExpandTemplate(text, recipient, sequence, now);
+    NSString *actual = DY778AutoSparkExpandTemplateInTimeZone(text, recipient, sequence, now, fixtureTimeZone);
+    if (![actual isEqualToString:expected]) fprintf(stderr, "Template %s expected %s; got %s (zone %s)\n",
+        text.UTF8String, expected.UTF8String, actual.UTF8String, fixtureTimeZone.name.UTF8String);
     assert([actual isEqualToString:expected]);
 }
 
 int main(void) {
     @autoreleasepool {
-        NSTimeZone *original = NSTimeZone.defaultTimeZone;
-        [NSTimeZone setDefaultTimeZone:[NSTimeZone timeZoneWithName:@"Asia/Shanghai"]]; [NSTimeZone resetSystemTimeZone];
+        fixtureTimeZone = [NSTimeZone timeZoneWithName:@"Asia/Shanghai"];
         NSDate *now;
         NSCalendar *calendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
         calendar.timeZone = [NSTimeZone timeZoneWithName:@"Asia/Shanghai"];
@@ -48,9 +50,11 @@ int main(void) {
         NSDate *yearEnd = [calendar dateFromComponents:components];
         Equal(@"{date} {datetime} {yy}", person, 1, yearEnd, @"2026-12-31 2026-12-31 23:59:58 26");
         Equal(@"{date} {weekday}", person, 1, [yearEnd dateByAddingTimeInterval:2], @"2027-01-01 星期五");
-        [NSTimeZone setDefaultTimeZone:[NSTimeZone timeZoneWithName:@"UTC"]]; [NSTimeZone resetSystemTimeZone];
+        fixtureTimeZone = [NSTimeZone timeZoneWithName:@"UTC"];
         Equal(@"{format:yyyy-MM-dd HH:mm}", person, 1, now, @"2027-01-11 08:27");
-        [NSTimeZone setDefaultTimeZone:original]; [NSTimeZone resetSystemTimeZone];
+        NSDateFormatter *local = [NSDateFormatter new]; local.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+        local.calendar = calendar; local.timeZone = NSTimeZone.localTimeZone; local.dateFormat = @"yyyy-MM-dd HH:mm:ss";
+        assert([DY778AutoSparkExpandTemplate(@"{datetime}", person, 1, now) isEqual:[local stringFromDate:now]]);
         puts("Auto spark template tests passed");
     }
     return 0;

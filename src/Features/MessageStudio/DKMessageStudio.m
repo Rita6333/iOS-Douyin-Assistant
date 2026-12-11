@@ -255,12 +255,12 @@ static void DKStudioDetach(DKStudioNativeState *state) {
     state.filter = 0; state.models = nil; state.matches = nil; [state.verifiedRows removeAllObjects]; state.refreshing = NO;
     [state.table reloadData];
 }
-static void DKStudioLayout(DKStudioNativeState *state, NSDictionary *config) {
+static void DKStudioLayout(DKStudioNativeState *state) {
     CGFloat width = state.table.bounds.size.width;
     UIView *original = state.originalHeader;
     if (original && !CGRectEqualToRect(original.frame,state.appliedHeaderFrame)) state.originalHeaderFrame = original.frame;
     if (original && original.hidden != state.appliedHeaderHidden) state.originalHeaderHidden = original.hidden;
-    BOOL show = !state.originalHeaderHidden && [config[@"showAvatars"] boolValue];
+    BOOL show = !state.originalHeaderHidden;
     CGFloat top = original && show ? MAX(0,state.originalHeaderFrame.size.height) : 0;
     if (original) {
         state.appliedHeaderHidden = !show; original.hidden = state.appliedHeaderHidden;
@@ -316,7 +316,7 @@ static void DKStudioUpdate(DKStudioNativeState *state, BOOL reload) {
     if (![state.appliedConfig isEqual:config]) { state.appliedConfig = config; [state.header applyConfig:config]; }
     else [state.header updateNow];
     [state.header setCounts:state.counts availableFilters:state.available]; [state.header setFilter:state.filter];
-    DKStudioLayout(state,config); state.refreshing = NO;
+    DKStudioLayout(state); state.refreshing = NO;
     if (reload) [table reloadData];
     for (NSIndexPath *path in table.indexPathsForVisibleRows) DKStudioStyleCell(state,[table cellForRowAtIndexPath:path],path);
     if (changed && state.filter && !reload) DKStudioQueueReload(state);

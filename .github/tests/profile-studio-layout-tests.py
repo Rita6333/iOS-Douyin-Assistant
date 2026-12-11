@@ -86,7 +86,7 @@ RUNNER = r'''
 static unsigned failures;
 #define CHECK(value, message) do { if (!(value)) { fprintf(stderr, "FAIL %d: %s\n", __LINE__, message); failures++; } } while (0)
 static NSIndexPath *Path(NSUInteger item) { NSUInteger indexes[] = {0, item}; return [NSIndexPath indexPathWithIndexes:indexes length:2]; }
-static CGSize Size(DKPSLState *state, NSIndexPath *path) {
+static CGSize BridgeSize(DKPSLState *state, NSIndexPath *path) {
     return [(DKFixtureDelegate *)state.delegate collectionView:state.collection layout:state.layout sizeForItemAtIndexPath:path];
 }
 static DKPSLState *State(void) {
@@ -117,33 +117,33 @@ int main(void) {
     @autoreleasepool {
         DKPSLHooks = [NSMutableSet set];
         DKPSLState *state = State();
-        CHECK(CGSizeEqualToSize(Size(state, Path(0)), CGSizeMake(350, 98)), "avatar must get available line width and retain native height");
-        CHECK(CGSizeEqualToSize(Size(state, Path(1)), CGSizeMake(350, 98)), "name must get the same line width");
-        CHECK(CGSizeEqualToSize(Size(state, Path(2)), CGSizeMake(120, 98)), "unrelated rows must retain native size");
+        CHECK(CGSizeEqualToSize(BridgeSize(state, Path(0)), CGSizeMake(350, 98)), "avatar must get available line width and retain native height");
+        CHECK(CGSizeEqualToSize(BridgeSize(state, Path(1)), CGSizeMake(350, 98)), "name must get the same line width");
+        CHECK(CGSizeEqualToSize(BridgeSize(state, Path(2)), CGSizeMake(120, 98)), "unrelated rows must retain native size");
         state.collection.traitCollection.displayScale = 0;
-        CHECK(Size(state, Path(0)).width == 350, "zero display scale must use one for multiplication and division");
+        CHECK(BridgeSize(state, Path(0)).width == 350, "zero display scale must use one for multiplication and division");
         state.collection.paths[[NSValue valueWithNonretainedObject:state.avatarCell]] = Path(4);
-        CHECK(Size(state, Path(0)).width == 120, "reused/reordered cells must fail open");
+        CHECK(BridgeSize(state, Path(0)).width == 120, "reused/reordered cells must fail open");
         state.collection.paths[[NSValue valueWithNonretainedObject:state.avatarCell]] = Path(0);
-        state.enabled = NO; CHECK(Size(state, Path(0)).width == 120, "disabled bridge must return native size"); state.enabled = YES;
-        fixtureAuthorized = NO; CHECK(Size(state, Path(0)).width == 120, "expired authorization must return native size"); fixtureAuthorized = YES;
+        state.enabled = NO; CHECK(BridgeSize(state, Path(0)).width == 120, "disabled bridge must return native size"); state.enabled = YES;
+        fixtureAuthorized = NO; CHECK(BridgeSize(state, Path(0)).width == 120, "expired authorization must return native size"); fixtureAuthorized = YES;
         id originalSource = state.collection.dataSource; state.collection.dataSource = [NSObject new];
-        CHECK(Size(state, Path(0)).width == 120, "changed native source must fail open"); state.collection.dataSource = originalSource;
+        CHECK(BridgeSize(state, Path(0)).width == 120, "changed native source must fail open"); state.collection.dataSource = originalSource;
         __block NSUInteger reentries = 0;
         __weak DKPSLState *weakState = state;
         state.collection.onIndexQuery = ^{
             reentries++; CHECK(reentries <= 2, "metadata reentry must stay bounded");
-            CHECK(Size(weakState, Path(0)).width == 120, "nested sizing must retain native result");
+            CHECK(BridgeSize(weakState, Path(0)).width == 120, "nested sizing must retain native result");
         };
-        CHECK(Size(state, Path(0)).width == 350, "outer sizing should still succeed after metadata reentry");
+        CHECK(BridgeSize(state, Path(0)).width == 350, "outer sizing should still succeed after metadata reentry");
         CHECK(reentries == 2 && !state.sizing, "sizing guard must be restored");
         state.collection.onIndexQuery = ^{ @throw [NSException exceptionWithName:@"Fixture" reason:nil userInfo:nil]; };
-        CHECK(Size(state, Path(0)).width == 120 && !state.sizing, "metadata exceptions must restore guard and native size");
+        CHECK(BridgeSize(state, Path(0)).width == 120 && !state.sizing, "metadata exceptions must restore guard and native size");
         state.collection.onIndexQuery = nil;
         ((DKFixtureDelegate *)state.delegate).nativeSize = CGSizeMake(120, -1);
-        CHECK(Size(state, Path(0)).height == -1, "self-sizing/native sentinel must remain untouched");
+        CHECK(BridgeSize(state, Path(0)).height == -1, "self-sizing/native sentinel must remain untouched");
         DKPSLState *other = State(); other.active = NO;
-        CHECK(Size(other, Path(0)).width == 120, "another inactive collection on the same hooked delegate class must remain native");
+        CHECK(BridgeSize(other, Path(0)).width == 120, "another inactive collection on the same hooked delegate class must remain native");
     }
     if (failures) return 1;
     puts("Profile layout size bridge passed: native heights, exact identities, insets, disable, reuse, recursion and exceptions"); return 0;

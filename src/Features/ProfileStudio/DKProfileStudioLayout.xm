@@ -429,7 +429,8 @@ BOOL DKProfileStudioLayoutApply(UIView *header, BOOL enabled) {
     DKPSLInstall();
     DKPSLState *state = objc_getAssociatedObject(header, &DKPSLStateKey);
     if (!state) { state = [DKPSLState new]; state.header = header; objc_setAssociatedObject(header, &DKPSLStateKey, state, OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
-    state.enabled = YES; if (state.applying) return state.centered;
+    state.enabled = YES; state.forceStack = YES;
+    if (state.applying) return state.centered;
     if (!header.window || !DKLicenseIsAuthorized() || !DY778CurrentAccountID().length) { DKPSLDeactivate(state, @"等待自己的主页显示"); return NO; }
     state.applying = YES;
     @try {

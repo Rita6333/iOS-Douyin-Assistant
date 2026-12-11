@@ -4,6 +4,8 @@
 
 static void Equal(NSString *text, NSDictionary *recipient, NSInteger sequence, NSDate *now, NSString *expected) {
     NSString *actual = DY778AutoSparkExpandTemplate(text, recipient, sequence, now);
+    if (![actual isEqualToString:expected]) fprintf(stderr, "Template %s expected %s; got %s (zone %s)\n",
+        text.UTF8String, expected.UTF8String, actual.UTF8String, NSTimeZone.localTimeZone.name.UTF8String);
     assert([actual isEqualToString:expected]);
 }
 

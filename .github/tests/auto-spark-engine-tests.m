@@ -48,6 +48,24 @@ void DY778RecordHook(NSString *key, BOOL installed) { (void)key; (void)installed
 @property(nonatomic) BOOL isCurrentUserAParticipant;
 @end
 @implementation TIMXOConversation @end
+@interface TIMXSenderMessageTemplate : NSObject
+@property(nonatomic, strong) id content;
+@property(nonatomic, strong) id conversation;
+@property(nonatomic) long long messageType;
+@end
+@implementation TIMXSenderMessageTemplate @end
+@interface SparkFixtureNarrowTemplate : NSObject
+@property(nonatomic, strong) id content;
+@property(nonatomic, strong) id conversation;
+@property(nonatomic) int messageType;
+@end
+@implementation SparkFixtureNarrowTemplate @end
+@interface SparkFixtureUnknownTemplate : NSObject
+@property(nonatomic, strong) id content;
+@property(nonatomic, strong) id conversation;
+@property(nonatomic) double messageType;
+@end
+@implementation SparkFixtureUnknownTemplate @end
 @interface TIMXOConversationManager : NSObject
 @property(nonatomic, strong) id r;
 @property(nonatomic, strong) NSMutableDictionary *conversations;
@@ -91,6 +109,9 @@ void DY778RecordHook(NSString *key, BOOL installed) { (void)key; (void)installed
 @property(nonatomic, strong) SparkFixtureMessage *lastMessage;
 @property(nonatomic) BOOL changesIdentifier;
 @property(nonatomic) BOOL throwsAfterSubmitting;
+@property(nonatomic) BOOL synchronousReceipt;
+@property(nonatomic) BOOL drainsDuringSend;
+@property(nonatomic) BOOL receiptUsesRequestID;
 - (id)sendMessage:(IESIMSendMessageModel *)model;
 - (void)message:(id)message inConversation:(id)conversation didReceiveResponse:(id)response error:(id)error;
 @end
@@ -101,6 +122,12 @@ void DY778RecordHook(NSString *key, BOOL installed) { (void)key; (void)installed
     self.lastMessage = [SparkFixtureMessage new]; self.lastMessage.identifier = self.changesIdentifier ? NSUUID.UUID.UUIDString : model.preferMessageId;
     self.lastMessage.sender = [[self.sdkRoot config][@"uid"] longLongValue];
     self.lastMessage.messageType = model.messageType; self.lastMessage.content = model.messageContentDict;
+    if (self.synchronousReceipt) {
+        SparkFixtureMessage *receipt = [SparkFixtureMessage new]; receipt.identifier = self.receiptUsesRequestID ? model.preferMessageId : self.lastMessage.identifier;
+        receipt.sender = self.lastMessage.sender; receipt.messageType = self.lastMessage.messageType; receipt.content = self.lastMessage.content;
+        [self message:receipt inConversation:model.conversationId didReceiveResponse:nil error:nil];
+        if (self.drainsDuringSend) [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+    }
     if (self.throwsAfterSubmitting) @throw [NSException exceptionWithName:@"FixtureSendException" reason:nil userInfo:nil];
     return self.lastMessage;
 }
@@ -132,6 +159,62 @@ static void becomeActive(void) {
     UIApplication.sharedApplication.applicationState = UIApplicationStateActive;
     [NSNotificationCenter.defaultCenter postNotificationName:UIApplicationDidBecomeActiveNotification object:nil];
 }
+static void templateTests(SparkFixtureRoot *root, TIMXOConversation *conversation) {
+    IMP unknown = method_getImplementation(class_getInstanceMethod(SparkFixtureUnknownTemplate.class,@selector(setContent:)));
+    assert(!DY778AutoSparkInstallTemplateHooks(SparkFixtureUnknownTemplate.class));
+    assert(method_getImplementation(class_getInstanceMethod(SparkFixtureUnknownTemplate.class,@selector(setContent:))) == unknown);
+    assert(DY778AutoSparkInstallTemplateHooks(SparkFixtureNarrowTemplate.class));
+    NSDictionary *body = @{@"text":@"native plain text"};
+    const unsigned orders[][3] = {{1,2,4},{1,4,2},{2,1,4},{2,4,1},{4,1,2},{4,2,1}};
+    for (NSUInteger index=0;index<6;index++) {
+        [DY778AutoSparkTemplateConversations removeAllObjects];
+        TIMXSenderMessageTemplate *template = [TIMXSenderMessageTemplate new];
+        for (NSUInteger step=0;step<3;step++) {
+            unsigned field = orders[index][step];
+            if (field==1) template.content = body; else if (field==2) template.conversation = conversation; else template.messageType = 999;
+        }
+        assert(template.content == body && template.conversation == conversation && template.messageType == 999);
+        assert(([DY778AutoSparkTemplateConversations objectForKey:@[account,conversation.identifier]] == conversation));
+        assert(!DY778AutoSparkDictionary([preferences objectForKey:DY778AutoSparkFormatKey()])[account]);
+    }
+    [DY778AutoSparkTemplateConversations removeAllObjects];
+    SparkFixtureNarrowTemplate *narrow = [SparkFixtureNarrowTemplate new]; narrow.messageType = 123; narrow.conversation = conversation; narrow.content = @"{\"text\":\"json plain\"}";
+    assert((narrow.messageType == 123 && [DY778AutoSparkTemplateConversations objectForKey:@[account,conversation.identifier]] == conversation));
+    for (NSUInteger scenario=0;scenario<5;scenario++) {
+        [DY778AutoSparkTemplateConversations removeAllObjects];
+        TIMXSenderMessageTemplate *template = [TIMXSenderMessageTemplate new];
+        TIMXOConversation *invalid = [TIMXOConversation new]; invalid.r = root; invalid.identifier = conversation.identifier; invalid.isCurrentUserAParticipant = YES;
+        id content = body;
+        if (scenario==0) { SparkFixtureRoot *other = [SparkFixtureRoot new]; other.config = @{@"uid":@"999"}; invalid.r = other; }
+        else if (scenario==1) invalid.identifier = @"0:2:123:456";
+        else if (scenario==2) content = @{@"text":@"share",@"aweme_id":@"123"};
+        else if (scenario==3) invalid.isCurrentUserAParticipant = NO;
+        template.conversation = invalid; template.content = content; template.messageType = scenario==4 ? 0 : 7;
+        assert(([DY778AutoSparkTemplateConversations objectForKey:@[account,invalid.identifier]] == nil));
+    }
+    // A duplicate field starts a new evidence generation; a reused old type cannot complete it.
+    [DY778AutoSparkTemplateConversations removeAllObjects];
+    TIMXSenderMessageTemplate *reuse = [TIMXSenderMessageTemplate new]; reuse.messageType = 7; reuse.content = body; reuse.content = body; reuse.conversation = conversation;
+    assert((![DY778AutoSparkTemplateConversations objectForKey:@[account,conversation.identifier]]));
+    reuse.messageType = 999; assert(([DY778AutoSparkTemplateConversations objectForKey:@[account,conversation.identifier]] == conversation));
+    [DY778AutoSparkTemplateConversations removeAllObjects];
+    // Background setter evidence keeps its original account even when main-queue processing is delayed.
+    TIMXSenderMessageTemplate *queued = [TIMXSenderMessageTemplate new];
+    dispatch_sync(dispatch_get_global_queue(QOS_CLASS_DEFAULT,0), ^{ queued.content = body; queued.messageType = 9; queued.conversation = conversation; });
+    account = @"999"; drain(); account = @"123";
+    assert((![DY778AutoSparkTemplateConversations objectForKey:@[account,conversation.identifier]]));
+    queued.content = body; queued.messageType = 8; // Missing new conversation still cannot reuse discarded evidence.
+    assert((![DY778AutoSparkTemplateConversations objectForKey:@[account,conversation.identifier]]));
+    [DY778AutoSparkTemplateConversations removeAllObjects];
+}
+static void configureRecipient(NSString *uid, NSString *text, BOOL templates) {
+    UIApplication.sharedApplication.applicationState = UIApplicationStateInactive;
+    NSMutableDictionary *config = settings(); config[@"text"] = text; config[@"templates"] = @(templates);
+    config[@"recipients"] = @{uid:@{@"uid":uid,@"name":@"名字",@"remark":@"备注"}};
+    assert(DY778AutoSparkSaveConfig(account,config));
+    UIApplication.sharedApplication.applicationState = UIApplicationStateActive;
+    DY778AutoSparkLastSubmission = 0; [DY778AutoSparkReadinessTimes removeAllObjects];
+}
 int main(void) {
     @autoreleasepool {
         NSString *suite = [@"com.dy778.autospark.test." stringByAppendingString:NSUUID.UUID.UUIDString];
@@ -141,6 +224,7 @@ int main(void) {
         TIMXOConversationManager *manager = [[TIMXOConversationManager alloc] initWithRootObject:root];
         TIMXOConversation *a = addConversation(manager, @"456"); addConversation(manager, @"789");
         IESIMMessageSender *sender = [IESIMMessageSender new]; sender.sdkRoot = root; drain();
+        templateTests(root,a);
         NSMutableDictionary *config = settings(); assert(DY778AutoSparkSaveConfig(account, config));
 
         // No guessed message type: wait until a real native text envelope has been observed.
@@ -166,6 +250,7 @@ int main(void) {
         DY778AutoSparkTick(); assert(sender.sent.count == 1);
         [sender message:sender.lastMessage inConversation:a didReceiveResponse:@{} error:nil]; drain();
         assert([DY778AutoSparkLedger(account, @"456")[@"state"] isEqual:@"sent"]);
+        assert(DY778AutoSparkCounter(DY778AutoSparkLedger(account,@"456")) == 1);
 
         // A second friend uses their override, including multiline content and a changed native ID.
         DY778AutoSparkLastSubmission = 0; sender.changesIdentifier = YES; DY778AutoSparkTick();
@@ -175,6 +260,7 @@ int main(void) {
         assert([DY778AutoSparkLedger(account, @"789")[@"state"] isEqual:@"pending"]);
         [sender message:sender.lastMessage inConversation:@"0:1:123:789" didReceiveResponse:nil error:[NSError errorWithDomain:@"fixture" code:1 userInfo:nil]]; drain();
         assert([DY778AutoSparkLedger(account, @"789")[@"state"] isEqual:@"failed"]);
+        assert(DY778AutoSparkCounter(DY778AutoSparkLedger(account,@"789")) == 0);
 
         // Reset/re-add/edit does not erase a day's reservation, including after preferences reload.
         DY778ResetAutoSpark(); config = settings(); config[@"text"] = @"changed";
@@ -285,6 +371,54 @@ int main(void) {
         DY778AutoSparkSaveConfig(account, config);
         NSUInteger starts = app.backgroundStarts; enterBackground();
         assert(app.backgroundStarts == starts && sender.sent.count == 9 && !DY778AutoSparkBackgroundAccount);
+        DY778ResetAutoSpark();
+
+        // The locally supplied AutoMessage template hook report provides conversation
+        // evidence only. Its type enum cannot override an observed IESIM text type.
+        UIApplication.sharedApplication.applicationState = UIApplicationStateInactive;
+        TIMXOConversation *fallback = addConversation(manager,@"1212");
+        [manager.conversations removeObjectForKey:fallback.identifier];
+        TIMXSenderMessageTemplate *template = [TIMXSenderMessageTemplate new];
+        template.messageType = 999; template.content = @{@"text":@"native observation"}; template.conversation = fallback;
+        assert([DY778AutoSparkDictionary([preferences objectForKey:DY778AutoSparkFormatKey()])[account] intValue] == 7);
+        configureRecipient(@"1212",@"template conversation",NO); DY778AutoSparkTick();
+        assert(sender.sent.count == 10 && [sender.sent.lastObject[@"conversation"] isEqual:fallback.identifier]);
+        [sender message:sender.lastMessage inConversation:fallback.identifier didReceiveResponse:nil error:nil]; drain();
+        assert(DY778AutoSparkCounter(DY778AutoSparkLedger(account,@"1212")) == 1);
+
+        SparkFixtureRoot *foreignRoot = [SparkFixtureRoot new]; foreignRoot.config = @{@"uid":account};
+        TIMXOConversation *foreign = [TIMXOConversation new]; foreign.r = foreignRoot; foreign.identifier = @"0:1:123:1313"; foreign.isCurrentUserAParticipant = YES;
+        TIMXSenderMessageTemplate *foreignTemplate = [TIMXSenderMessageTemplate new]; foreignTemplate.content = @{@"text":@"native"}; foreignTemplate.messageType = 7; foreignTemplate.conversation = foreign;
+        configureRecipient(@"1313",@"must not use foreign SDK root",NO); DY778AutoSparkTick(); assert(sender.sent.count == 10);
+
+        // Preserve both request/native IDs; a synchronous request-ID receipt must survive
+        // returning a different native ID, even if a nested run loop already wrote sent.
+        TIMXOConversation *sync = addConversation(manager,@"1414");
+        sender.synchronousReceipt = YES; sender.receiptUsesRequestID = YES; sender.changesIdentifier = YES; sender.drainsDuringSend = YES;
+        configureRecipient(@"1414",@"你好 {name}，第{n}次",YES); DY778AutoSparkTick(); drain();
+        NSDictionary *syncEntry = DY778AutoSparkLedger(account,@"1414");
+        assert(sender.sent.count == 11 && [sender.sent.lastObject[@"body"][@"text"] isEqual:@"你好 备注，第1次"]);
+        assert([syncEntry[@"state"] isEqual:@"sent"] && DY778AutoSparkCounter(syncEntry) == 1);
+        assert(![syncEntry[@"requestID"] isEqual:syncEntry[@"messageID"]] && [syncEntry[@"messageID"] isEqual:sender.lastMessage.identifier]);
+        assert([syncEntry[@"resolvedText"] isEqual:sender.sent.lastObject[@"body"][@"text"]]);
+        [sender message:sender.lastMessage inConversation:sync.identifier didReceiveResponse:nil error:nil]; drain();
+        assert(DY778AutoSparkCounter(DY778AutoSparkLedger(account,@"1414")) == 1); // Duplicate receipt does not increment.
+
+        // Native-ID callback may run before the native ID is returned. Buffered replay
+        // must match that eventual exact ID, and must retain the successful state.
+        TIMXOConversation *nativeSync = addConversation(manager,@"1515"); sender.receiptUsesRequestID = NO;
+        configureRecipient(@"1515",@"literal {name}",NO); DY778AutoSparkTick(); drain();
+        assert(sender.sent.count == 12 && [sender.sent.lastObject[@"body"][@"text"] isEqual:@"literal {name}"]);
+        assert([DY778AutoSparkLedger(account,@"1515")[@"state"] isEqual:@"sent"] && DY778AutoSparkCounter(DY778AutoSparkLedger(account,@"1515")) == 1);
+        assert([DY778AutoSparkLedger(account,@"1515")[@"conversation"] isEqual:nativeSync.identifier]);
+
+        // A later day's sequence starts from confirmed successes; resetting config does not erase it.
+        NSMutableDictionary *previous = [DY778AutoSparkLedger(account,@"1414") mutableCopy];
+        NSDate *yesterday = [NSCalendar.currentCalendar dateByAddingUnit:NSCalendarUnitDay value:-1 toDate:NSDate.date options:0];
+        previous[@"day"] = @(DY778AutoSparkDay(yesterday,NULL)); DY778AutoSparkWriteLedger(account,@"1414",previous);
+        DY778ResetAutoSpark(); configureRecipient(@"1414",@"你好 {name}，第{n}次",YES); DY778AutoSparkTick(); drain();
+        assert(sender.sent.count == 13 && [sender.sent.lastObject[@"body"][@"text"] isEqual:@"你好 备注，第2次"]);
+        assert(DY778AutoSparkCounter(DY778AutoSparkLedger(account,@"1414")) == 2);
         DY778ResetAutoSpark();
         [preferences removePersistentDomainForName:suite];
         puts("Auto spark engine tests passed");

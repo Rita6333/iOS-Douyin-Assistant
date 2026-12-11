@@ -1,5 +1,6 @@
 #import "DY778AutoSpark.h"
 #import "DY778AutoSparkPolicy.h"
+#import "DY778AutoSparkTemplate.h"
 #import "DY778SparkPolicy.h"
 #import "DKLicense.h"
 #import <string.h>
@@ -10,8 +11,10 @@ static NSString *const DY778AutoSparkAccountsKey = @"spark.auto.accounts";
 static NSString *const DY778AutoSparkLedgerKey = @"spark.auto.delivery";
 static NSTimer *DY778AutoSparkTimer;
 static NSHashTable *DY778AutoSparkSenders, *DY778AutoSparkManagers;
+static NSMapTable *DY778AutoSparkTemplateConversations;
 static NSMutableDictionary *DY778AutoSparkReadiness;
 static NSMutableDictionary *DY778AutoSparkReadinessTimes;
+static NSMutableDictionary *DY778AutoSparkInFlight;
 static NSTimeInterval DY778AutoSparkLastSubmission;
 // One finite UIKit lease per background transition. Never renew it to keep the app alive.
 static UIBackgroundTaskIdentifier DY778AutoSparkBackgroundTask;
@@ -24,6 +27,7 @@ static BOOL DY778AutoSparkBackgroundAttempted;
 static NSString *DY778AutoSparkBackgroundStatus, *DY778AutoSparkBackgroundStatusAccount;
 static void DY778AutoSparkSchedule(void);
 static void DY778AutoSparkStopBackground(NSString *status);
+static NSString *DY778AutoSparkFormatKey(void);
 
 @protocol DY778AutoSparkModelInitializable <NSObject>
 - (instancetype)initWithConversationId:(NSString *)identifier;
@@ -34,7 +38,7 @@ static NSDictionary *DY778AutoSparkDictionary(id value) {
 }
 NSDictionary *DY778AutoSparkConfig(NSString *account) {
     if (!account.length) return @{};
-    NSMutableDictionary *config = [@{@"enabled":@NO, @"background":@NO, @"text":@"续火花 🔥", @"minute":@540} mutableCopy];
+    NSMutableDictionary *config = [@{@"enabled":@NO, @"background":@NO, @"templates":@NO, @"text":@"续火花 🔥", @"minute":@540} mutableCopy];
     [config addEntriesFromDictionary:DY778AutoSparkDictionary(DY778AutoSparkDictionary(
         [DY778Preferences() objectForKey:DY778AutoSparkAccountsKey])[account])];
     return config;
@@ -88,6 +92,11 @@ static NSInteger DY778AutoSparkDay(NSDate *date, NSInteger *minute) {
 static NSDictionary *DY778AutoSparkLedger(NSString *account, NSString *uid) {
     NSDictionary *all = DY778AutoSparkDictionary([DY778Preferences() objectForKey:DY778AutoSparkLedgerKey]);
     return DY778AutoSparkDictionary(DY778AutoSparkDictionary(all[account])[uid]);
+}
+static NSInteger DY778AutoSparkCounter(NSDictionary *entry) {
+    id number = entry[@"counter"];
+    return [number isKindOfClass:NSNumber.class] && [number doubleValue] == [number longLongValue] &&
+        [number longLongValue] >= 0 && [number unsignedLongLongValue] <= (unsigned long long)NSIntegerMax ? [number integerValue] : 0;
 }
 static void DY778AutoSparkChanged(void) {
     [NSNotificationCenter.defaultCenter postNotificationName:DY778AutoSparkChangedNotification object:nil];
@@ -248,6 +257,90 @@ static void DY778AutoSparkCapture(id object, BOOL sender) {
     };
     if (NSThread.isMainThread) capture(); else dispatch_async(dispatch_get_main_queue(), capture);
 }
+// AutoMessage-reversed's local hook report identifies these three template setters.
+// Observe complete native triples only; never synthesize a type or send through the template.
+@interface DY778AutoSparkTemplateObservation : NSObject
+@property(nonatomic, copy) NSDictionary *body;
+@property(nonatomic, weak) id conversation;
+@property(nonatomic, strong) NSNumber *type;
+@property(nonatomic, copy) NSString *account;
+@property(nonatomic, weak) id root;
+@property(nonatomic, copy) NSString *conversationID;
+@property(nonatomic, copy) NSString *owner;
+@property(nonatomic) NSUInteger fields;
+@end
+@implementation DY778AutoSparkTemplateObservation @end
+static char DY778AutoSparkTemplateKey;
+
+static NSDictionary *DY778AutoSparkPlainEnvelope(id body) {
+    if ([body isKindOfClass:NSString.class]) {
+        if ([body length] > 8192) return nil;
+        body = [NSJSONSerialization JSONObjectWithData:[body dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
+    }
+    if (![body isKindOfClass:NSDictionary.class] || !DY778AutoSparkValidText(body[@"text"])) return nil;
+    NSSet *allowed = [NSSet setWithArray:@[@"text",@"aweType",@"mention_users",@"richTextInfos"]];
+    for (id key in body) if (![allowed containsObject:key]) return nil;
+    if (![NSJSONSerialization isValidJSONObject:body]) return nil;
+    NSData *snapshot = [NSJSONSerialization dataWithJSONObject:body options:0 error:nil];
+    return snapshot.length <= 8192 ? [NSJSONSerialization JSONObjectWithData:snapshot options:0 error:nil] : nil;
+}
+static void DY778AutoSparkObserveTemplate(id object, NSUInteger field, id value) {
+    // A fresh field triple is required after each complete attempt, including failed attempts.
+    // This prevents a reused template's new content from learning an old conversation/type.
+    NSString *accountAtSetter = [DY778CurrentAccountID() copy];
+    NSDictionary *bodyAtSetter = field == 1 ? DY778AutoSparkPlainEnvelope(value) : nil;
+    id conversationRoot = field == 2 ? DY778AutoSparkRoot(value) : nil;
+    NSString *ownerAtSetter = field == 2 ? [DY778AutoSparkRootAccount(conversationRoot) copy] : nil;
+    NSString *cidAtSetter = field == 2 ? [DY778Identifier(DY778Read(value,@"identifier")) copy] : nil;
+    dispatch_block_t observe = ^{
+        DY778AutoSparkTemplateObservation *state = objc_getAssociatedObject(object,&DY778AutoSparkTemplateKey);
+        if (!state) { state = [DY778AutoSparkTemplateObservation new]; objc_setAssociatedObject(object,&DY778AutoSparkTemplateKey,state,OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
+        NSString *currentAccount = DY778CurrentAccountID();
+        if (![accountAtSetter isEqual:currentAccount]) { state.fields = 0; state.body = nil; state.conversation = nil; state.type = nil; return; }
+        if ((state.fields & field) || ![state.account isEqual:currentAccount]) { state.fields = 0; state.body = nil; state.conversation = nil; state.type = nil; }
+        state.account = currentAccount;
+        if (field == 1) state.body = bodyAtSetter;
+        else if (field == 2) { state.conversation = value; state.root = conversationRoot; state.owner = ownerAtSetter; state.conversationID = cidAtSetter; }
+        else if (field == 4) state.type = value;
+        state.fields |= field;
+        if (state.fields != 7) return; state.fields = 0;
+        id conversation = state.conversation;
+        if (!DY778AutoSparkPlainEnvelope(state.body) || !state.type || state.type.longLongValue <= 0 ||
+            ![conversation isKindOfClass:NSClassFromString(@"TIMXOConversation")]) return;
+        id root = DY778AutoSparkRoot(conversation); NSString *account = DY778AutoSparkRootAccount(root);
+        NSString *cid = DY778Identifier(DY778Read(conversation,@"identifier"));
+        if (!account.length || root != state.root || ![account isEqual:state.owner] || ![cid isEqual:state.conversationID] || ![account isEqual:DY778CurrentAccountID()] ||
+            !DY778SparkSingleChatBindingMatches(cid.UTF8String,account.UTF8String,account.UTF8String,NULL) ||
+            !DY778AutoSparkFlag(DY778Read(conversation,@"isCurrentUserAParticipant"))) return;
+        // Template enums are not proven identical to IESIM message types. Preserve the
+        // native conversation only; type learning remains exclusive to real IESIM sends/receipts.
+        if (!DY778AutoSparkTemplateConversations) DY778AutoSparkTemplateConversations = [NSMapTable strongToWeakObjectsMapTable];
+        [DY778AutoSparkTemplateConversations setObject:conversation forKey:@[account,cid]];
+        [DY778AutoSparkReadinessTimes removeAllObjects];
+    };
+    if (NSThread.isMainThread) observe(); else dispatch_async(dispatch_get_main_queue(),observe);
+}
+static BOOL DY778AutoSparkInstallTemplateHooks(Class cls) {
+    static NSMutableSet *installed; if (!installed) installed = [NSMutableSet set];
+    if (!cls || !DY778AutoSparkMethod(cls,NSSelectorFromString(@"setContent:"),'v',"@") ||
+        !DY778AutoSparkMethod(cls,NSSelectorFromString(@"setConversation:"),'v',"@")) return NO;
+    BOOL wide = DY778AutoSparkMethod(cls,NSSelectorFromString(@"setMessageType:"),'v',"q");
+    if (!wide && !DY778AutoSparkMethod(cls,NSSelectorFromString(@"setMessageType:"),'v',"i")) return NO;
+    NSString *className = NSStringFromClass(cls); if ([installed containsObject:className]) return YES;
+    for (NSString *name in @[@"setContent:",@"setConversation:",@"setMessageType:"]) {
+        SEL selector = NSSelectorFromString(name); Method method = class_getInstanceMethod(cls,selector);
+        IMP original = method_getImplementation(method); IMP replacement;
+        if ([name isEqual:@"setMessageType:"]) {
+            if (wide) replacement = imp_implementationWithBlock(^(id object,long long value) { ((void (*)(id,SEL,long long))original)(object,selector,value); DY778AutoSparkObserveTemplate(object,4,@(value)); });
+            else replacement = imp_implementationWithBlock(^(id object,int value) { ((void (*)(id,SEL,int))original)(object,selector,value); DY778AutoSparkObserveTemplate(object,4,@(value)); });
+        } else {
+            NSUInteger field = [name isEqual:@"setContent:"] ? 1 : 2;
+            replacement = imp_implementationWithBlock(^(id object,id value) { ((void (*)(id,SEL,id))original)(object,selector,value); DY778AutoSparkObserveTemplate(object,field,value); });
+        }
+        class_replaceMethod(cls,selector,replacement,method_getTypeEncoding(method));
+    }
+    [installed addObject:className]; return YES;
+}
 static id DY778AutoSparkFindConversation(id value, NSString *cid, NSUInteger depth) {
     if (!value || depth > 3) return nil;
     if ([value isKindOfClass:NSClassFromString(@"TIMXOConversation")])
@@ -260,11 +353,7 @@ static id DY778AutoSparkFindConversation(id value, NSString *cid, NSUInteger dep
 }
 static NSNumber *DY778AutoSparkTextType(id model) {
     id body = DY778Read(model, @"content") ?: DY778Read(model, @"messageContentDict");
-    if ([body isKindOfClass:NSString.class]) body = [NSJSONSerialization JSONObjectWithData:[body dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
-    if (![body isKindOfClass:NSDictionary.class] || !DY778AutoSparkValidText(body[@"text"])) return nil;
-    // Only accept a plain text envelope. A share card may also contain a text field.
-    NSSet *allowed = [NSSet setWithArray:@[@"text", @"aweType", @"mention_users", @"richTextInfos"]];
-    for (id key in body) if (![allowed containsObject:key]) return nil;
+    if (!DY778AutoSparkPlainEnvelope(body)) return nil;
     NSNumber *number = DY778Read(model, @"messageType");
     return [number isKindOfClass:NSNumber.class] && number.longLongValue > 0 ? number : nil;
 }
@@ -286,6 +375,16 @@ static void DY778AutoSparkLearn(id sender, id model) {
         [DY778AutoSparkReadinessTimes removeAllObjects];
     });
 }
+static BOOL DY778AutoSparkApplyReceipt(NSString *account, NSString *uid, NSString *cid, NSString *identifier, id error) {
+    NSMutableDictionary *entry = [DY778AutoSparkLedger(account,uid) mutableCopy];
+    if (!identifier.length || (![entry[@"messageID"] isEqual:identifier] && ![entry[@"requestID"] isEqual:identifier]) || ![entry[@"conversation"] isEqual:cid]) return NO;
+    if ([entry[@"state"] isEqual:@"sent"]) return YES;
+    entry[@"state"] = error ? @"failed" : @"sent";
+    if (!error && [entry[@"sequence"] isKindOfClass:NSNumber.class] && [entry[@"sequence"] integerValue] > DY778AutoSparkCounter(entry)) entry[@"counter"] = entry[@"sequence"];
+    DY778AutoSparkWriteLedger(account,uid,entry);
+    if ([account isEqual:DY778AutoSparkBackgroundAccount] && !DY778AutoSparkBackgroundWork(account).count) DY778AutoSparkStopBackground(@"本轮后台处理已完成，等待回到前台");
+    return YES;
+}
 static void DY778AutoSparkReceipt(id sender, id message, id conversation, id error) {
     DY778AutoSparkCapture(sender, YES);
     id root = DY778AutoSparkRoot(sender);
@@ -304,17 +403,26 @@ static void DY778AutoSparkReceipt(id sender, id message, id conversation, id err
             known[account] = type; [DY778Preferences() setObject:known forKey:DY778AutoSparkFormatKey()];
             [DY778AutoSparkReadinessTimes removeAllObjects];
         }
-        NSMutableDictionary *entry = [DY778AutoSparkLedger(account, uid) mutableCopy];
-        if (!identifier.length || ![entry[@"messageID"] isEqual:identifier] || ![entry[@"conversation"] isEqual:cid]) return;
-        if ([entry[@"state"] isEqual:@"sent"]) return;
-        entry[@"state"] = error ? @"failed" : @"sent";
-        DY778AutoSparkWriteLedger(account, uid, entry);
-        if ([account isEqual:DY778AutoSparkBackgroundAccount] && !DY778AutoSparkBackgroundWork(account).count)
-            DY778AutoSparkStopBackground(@"本轮后台处理已完成，等待回到前台");
+        if (DY778AutoSparkApplyReceipt(account,uid,cid,identifier,error)) return;
+        // The host can spin a nested run loop and emit its native ID before sendMessage:
+        // returns that ID. Buffer only within this exact pending request; replay still
+        // requires the final native/request alias, never CID alone.
+        NSDictionary *flight = DY778AutoSparkInFlight[@[account,uid]];
+        NSDictionary *entry = DY778AutoSparkLedger(account,uid);
+        NSMutableArray *receipts = flight[@"receipts"];
+        if (identifier.length && [flight[@"requestID"] isEqual:entry[@"requestID"]] && [flight[@"conversation"] isEqual:cid] && receipts.count < 8)
+            [receipts addObject:@{@"identifier":identifier,@"error":error ?: NSNull.null}];
     });
 }
 
 static void DY778AutoSparkSubmit(NSString *account, NSString *uid, NSString *text, NSInteger day) {
+    NSDate *now = NSDate.date;
+    NSDictionary *startingConfig = DY778AutoSparkConfig(account), *startingRecipient = DY778AutoSparkDictionary(DY778AutoSparkRecipients(startingConfig)[uid]);
+    NSInteger counter = DY778AutoSparkCounter(DY778AutoSparkLedger(account,uid));
+    if (counter == NSIntegerMax) { DY778AutoSparkSetReadiness(account,uid,@"发送计数已达上限，请检查配置"); return; }
+    NSInteger sequence = counter + 1; BOOL templates = DY778AutoSparkFlag(startingConfig[@"templates"]);
+    NSString *rendered = templates ? DY778AutoSparkExpandTemplate(text,startingRecipient,sequence,now) : DY778AutoSparkValidText(text);
+    if (!rendered) { DY778AutoSparkSetReadiness(account,uid,@"续火消息展开后为空或超过 500 字，请修改内容"); return; }
     NSNumber *type = DY778AutoSparkDictionary([DY778Preferences() objectForKey:DY778AutoSparkFormatKey()])[account];
     if (![type isKindOfClass:NSNumber.class] || type.longLongValue <= 0) {
         DY778AutoSparkSetReadiness(account, uid, @"首次使用请先在抖音正常发送一条文字消息"); return;
@@ -340,6 +448,10 @@ static void DY778AutoSparkSubmit(NSString *account, NSString *uid, NSString *tex
             if ([cid isKindOfClass:NSString.class] && DY778SparkSingleChatBindingMatches(cid.UTF8String, account.UTF8String, DY778AutoSparkRootAccount(root).UTF8String, uid.UTF8String)) {
                 id found = ((id (*)(id, SEL, id))objc_msgSend)(manager, NSSelectorFromString(@"fetchConversationsWithIdentifiers:"), @[cid]);
                 conversation = DY778AutoSparkFindConversation(found, cid, 0);
+                if (!conversation) {
+                    id observed = [DY778AutoSparkTemplateConversations objectForKey:@[account,cid]];
+                    if (DY778AutoSparkRoot(observed) == root && [DY778Identifier(DY778Read(observed,@"identifier")) isEqual:cid]) conversation = observed;
+                }
             }
         } @catch (__unused NSException *exception) { conversation = nil; }
         unavailable = @"未取得好友的已有会话，请先打开一次该聊天";
@@ -360,30 +472,43 @@ static void DY778AutoSparkSubmit(NSString *account, NSString *uid, NSString *tex
         model = [(id<DY778AutoSparkModelInitializable>)[cls alloc] initWithConversationId:cid];
         if (!model) return;
         ((void (*)(id, SEL, long long))objc_msgSend)(model, NSSelectorFromString(@"setMessageType:"), type.longLongValue);
-        ((void (*)(id, SEL, id))objc_msgSend)(model, NSSelectorFromString(@"setMessageContentDict:"), @{@"text":text});
+        ((void (*)(id, SEL, id))objc_msgSend)(model, NSSelectorFromString(@"setMessageContentDict:"), @{@"text":rendered});
         ((void (*)(id, SEL, id))objc_msgSend)(model, NSSelectorFromString(@"setPreferMessageId:"), requestID);
     } @catch (__unused NSException *exception) { DY778AutoSparkSetReadiness(account, uid, @"文字消息创建失败，稍后重试"); return; }
     // Re-read the live configuration immediately before a send; no queued recipient snapshots.
     NSDictionary *config = DY778AutoSparkConfig(account), *recipient = DY778AutoSparkDictionary(DY778AutoSparkRecipients(config)[uid]);
+    NSString *liveRendered = templates ? DY778AutoSparkExpandTemplate(DY778AutoSparkText(config,recipient),recipient,sequence,now) : DY778AutoSparkText(config,recipient);
     NSInteger minute = 0, currentDay = DY778AutoSparkDay(NSDate.date, &minute);
-    if (currentDay != day || !recipient.count || !DY778AutoSparkDue(DY778AutoSparkEnabled() && ![recipient[@"paused"] boolValue],
+    if (currentDay != day || !recipient.count || templates != DY778AutoSparkFlag(config[@"templates"]) || ![rendered isEqual:liveRendered] ||
+        counter != DY778AutoSparkCounter(DY778AutoSparkLedger(account,uid)) || !DY778AutoSparkDue(DY778AutoSparkEnabled() && ![recipient[@"paused"] boolValue],
         DY778AutoSparkCanRun(), [account isEqual:DY778CurrentAccountID()] &&
         [account isEqual:DY778AutoSparkRootAccount(root)], [text isEqual:DY778AutoSparkText(config, recipient)], (int)minute,
         (int)DY778AutoSparkTime(config, recipient), (int)day, [DY778AutoSparkLedger(account, uid)[@"day"] intValue])) return;
-    NSMutableDictionary *entry = [@{@"day":@(day), @"state":@"pending", @"messageID":requestID, @"conversation":cid} mutableCopy];
+    NSMutableDictionary *entry = [@{@"day":@(day), @"state":@"pending", @"messageID":requestID, @"requestID":requestID,
+        @"conversation":cid, @"counter":@(counter), @"sequence":@(sequence), @"resolvedText":rendered} mutableCopy];
     if (!DY778AutoSparkWriteLedger(account, uid, entry)) {
         entry[@"state"] = @"storageFailure"; DY778AutoSparkWriteLedger(account, uid, entry); return;
     }
     DY778AutoSparkLastSubmission = NSProcessInfo.processInfo.systemUptime;
+    if (!DY778AutoSparkInFlight) DY778AutoSparkInFlight = [NSMutableDictionary dictionary];
+    NSArray *flightKey = @[account,uid];
+    NSDictionary *flight = @{@"requestID":requestID,@"conversation":cid,@"receipts":[NSMutableArray array]};
+    DY778AutoSparkInFlight[flightKey] = flight;
     @try {
         id message = ((id (*)(id, SEL, id))objc_msgSend)(sender, NSSelectorFromString(@"sendMessage:"), model);
         NSString *nativeID = DY778Identifier(DY778Read(message, @"identifier"));
         if (nativeID.length && ![nativeID isEqual:requestID]) {
-            entry[@"messageID"] = nativeID; DY778AutoSparkWriteLedger(account, uid, entry);
+            // A nested host run loop may have already delivered a receipt. Merge only the
+            // native alias into the current record, retaining its sent/failed state and counter.
+            NSMutableDictionary *latest = [DY778AutoSparkLedger(account,uid) mutableCopy];
+            if ([latest[@"requestID"] isEqual:requestID]) { latest[@"messageID"] = nativeID; DY778AutoSparkWriteLedger(account,uid,latest); }
         }
+        for (NSDictionary *receipt in flight[@"receipts"]) DY778AutoSparkApplyReceipt(account,uid,cid,receipt[@"identifier"],receipt[@"error"] == NSNull.null ? nil : receipt[@"error"]);
     } @catch (__unused NSException *exception) {
         // The host may already have accepted it. Keep the reservation until its receipt arrives.
         DY778AutoSparkChanged();
+    } @finally {
+        if (DY778AutoSparkInFlight[flightKey] == flight) [DY778AutoSparkInFlight removeObjectForKey:flightKey];
     }
 }
 static void DY778AutoSparkTick(void) {
@@ -429,6 +554,7 @@ static void DY778AutoSparkSchedule(void) {
 static void DY778AutoSparkInstallHooks(void) {
     static NSMutableSet *installed; if (!installed) installed = [NSMutableSet set];
     Class sender = NSClassFromString(@"IESIMMessageSender"), manager = NSClassFromString(@"TIMXOConversationManager");
+    DY778RecordHook(@"spark.auto.template",DY778AutoSparkInstallTemplateHooks(NSClassFromString(@"TIMXSenderMessageTemplate")));
     for (NSUInteger index = 0; index < 2; index++) {
         Class cls = index ? manager : sender; NSString *name = index ? @"initWithRootObject:" : @"init";
         NSString *key = [NSString stringWithFormat:@"%@.%@", NSStringFromClass(cls), name];

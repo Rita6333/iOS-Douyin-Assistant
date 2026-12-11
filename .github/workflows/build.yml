@@ -49,8 +49,10 @@ jobs:
         run: |
           clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/DY778 .github/tests/auto-spark-policy-tests.c -o "$RUNNER_TEMP/auto-spark-policy-tests"
           "$RUNNER_TEMP/auto-spark-policy-tests"
-          clang -fobjc-arc -fblocks -fmodules -framework Foundation -I.github/tests/auto-spark-fixtures -Isrc/Features/DY778 -Isrc/License .github/tests/auto-spark-engine-tests.m -o "$RUNNER_TEMP/auto-spark-engine-tests"
+          clang -fobjc-arc -fblocks -fmodules -framework Foundation -I.github/tests/auto-spark-fixtures -Isrc/Features/DY778 -Isrc/License .github/tests/auto-spark-engine-tests.m src/Features/DY778/DY778AutoSparkTemplate.m -o "$RUNNER_TEMP/auto-spark-engine-tests"
           "$RUNNER_TEMP/auto-spark-engine-tests"
+          clang -fobjc-arc -fmodules -framework Foundation -Isrc/Features/DY778 .github/tests/auto-spark-template-tests.m src/Features/DY778/DY778AutoSparkTemplate.m -o "$RUNNER_TEMP/auto-spark-template-tests"
+          "$RUNNER_TEMP/auto-spark-template-tests"
 
       - uses: actions/setup-node@v4
         with:

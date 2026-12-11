@@ -249,6 +249,18 @@ int main(void) {
         DKProfileStudioStackRestore(deep); [grand layoutIfNeeded]; [middle layoutIfNeeded];
         CHECK(deep.frame.size.height == 600 && middle.frame.size.height == 600 && grand.cells[Path(0)].frame.size.height == 600,
             "restoring the inner reservation must release only its owned ancestor reservations");
+        UICollectionView *moved = DKFixtureCollection(); UICollectionView *oldOuter = DKFixtureOuterCollection(moved,YES,NO);
+        CHECK(DKProfileStudioStackApply(moved,moved.cells[Path(0)],moved.cells[Path(1)],0),"initial parent reservation must apply before reparenting");
+        UIView *oldWrapper = moved.superview;
+        // Keep the same inner cells/source but put the whole collection in a
+        // different real parent cell, as a native recycled header can do.
+        UICollectionView *newOuter = DKFixtureOuterCollection(moved,NO,NO);
+        oldWrapper.subviews = @[];
+        CHECK(DKProfileStudioStackApply(moved,moved.cells[Path(0)],moved.cells[Path(1)],0),"reparented inner collection must bind the new height chain");
+        [oldOuter layoutIfNeeded];
+        CHECK(oldOuter.cells[Path(0)].frame.size.height == 600 && oldWrapper.frame.size.height == 600 &&
+            newOuter.cells[Path(0)].frame.size.height == 712 && moved.frame.size.height == 712,
+            "reparenting must release old parent frames and reserve only the new parent cell");
     }
     if (failures) return 1;
     puts("Profile public layout regressions passed: native attributes, actual frames, pending height, same-cell reservation, identities and reentry"); return 0;

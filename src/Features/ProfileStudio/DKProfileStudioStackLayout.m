@@ -193,6 +193,19 @@ static DKPSStackResize *DKPSStackResizeFor(DKPSStackState *state, UIView *view) 
 static CGRect DKPSStackResizeBaseline(DKPSStackResize *resize) {
     return CGRectEqualToRect(resize.view.frame,resize.applied) ? resize.baseline : resize.view.frame;
 }
+static BOOL DKPSStackParentBinding(DKPSStackState *state) {
+    if (!state.parentCollection) return state.resized.count == 0;
+    DKPSStackState *parent = objc_getAssociatedObject(state.parentCollection,&DKPSStackKey);
+    if (!parent || parent.parentOwner != state || !parent.enabled || parent.avatar != parent.name ||
+        ![state.collection isDescendantOfView:parent.avatar.contentView]) return NO;
+    UIView *previous = nil;
+    for (DKPSStackResize *resize in state.resized) {
+        if (!resize.view || (!previous && resize.view != state.collection) ||
+            (previous && previous.superview != resize.view)) return NO;
+        previous = resize.view;
+    }
+    return !previous || previous == parent.avatar.contentView;
+}
 static BOOL DKPSStackSingleBody(UIView *container, UIView *body) {
     if (!container || !body || body.superview != container || !DKPSStackPlainTransform(container) || !DKPSStackPlainTransform(body)) return NO;
     for (UIView *sibling in container.subviews) {
@@ -276,6 +289,9 @@ static BOOL DKPSStackApplyDepth(UICollectionView *collection, UICollectionViewCe
     DKPSStackState *state = objc_getAssociatedObject(collection,&DKPSStackKey);
     if (!state) { state = [DKPSStackState new]; state.collection = collection; objc_setAssociatedObject(collection,&DKPSStackKey,state,OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
     if (state.checking || state.nativeDepth) return NO;
+    // Native reuse can move the entire same collection to a different parent
+    // while retaining its own cells/source. That invalidates our height chain.
+    if ((state.parentCollection || state.resized.count) && !DKPSStackParentBinding(state)) DKPSStackReleaseParent(state);
     DKPSStackHooks *hooks = DKPSStackInstall(collection.collectionViewLayout);
     if (!hooks) { DKProfileStudioStackRestore(collection); state.status = @"原生列表公开布局接口不匹配"; return NO; }
     NSIndexPath *avatarPath = [collection indexPathForCell:avatar], *namePath = [collection indexPathForCell:name];

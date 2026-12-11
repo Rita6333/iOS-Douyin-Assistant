@@ -1,4 +1,5 @@
 #import "DKMessageStudio.h"
+#import "DKInsGlassView.h"
 #import "DKMessageStudioDatePolicy.h"
 #import "DKMessageStudioRowPolicy.h"
 #import "DY778Core.h"
@@ -78,7 +79,7 @@ static NSNumber *DKStudioNumber(id object, NSString *name, BOOL boolean) {
 
 @interface DKStudioCellState : NSObject
 @property(nonatomic, strong) UIColor *background, *contentBackground;
-@property(nonatomic, strong) UIView *decoration;
+@property(nonatomic, strong) DKInsGlassView *decoration;
 @property(nonatomic, weak) id model;
 @property(nonatomic, weak) id ownerState;
 @property(nonatomic) BOOL originalHidden, appliedHidden;
@@ -220,14 +221,13 @@ static void DKStudioStyleCell(DKStudioNativeState *state, UITableViewCell *cell,
     if (!saved) {
         saved = [DKStudioCellState new]; saved.background = cell.backgroundColor; saved.contentBackground = cell.contentView.backgroundColor;
         saved.originalHidden = saved.appliedHidden = cell.hidden; saved.model = model; saved.ownerState = state;
-        saved.decoration = [UIView new]; saved.decoration.userInteractionEnabled = NO; saved.decoration.accessibilityElementsHidden = YES;
-        saved.decoration.layer.cornerRadius = 20; saved.decoration.layer.cornerCurve = kCACornerCurveContinuous;
+        saved.decoration = [DKInsGlassView new]; saved.decoration.userInteractionEnabled = NO; saved.decoration.accessibilityElementsHidden = YES;
+        saved.decoration.flexSourceView = cell;
         [cell insertSubview:saved.decoration atIndex:0]; objc_setAssociatedObject(cell,&DKStudioCellKey,saved,OBJC_ASSOCIATION_RETAIN_NONATOMIC); [state.cells addObject:cell];
     }
     cell.backgroundColor = cell.contentView.backgroundColor = UIColor.clearColor;
     BOOL dark = cell.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
-    saved.decoration.backgroundColor = [UIColor colorWithWhite:dark ? .12 : 1 alpha:dark ? .80 : .64];
-    saved.decoration.layer.borderWidth = .5; saved.decoration.layer.borderColor = [UIColor colorWithWhite:dark ? 1 : 0 alpha:.07].CGColor;
+    [saved.decoration configureDark:dark clearStyle:NO cornerRadius:20 highlight:YES];
     saved.decoration.frame = CGRectInset(cell.bounds,12,2);
     if (cell.hidden != saved.appliedHidden) saved.originalHidden = cell.hidden;
     saved.appliedHidden = saved.originalHidden || !DKStudioKeep(state,path); cell.hidden = saved.appliedHidden;

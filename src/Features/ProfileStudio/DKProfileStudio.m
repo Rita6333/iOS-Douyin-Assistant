@@ -2,6 +2,7 @@
 #import "DKProfileStudioChrome.h"
 #import "DKProfileStudioLayout.h"
 #import "DKInsGlassView.h"
+#import "DKMessageStudioGlassView.h"
 #import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 #import "DKRuntimeLog.h"
@@ -28,7 +29,7 @@ NSDictionary *DKProfileStudioConfig(void) {
     NSString *account = DY778CurrentAccountID();
     NSDictionary *all = [DKProfileStudioPreferences() dictionaryForKey:@"accounts"];
     NSDictionary *saved = [all[account] isKindOfClass:NSDictionary.class] ? all[account] : @{};
-    NSMutableDictionary *config = [@{@"enabled":@NO, @"glassStats":@YES, @"glassTabs":@YES, @"centerInfo":@YES, @"background":@""} mutableCopy];
+    NSMutableDictionary *config = [@{@"enabled":@NO, @"glassStats":@YES, @"glassTabs":@YES, @"centerInfo":@YES, @"glassStyle":@"clear", @"background":@""} mutableCopy];
     [config addEntriesFromDictionary:saved]; return config;
 }
 BOOL DKProfileStudioSaveConfig(NSDictionary *config) {
@@ -38,9 +39,14 @@ BOOL DKProfileStudioSaveConfig(NSDictionary *config) {
         if (![config[key] isKindOfClass:NSNumber.class]) return NO; clean[key] = @([config[key] boolValue]);
     }
     NSString *background = config[@"background"];
+    id previous = DKProfileStudioConfig()[@"background"];
     if (![background isKindOfClass:NSString.class] || background.length > 2048 ||
-        (background.length && (![background isAbsolutePath] || ![NSFileManager.defaultManager fileExistsAtPath:background]))) return NO;
+        (background.length && (![background isAbsolutePath] ||
+            (![background isEqual:previous] && ![NSFileManager.defaultManager fileExistsAtPath:background])))) return NO;
     clean[@"background"] = background;
+    NSString *glassStyle = config[@"glassStyle"] ?: @"clear";
+    if (![@[@"clear", @"regular"] containsObject:glassStyle]) return NO;
+    clean[@"glassStyle"] = glassStyle;
     NSMutableDictionary *all = [[DKProfileStudioPreferences() dictionaryForKey:@"accounts"] mutableCopy] ?: [NSMutableDictionary dictionary];
     all[DY778CurrentAccountID()] = clean; [DKProfileStudioPreferences() setObject:all forKey:@"accounts"];
     BOOL success = [DKProfileStudioPreferences() synchronize];
@@ -127,7 +133,7 @@ static NSArray<UIView *> *DKProfileStudioSubtree(UIView *root, NSUInteger limit)
     if (!root) return @[]; NSMutableArray *list = [NSMutableArray arrayWithObject:root];
     for (NSUInteger index = 0; index < list.count && list.count < limit; index++) {
         UIView *view = list[index];
-        if ([view isKindOfClass:UIVisualEffectView.class] || [view isKindOfClass:DKInsGlassView.class]) continue;
+        if ([view isKindOfClass:UIVisualEffectView.class] || [view isKindOfClass:DKInsGlassView.class] || [view isKindOfClass:DKMessageStudioGlassView.class]) continue;
         for (UIView *child in view.subviews) { if (list.count >= limit) break; [list addObject:child]; }
     }
     return list;
@@ -137,7 +143,46 @@ static BOOL DKProfileStudioCanvas(UIView *view) {
     // image content, text fields, controls and our material above the page image.
     return ![view isKindOfClass:UIControl.class] && ![view isKindOfClass:UIImageView.class] &&
         ![view isKindOfClass:UILabel.class] && ![view isKindOfClass:UITextView.class] &&
-        ![view isKindOfClass:UIVisualEffectView.class] && ![view isKindOfClass:DKInsGlassView.class];
+        ![view isKindOfClass:UIVisualEffectView.class] && ![view isKindOfClass:DKInsGlassView.class] &&
+        ![view isKindOfClass:DKMessageStudioGlassView.class];
+}
+static NSArray<UIView *> *DKProfileStudioBackgroundTree(UIView *root) {
+    NSMutableArray<UIView *> *views = [NSMutableArray array]; if (root) [views addObject:root];
+    Class workCell = NSClassFromString(@"AWEUserWorkCollectionViewComponentCell");
+    for (NSUInteger i = 0; i < views.count && views.count < 1600; i++) {
+        UIView *view = views[i];
+        if ((workCell && [view isKindOfClass:workCell]) || [view isKindOfClass:UIImageView.class] ||
+            [view isKindOfClass:UIVisualEffectView.class] || [view isKindOfClass:DKInsGlassView.class] ||
+            [view isKindOfClass:DKMessageStudioGlassView.class]) continue;
+        for (UIView *child in view.subviews) { if (views.count == 1600) break; [views addObject:child]; }
+    }
+    return views;
+}
+static CGRect DKProfileStudioStatisticsBounds(UIView *target) {
+    CGRect bounds = target.bounds;
+    if (!target || CGRectIsEmpty(bounds) || !isfinite(bounds.origin.x) || !isfinite(bounds.origin.y) ||
+        !isfinite(bounds.size.width) || !isfinite(bounds.size.height)) return CGRectZero;
+    CGRect content = bounds;
+    // Native statistics labels can extend beyond their layout cell, especially
+    // at larger text sizes. Enclose their real ink without moving the controls.
+    for (UIView *view in DKProfileStudioSubtree(target, 120)) {
+        if (![view isKindOfClass:UILabel.class]) continue;
+        UILabel *label = (UILabel *)view;
+        if (!label.text.length && !label.attributedText.length) continue;
+        BOOL visible = YES;
+        for (UIView *node = label; node; node = node.superview) {
+            if (node.hidden || node.alpha <= .01) { visible = NO; break; }
+            if (node == target) break;
+        }
+        if (!visible) continue;
+        CGRect rect = [label convertRect:label.bounds toView:target];
+        if (CGRectIsEmpty(rect) || !isfinite(rect.origin.x) || !isfinite(rect.origin.y) ||
+            !isfinite(rect.size.width) || !isfinite(rect.size.height) ||
+            CGRectGetMinX(rect) < CGRectGetMinX(bounds) - 12 || CGRectGetMaxX(rect) > CGRectGetMaxX(bounds) + 12 ||
+            CGRectGetMinY(rect) < CGRectGetMinY(bounds) - 80 || CGRectGetMaxY(rect) > CGRectGetMaxY(bounds) + 80) continue;
+        content = CGRectUnion(content, rect);
+    }
+    return CGRectInset(content, -2, -6);
 }
 static BOOL DKProfileStudioCenter(UIView *view, UIView *boundary) {
     if (!view.superview || !boundary || CGRectIsEmpty(view.bounds)) return NO;
@@ -219,15 +264,23 @@ static UIView *DKProfileStudioRoot(UIView *header) {
     UIViewController *controller = nil;
     for (UIResponder *responder = header; responder; responder = responder.nextResponder)
         if ([responder isKindOfClass:UIViewController.class]) { controller = (UIViewController *)responder; break; }
-    UIViewController *chosen = controller;
-    for (UIViewController *parent = controller.parentViewController; parent; parent = parent.parentViewController) {
-        NSString *name = NSStringFromClass(parent.class);
-        if ([parent isKindOfClass:UINavigationController.class] || [parent isKindOfClass:UITabBarController.class] ||
-            (![name containsString:@"Profile"] && ![name containsString:@"UserHome"])) break;
-        chosen = parent;
+    UIView *fallback = header, *base = nil;
+    Class profileBase = NSClassFromString(@"AWEProfileBaseContainerViewController");
+    Class tabs = NSClassFromString(@"AWESlidingTabbarView");
+    // A generic pager/wrapper can separate the header controller from the page
+    // controller. Keep walking until the navigation/tab boundary, and choose
+    // the lowest verified profile scope that also owns the works tabs.
+    for (UIViewController *node = controller; node; node = node.parentViewController) {
+        if ([node isKindOfClass:UINavigationController.class] || [node isKindOfClass:UITabBarController.class]) break;
+        UIView *view = node.viewIfLoaded;
+        if (!view || ![header isDescendantOfView:view] || CGRectGetHeight(view.bounds) < CGRectGetHeight(header.bounds)) continue;
+        if (profileBase && [node isKindOfClass:profileBase] && !base) base = view;
+        for (UIView *child in DKProfileStudioSubtree(view, 2400))
+            if (tabs && [child isKindOfClass:tabs]) return view;
+        NSString *name = NSStringFromClass(node.class);
+        if ([name containsString:@"Profile"] || [name containsString:@"UserHome"]) fallback = view;
     }
-    UIView *root = chosen.viewIfLoaded;
-    return root && [header isDescendantOfView:root] && CGRectGetHeight(root.bounds) >= CGRectGetHeight(header.bounds) ? root : header;
+    return base ?: fallback;
 }
 static void DKProfileStudioRestoreSession(DKProfileStudioSession *session) {
     DKProfileStudioLayoutRestore(session.header);
@@ -238,27 +291,39 @@ static void DKProfileStudioRestoreSession(DKProfileStudioSession *session) {
     session.statisticsTarget = nil;
     session.centeredAvatar = session.centeredName = nil;
 }
-static BOOL DKProfileStudioGlass(UIView *target, DKProfileStudioSession *session) {
+static BOOL DKProfileStudioGlassInBounds(UIView *target, CGRect bounds, DKProfileStudioSession *session) {
     if (!target || !session) return NO;
-    CGRect bounds = target.bounds;
     if (!isfinite(bounds.origin.x) || !isfinite(bounds.origin.y) ||
         !isfinite(bounds.size.width) || !isfinite(bounds.size.height) ||
         CGRectGetHeight(bounds) < 12 || CGRectGetWidth(bounds) < 24) return NO;
     CGRect frame = CGRectInset(bounds, 2, 3);
     CGFloat radius = MIN(22, MIN(CGRectGetWidth(frame), CGRectGetHeight(frame)) * .5);
-    DKInsGlassView *glass = objc_getAssociatedObject(target, &DKProfileStudioGlassKey);
+    DKMessageStudioGlassView *glass = objc_getAssociatedObject(target, &DKProfileStudioGlassKey);
     if (!glass) {
-        glass = [DKInsGlassView new];
+        glass = [DKMessageStudioGlassView new];
         glass.flexSourceView = target;
         objc_setAssociatedObject(target, &DKProfileStudioGlassKey, glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    [glass configureDark:YES clearStyle:NO cornerRadius:radius highlight:YES];
     if (glass.superview != target) [target insertSubview:glass atIndex:0];
     else if (target.subviews.firstObject != glass) [target sendSubviewToBack:glass];
     if (!CGRectEqualToRect(glass.frame, frame)) glass.frame = frame;
+    [glass configureDark:YES clearStyle:![session.config[@"glassStyle"] isEqual:@"regular"] cornerRadius:radius highlight:YES];
+    UIView *backgroundOwner = target;
+    if ([target.superview isKindOfClass:UICollectionViewCell.class] && ((UICollectionViewCell *)target.superview).contentView == target)
+        backgroundOwner = target.superview;
+    UIView *background = DKProfileStudioObject(backgroundOwner, @"backgroundView");
+    if ([background isKindOfClass:UIView.class] && background != target && background != glass &&
+        [background isDescendantOfView:backgroundOwner] && ![background isDescendantOfView:glass]) {
+        DKProfileStudioVisual *saved = DKProfileStudioVisualFor(background);
+        if (!saved.alphaChanged || background.alpha != 0) saved.alpha = background.alpha;
+        saved.alphaChanged = YES; background.alpha = 0; [session.modified addObject:background];
+    }
     [session.glasses addObject:glass];
     DKProfileStudioClear(target); [session.modified addObject:target];
     return glass.superview == target;
+}
+static BOOL DKProfileStudioGlass(UIView *target, DKProfileStudioSession *session) {
+    return DKProfileStudioGlassInBounds(target, target.bounds, session);
 }
 static void DKProfileStudioApplyHeader(UIView *header) {
     if (!NSThread.isMainThread || DKProfileStudioApplying) return;
@@ -282,20 +347,29 @@ static void DKProfileStudioApplyHeader(UIView *header) {
         if (session.backdrop.superview != root) [root insertSubview:session.backdrop atIndex:0]; else [root sendSubviewToBack:session.backdrop];
         session.backdrop.frame = root.bounds; session.backdrop.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         [session.backdrop applyPath:config[@"background"]];
+        DKRuntimeLogEventThrottled(@"profile_studio", @"background_scope", @{
+            @"header_class":NSStringFromClass(header.class), @"root_class":NSStringFromClass(root.class),
+            @"header_height":@(CGRectGetHeight(header.bounds)), @"root_height":@(CGRectGetHeight(root.bounds)),
+            @"glass_style":config[@"glassStyle"] ?: @"clear"}, 5);
         for (UIView *view = header; view; view = view.superview) {
             DKProfileStudioClear(view); [session.modified addObject:view];
             if (view == root) break;
         }
         // Only native cover/backdrop properties on this verified own-profile header may be faded.
-        for (NSString *key in @[@"backgroundImageView", @"coverImageView", @"backgroundView"]) {
-            UIView *cover = DKProfileStudioObject(header, key);
-            if ([cover isKindOfClass:UIView.class] && [cover isDescendantOfView:header] && cover != header) DKProfileStudioHideBackdrop(cover, session);
+        for (UIView *owner = header; owner; owner = owner.superview) {
+            for (NSString *key in @[@"backgroundImageView", @"coverImageView", @"backgroundView"]) {
+                UIView *cover = DKProfileStudioObject(owner, key);
+                if ([cover isKindOfClass:UIView.class] && [cover isDescendantOfView:root] && cover != header) DKProfileStudioHideBackdrop(cover, session);
+            }
+            if (owner == root) break;
         }
         // The profile uses custom UIView subclasses for the body sheet and
         // collection backgrounds. Clearing only plain UIView left the lower
         // half opaque even though the full-page backdrop was already attached.
-        for (UIView *view in DKProfileStudioSubtree(root, 1200)) {
+        Class workCell = NSClassFromString(@"AWEUserWorkCollectionViewComponentCell");
+        for (UIView *view in DKProfileStudioBackgroundTree(root)) {
             if (view == session.backdrop || [view isDescendantOfView:session.backdrop]) continue;
+            if (workCell && [view isKindOfClass:workCell]) continue;
             if (DKProfileStudioCanvas(view)) { DKProfileStudioClear(view); [session.modified addObject:view]; }
         }
         NSArray<UIView *> *headerTree = DKProfileStudioSubtree(header, 600);
@@ -320,43 +394,38 @@ static void DKProfileStudioApplyHeader(UIView *header) {
             if ([view isKindOfClass:UILabel.class]) { DKProfileStudioInk((UILabel *)view); [session.modified addObject:view]; }
             if (DKProfileStudioCanvas(view)) { DKProfileStudioClear(view); [session.modified addObject:view]; }
         }
-        if ([config[@"glassStats"] boolValue] && statisticsTarget) session.statistics = DKProfileStudioGlass(statisticsTarget, session);
-        // The profile-owned tab buttons stay native. Style only its ABI-verified button array.
-        for (UIView *view in DKProfileStudioSubtree(root, 850)) {
-            if ([view isKindOfClass:NSClassFromString(@"AWESlidingTabbarView")]) {
-                if ([config[@"glassTabs"] boolValue]) {
-                    NSArray *buttons = DKProfileStudioObject(view, @"buttonArray");
-                    BOOL validButtons = [buttons isKindOfClass:NSArray.class] && buttons.count > 0 && buttons.count <= 12;
-                    BOOL applied = NO, customView = NO;
-                    NSString *buttonClass = @"";
-                    if (validButtons) {
-                        // Native tab items may be gesture-backed UIView subclasses rather than UIControls.
-                        // Their identity still comes only from the ABI-checked native buttonArray getter.
-                        for (UIView *button in buttons) if ([button isKindOfClass:UIView.class] && button != view &&
-                            [button isDescendantOfView:view] && !button.hidden && button.alpha > .01 && DKProfileStudioGlass(button, session)) {
-                            applied = YES; session.tabs = YES;
-                            customView = customView || ![button isKindOfClass:UIControl.class];
-                            if (!buttonClass.length) buttonClass = NSStringFromClass(button.class);
-                            for (UIView *child in DKProfileStudioSubtree(button, 30)) if ([child isKindOfClass:UILabel.class]) {
-                                DKProfileStudioInk((UILabel *)child); [session.modified addObject:child];
-                            }
-                        }
-                    }
-                    if (applied) {
-                        DKProfileStudioClear(view); [session.modified addObject:view];
-                        UIView *scroll = DKProfileStudioObject(view, @"scrollView");
-                        if ([scroll isKindOfClass:UIScrollView.class] && [scroll isDescendantOfView:view]) { DKProfileStudioClear(scroll); [session.modified addObject:scroll]; }
-                    }
-                    DKRuntimeLogEventThrottled(@"profile_studio", @"tab_material", @{@"tab_class": NSStringFromClass(view.class),
-                        @"button_class": buttonClass, @"array_valid": @(validButtons), @"custom_view": @(customView),
-                        @"glass_applied": @(applied)}, 5);
+        if ([config[@"glassStats"] boolValue] && statisticsTarget)
+            session.statistics = DKProfileStudioGlassInBounds(statisticsTarget, DKProfileStudioStatisticsBounds(statisticsTarget), session);
+        if ([config[@"glassStats"] boolValue]) for (UIView *view in headerTree)
+            if ([view isKindOfClass:NSClassFromString(@"AWEProfileHeaderHomeShortcutCell")]) {
+                UIView *target = ((UICollectionViewCell *)view).contentView;
+                DKProfileStudioGlass(target, session);
+                for (UIView *child in DKProfileStudioSubtree(target, 40)) if ([child isKindOfClass:UIControl.class]) {
+                    DKProfileStudioClear(child); [session.modified addObject:child];
                 }
             }
+        // The full native tab strip gets one material. Its buttons, selection
+        // indicator, horizontal scrolling and callbacks remain in place.
+        if ([config[@"glassTabs"] boolValue]) {
+            NSArray *containers = DKProfileStudioTabContainers(root), *buttons = DKProfileStudioTabTargets(root);
+            for (UIView *view in containers) {
+                session.tabs |= DKProfileStudioGlass(view, session);
+                for (UIView *child in DKProfileStudioSubtree(view, 120)) {
+                    if (DKProfileStudioCanvas(child)) { DKProfileStudioClear(child); [session.modified addObject:child]; }
+                    if ([child isKindOfClass:UILabel.class]) { DKProfileStudioInk((UILabel *)child); [session.modified addObject:child]; }
+                }
+            }
+            for (UIView *button in buttons) { DKProfileStudioClear(button); [session.modified addObject:button]; }
+            DKRuntimeLogEventThrottled(@"profile_studio", @"tab_material", @{
+                @"container_count":@(containers.count), @"item_count":@(buttons.count), @"glass_applied":@(session.tabs)}, 5);
         }
         for (UIView *target in DKProfileStudioChromeTargets(root)) {
             DKProfileStudioGlass(target, session);
-            for (UIView *child in DKProfileStudioSubtree(target, 40)) if ([child isKindOfClass:UILabel.class]) {
-                DKProfileStudioInk((UILabel *)child); [session.modified addObject:child];
+            for (UIView *child in DKProfileStudioSubtree(target, 60)) {
+                if ([child isKindOfClass:UILabel.class]) { DKProfileStudioInk((UILabel *)child); [session.modified addObject:child]; }
+                if (DKProfileStudioCanvas(child) || [child isKindOfClass:UIControl.class]) {
+                    DKProfileStudioClear(child); [session.modified addObject:child];
+                }
             }
         }
         BOOL arranged = DKProfileStudioLayoutApply(header, [config[@"centerInfo"] boolValue]);

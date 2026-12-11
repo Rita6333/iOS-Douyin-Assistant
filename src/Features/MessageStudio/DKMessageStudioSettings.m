@@ -27,17 +27,28 @@ static BOOL DKStudioAccountMatches(NSString *account) {
     DY778Toast(@"账号已切换，请重新打开消息页装扮"); return NO;
 }
 
-static NSString *DKStudioAvatarDirectory(void) {
+static NSString *DKStudioImageDirectory(void) {
     NSString *base = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
     return base.length ? [base stringByAppendingPathComponent:@"DYKiller/MessageStudio"] : nil;
 }
 
-static void DKStudioRemoveUnusedAvatar(NSString *path) {
-    if (!path.length || ![[path stringByDeletingLastPathComponent] isEqualToString:DKStudioAvatarDirectory()] ||
-        ![[path pathExtension] isEqualToString:@"jpg"] || ![[NSUUID alloc] initWithUUIDString:path.lastPathComponent.stringByDeletingPathExtension]) return;
-    NSDictionary *config = DKMessageStudioConfig();
-    if ([config[@"selfAvatar"] isEqual:path] || [config[@"peerAvatar"] isEqual:path]) return;
-    [NSFileManager.defaultManager removeItemAtPath:path error:nil];
+static BOOL DKStudioImageKey(NSString *key) {
+    return key.length && [@[@"selfAvatar", @"peerAvatar", @"wallpaper"] containsObject:key];
+}
+
+static void DKStudioRemoveUnusedImage(NSString *path) {
+    NSString *directory = DKStudioImageDirectory().stringByStandardizingPath;
+    NSString *candidate = path.stringByStandardizingPath;
+    if (!path.isAbsolutePath || !directory.length || ![candidate.stringByDeletingLastPathComponent isEqualToString:directory] ||
+        ![candidate.pathExtension isEqualToString:@"jpg"] || ![[NSUUID alloc] initWithUUIDString:candidate.lastPathComponent.stringByDeletingPathExtension]) return;
+    NSDictionary *accounts = [DY778Preferences() objectForKey:@"message.studio.accounts"];
+    if (accounts && ![accounts isKindOfClass:NSDictionary.class]) return;
+    for (id value in accounts.allValues) {
+        if (![value isKindOfClass:NSDictionary.class]) continue;
+        for (NSString *key in @[@"selfAvatar", @"peerAvatar", @"wallpaper"])
+            if ([DKStudioString(value[key]).stringByStandardizingPath isEqualToString:candidate]) return;
+    }
+    [NSFileManager.defaultManager removeItemAtPath:candidate error:nil];
 }
 
 static NSDateFormatter *DKStudioDateFormatter(void) {
@@ -137,19 +148,20 @@ static NSDate *DKStudioDate(NSString *value) {
 
 @interface DKMessageStudioSettingsPage : DKStudioSettingsBase <PHPickerViewControllerDelegate>
 @property(nonatomic, copy) NSString *pickingKey;
+@property(nonatomic, weak) PHPickerViewController *photoPicker;
 @property(nonatomic) NSUInteger photoGeneration;
 @property(nonatomic) BOOL photoLoading;
 @end
 
 // Decode a bounded local thumbnail; the selected original and metadata are never copied or uploaded.
-static NSData *DKStudioAvatarJPEG(NSURL *url) {
+static NSData *DKStudioImageJPEG(NSURL *url, BOOL wallpaper) {
     CGImageSourceRef source = url ? CGImageSourceCreateWithURL((__bridge CFURLRef)url,
         (__bridge CFDictionaryRef)@{(__bridge NSString *)kCGImageSourceShouldCache:@NO}) : NULL;
     if (!source) return nil;
     CGImageRef image = CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)@{
         (__bridge NSString *)kCGImageSourceCreateThumbnailFromImageAlways:@YES,
         (__bridge NSString *)kCGImageSourceCreateThumbnailWithTransform:@YES,
-        (__bridge NSString *)kCGImageSourceThumbnailMaxPixelSize:@512,
+        (__bridge NSString *)kCGImageSourceThumbnailMaxPixelSize:wallpaper ? @2048 : @512,
         (__bridge NSString *)kCGImageSourceShouldCacheImmediately:@YES});
     CFRelease(source); if (!image) return nil;
     NSData *data = UIImageJPEGRepresentation([UIImage imageWithCGImage:image], .88); CGImageRelease(image); return data;
@@ -157,17 +169,24 @@ static NSData *DKStudioAvatarJPEG(NSURL *url) {
 
 @implementation DKMessageStudioSettingsPage
 - (void)viewDidLoad { [super viewDidLoad]; self.title = @"消息页装扮"; }
+- (void)reload {
+    if (!NSThread.isMainThread) { dispatch_async(dispatch_get_main_queue(), ^{ [self reload]; }); return; }
+    if (![self.account isEqualToString:DY778CurrentAccountID()] && (self.photoLoading || self.pickingKey.length)) {
+        ++self.photoGeneration; self.photoLoading = NO; self.pickingKey = nil;
+    }
+    [super reload];
+}
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 5; }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return section == 0 ? 3 : section == 1 ? 4 : section == 2 ? 3 : section == 3 ? 2 : 1;
+    return section == 0 ? 5 : section == 1 ? 4 : section == 2 ? 3 : section == 3 ? 2 : 1;
 }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
     return @[@"页面样式", @"双方信息", @"纪念日", @"下次见面", @"适配状态"][section];
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     if (!self.account.length || ![self.account isEqualToString:DY778CurrentAccountID()]) return @"账号已切换或尚未登录，请返回后重新打开消息页装扮。";
-    if (section == 0) return @"仅装扮抖音消息主页，保留真实会话和原生消息入口。配置按当前账号保存，关闭后恢复原样。";
-    if (section == 1) return self.photoLoading ? @"正在处理选择的照片…" : @"头像只保存在本机，不上传。仅选择头像不会修改抖音账号头像；点击头像项可从照片选择或恢复默认。";
+    if (section == 0) return self.photoLoading ? @"正在处理选择的照片…可重新选择或恢复默认以取消本次处理。" : @"仅装扮消息主页，保留原生会话与入口。玻璃模式参照评论区：清透突出壁纸，柔和增加模糊。壁纸优先于渐变；图片与账号配置仅保存在本机，不上传、不随通用设置备份导出。";
+    if (section == 1) return self.photoLoading ? @"正在处理选择的照片…可重新选择或恢复默认以取消本次处理。" : @"头像只保存在本机，不上传、不随通用设置备份导出。仅选择头像不会修改抖音账号头像；点击头像项可从照片选择或恢复默认。";
     if (section == 2) return @"日期首次为空，可稍后填写。按本地公历天数计算，纪念日当天为第 1 天；未来日期显示尚未开始。";
     if (section == 3) return @"日期首次为空，支持未来或过去的日期；卡片会区分倒计时、今天和已过期。";
     return @"若尚未识别消息主页，请先打开抖音“消息”页。不同抖音版本的可用入口以实际适配状态为准。";
@@ -183,9 +202,11 @@ static NSData *DKStudioAvatarJPEG(NSURL *url) {
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path {
     NSDictionary *config = DKMessageStudioConfig();
     if (path.section == 0) {
-        if (path.row == 0) return [self switchCell:@"启用消息页装扮" detail:@"渐变背景、纪念日卡片与会话分组" key:@"enabled"];
-        if (path.row == 1) return [self switchCell:@"渐变背景" detail:@"关闭后使用简洁背景" key:@"gradient"];
-        return [self switchCell:@"显示双方头像" detail:@"在纪念日区域展示双方头像和名称" key:@"showAvatars"];
+        if (path.row == 0) return [self switchCell:@"启用消息页装扮" detail:@"液态玻璃、自定义壁纸与纪念日卡片" key:@"enabled"];
+        if (path.row == 1) return [self switchCell:@"渐变背景" detail:DKStudioString(config[@"wallpaper"]).length ? @"已使用壁纸；此开关控制无壁纸时的背景" : @"无壁纸时生效；关闭后使用简洁背景" key:@"gradient"];
+        if (path.row == 2) return [self switchCell:@"显示双方头像" detail:@"在纪念日区域展示双方头像和名称" key:@"showAvatars"];
+        if (path.row == 3) return DKStudioCell(@"液态玻璃模式", [DKStudioString(config[@"glassStyle"]) isEqualToString:@"regular"] ? @"柔和 · 增加模糊，参照评论区" : @"清透 · 突出壁纸，参照评论区", YES);
+        return DKStudioCell(@"消息页壁纸", DKStudioString(config[@"wallpaper"]).length ? @"已自定义 · 点按更换或恢复默认背景" : @"渐变或默认背景 · 从照片选择", YES);
     }
     if (path.section == 1) {
         if (path.row == 0) return DKStudioCell(@"我的名称", DKStudioString(config[@"selfName"]), YES);
@@ -207,10 +228,10 @@ static NSData *DKStudioAvatarJPEG(NSURL *url) {
 - (BOOL)write:(id)value key:(NSString *)key {
     if (!DKStudioAccountMatches(self.account)) return NO;
     NSMutableDictionary *config = [DKMessageStudioConfig() mutableCopy];
-    NSString *previous = [key isEqualToString:@"selfAvatar"] || [key isEqualToString:@"peerAvatar"] ? DKStudioString(config[key]) : nil;
+    NSString *previous = DKStudioImageKey(key) ? DKStudioString(config[key]) : nil;
     config[key] = value;
     if (!DKMessageStudioSaveConfig(config)) { DY778Toast(@"保存失败，请重新打开消息页装扮"); return NO; }
-    if (![previous isEqual:value]) DKStudioRemoveUnusedAvatar(previous);
+    if (![previous isEqual:value]) DKStudioRemoveUnusedImage(previous);
     [self reload]; return YES;
 }
 - (void)toggle:(UISwitch *)toggle { [self write:@(toggle.on) key:toggle.accessibilityIdentifier]; [self reload]; }
@@ -242,21 +263,50 @@ static NSData *DKStudioAvatarJPEG(NSURL *url) {
     DKStudioDateEditor *editor = [DKStudioDateEditor new]; editor.account = self.account; editor.configKey = key;
     editor.initialValue = DKStudioString(DKMessageStudioConfig()[key]); [self.navigationController pushViewController:editor animated:YES];
 }
-- (void)editAvatar:(NSString *)key source:(NSIndexPath *)path {
-    if (!DKStudioAccountMatches(self.account) || self.presentedViewController || self.photoLoading) return;
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:[key isEqualToString:@"selfAvatar"] ? @"我的头像" : @"对方头像"
-        message:@"选择的照片仅用于本机消息页装扮。" preferredStyle:UIAlertControllerStyleActionSheet];
+- (void)editGlassStyle:(NSIndexPath *)path {
+    if (!DKStudioAccountMatches(self.account) || self.presentedViewController) return;
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"液态玻璃模式"
+        message:@"参照评论区玻璃效果；清透突出背景，柔和增加模糊。" preferredStyle:UIAlertControllerStyleActionSheet];
     __weak typeof(self) weakSelf = self;
-    [alert addAction:[UIAlertAction actionWithTitle:@"从照片选择" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            __strong typeof(weakSelf) self = weakSelf; if (!self || !DKStudioAccountMatches(self.account)) return;
-            PHPickerConfiguration *configuration = [[PHPickerConfiguration alloc] init]; configuration.filter = PHPickerFilter.imagesFilter; configuration.selectionLimit = 1;
-            PHPickerViewController *picker = [[PHPickerViewController alloc] initWithConfiguration:configuration]; picker.delegate = self;
-            self.pickingKey = key; ++self.photoGeneration; [self presentViewController:picker animated:YES completion:nil];
-        });
+    [alert addAction:[UIAlertAction actionWithTitle:@"清透" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        [weakSelf write:@"clear" key:@"glassStyle"];
     }]];
-    [alert addAction:[UIAlertAction actionWithTitle:@"恢复默认头像" style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *action) {
-        [weakSelf write:@"" key:key];
+    [alert addAction:[UIAlertAction actionWithTitle:@"柔和" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        [weakSelf write:@"regular" key:@"glassStyle"];
+    }]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+    alert.popoverPresentationController.sourceView = [self.tableView cellForRowAtIndexPath:path] ?: self.tableView;
+    alert.popoverPresentationController.sourceRect = alert.popoverPresentationController.sourceView.bounds;
+    [self presentViewController:alert animated:YES completion:nil];
+}
+- (void)beginPhotoSelection:(NSString *)key {
+    if (!DKStudioImageKey(key) || !DKStudioAccountMatches(self.account) || self.presentedViewController) return;
+    ++self.photoGeneration; self.photoLoading = NO; self.pickingKey = key;
+    PHPickerConfiguration *configuration = [[PHPickerConfiguration alloc] init];
+    configuration.filter = PHPickerFilter.imagesFilter; configuration.selectionLimit = 1;
+    PHPickerViewController *picker = [[PHPickerViewController alloc] initWithConfiguration:configuration];
+    picker.delegate = self; self.photoPicker = picker;
+    [self reload]; [self presentViewController:picker animated:YES completion:nil];
+}
+- (void)editImage:(NSString *)key source:(NSIndexPath *)path {
+    if (!DKStudioImageKey(key) || !DKStudioAccountMatches(self.account) || self.presentedViewController) return;
+    BOOL wallpaper = [key isEqualToString:@"wallpaper"];
+    NSString *title = wallpaper ? @"消息页壁纸" : [key isEqualToString:@"selfAvatar"] ? @"我的头像" : @"对方头像";
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
+        message:wallpaper ? @"选择照片作为消息页背景，仅保存在本机。恢复默认后使用渐变开关指定的背景。" : @"选择的照片仅用于本机消息页装扮。"
+        preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) weakSelf = self;
+    __weak UIAlertController *weakAlert = alert;
+    [alert addAction:[UIAlertAction actionWithTitle:@"从照片选择" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        [weakAlert dismissViewControllerAnimated:YES completion:^{
+            [weakSelf beginPhotoSelection:key];
+        }];
+    }]];
+    [alert addAction:[UIAlertAction actionWithTitle:wallpaper ? @"恢复渐变／默认背景" : @"恢复默认头像" style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *action) {
+        __strong typeof(weakSelf) self = weakSelf;
+        if (!self || !DKStudioAccountMatches(self.account)) return;
+        ++self.photoGeneration; self.photoLoading = NO; self.pickingKey = nil;
+        [self write:@"" key:key];
     }]];
     [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
     alert.popoverPresentationController.sourceView = [self.tableView cellForRowAtIndexPath:path] ?: self.tableView;
@@ -264,36 +314,42 @@ static NSData *DKStudioAvatarJPEG(NSURL *url) {
     [self presentViewController:alert animated:YES completion:nil];
 }
 - (void)picker:(PHPickerViewController *)picker didFinishPicking:(NSArray<PHPickerResult *> *)results {
+    if (picker != self.photoPicker) return;
     [picker dismissViewControllerAnimated:YES completion:nil];
-    NSString *key = self.pickingKey; self.pickingKey = nil;
-    if (!results.count || !key.length || !DKStudioAccountMatches(self.account)) return;
+    NSString *key = self.pickingKey; self.pickingKey = nil; self.photoPicker = nil;
+    if (!results.count || !DKStudioImageKey(key) || !DKStudioAccountMatches(self.account)) return;
     NSItemProvider *provider = results.firstObject.itemProvider;
     if (![provider hasItemConformingToTypeIdentifier:@"public.image"]) { DY778Toast(@"请选择可读取的照片"); return; }
-    NSUInteger generation = self.photoGeneration; NSString *account = self.account; self.photoLoading = YES; [self reload];
+    NSUInteger generation = self.photoGeneration; NSString *account = [self.account copy];
+    BOOL wallpaper = [key isEqualToString:@"wallpaper"]; self.photoLoading = YES; [self reload];
     __weak typeof(self) weakSelf = self;
     [provider loadFileRepresentationForTypeIdentifier:@"public.image" completionHandler:^(NSURL *url, NSError *error) {
-        NSData *data = !error ? DKStudioAvatarJPEG(url) : nil;
+        NSData *data = !error ? DKStudioImageJPEG(url, wallpaper) : nil;
         dispatch_async(dispatch_get_main_queue(), ^{
             __strong typeof(weakSelf) self = weakSelf; if (!self || generation != self.photoGeneration) return;
             self.photoLoading = NO;
-            if (!DKStudioAccountMatches(account)) { [self reload]; return; }
-            if (!data.length || data.length > 2 * 1024 * 1024) { DY778Toast(@"照片读取失败，请换一张图片"); [self reload]; return; }
-            NSString *directory = DKStudioAvatarDirectory();
+            if (![self.account isEqualToString:account] || !DKStudioAccountMatches(account)) { [self reload]; return; }
+            NSUInteger maximumBytes = (wallpaper ? 12 : 2) * 1024 * 1024;
+            if (!data.length || data.length > maximumBytes) { DY778Toast(@"照片读取失败或处理后过大，请换一张图片"); [self reload]; return; }
+            NSString *directory = DKStudioImageDirectory();
             NSError *writeError = nil;
             if (!directory.length || ![NSFileManager.defaultManager createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:&writeError]) {
-                DY778Toast(@"头像保存失败，请检查存储空间"); [self reload]; return;
+                DY778Toast(@"图片保存失败，请检查存储空间"); [self reload]; return;
             }
             NSString *file = [directory stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingPathExtension:@"jpg"]];
-            if (![data writeToFile:file options:NSDataWritingAtomic error:&writeError]) { DY778Toast(@"头像保存失败，请检查存储空间"); [self reload]; return; }
-            if (![self write:file key:key]) [NSFileManager.defaultManager removeItemAtPath:file error:nil];
+            if (![data writeToFile:file options:NSDataWritingAtomic error:&writeError]) { DY778Toast(@"图片保存失败，请检查存储空间"); [self reload]; return; }
+            if (![self write:file key:key]) DKStudioRemoveUnusedImage(file);
         });
     }];
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path {
     [tableView deselectRowAtIndexPath:path animated:YES]; if (!DKStudioAccountMatches(self.account)) return;
-    if (path.section == 1) {
+    if (path.section == 0) {
+        if (path.row == 3) [self editGlassStyle:path];
+        else if (path.row == 4) [self editImage:@"wallpaper" source:path];
+    } else if (path.section == 1) {
         if (path.row < 2) [self editText:path.row == 0 ? @"selfName" : @"peerName" title:path.row == 0 ? @"我的名称" : @"对方名称" limit:20];
-        else [self editAvatar:path.row == 2 ? @"selfAvatar" : @"peerAvatar" source:path];
+        else [self editImage:path.row == 2 ? @"selfAvatar" : @"peerAvatar" source:path];
     } else if (path.section == 2) {
         if (path.row == 1) [self editText:@"title" title:@"纪念日标题" limit:30];
         else if (path.row == 2) [self editDate:@"anniversaryDate"];
@@ -309,7 +365,7 @@ __attribute__((constructor)) static void DKMessageStudioRegisterSettings(void) {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
     if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyMessageStudioSettings, ^AWESettingItemModel *{
-        return DKSettingsWithoutBackup(DKMakeAction(DKKeyMessageStudioSettings, @"消息页装扮", @"主页样式、双方头像与纪念日卡片",
+        return DKSettingsWithoutBackup(DKMakeAction(DKKeyMessageStudioSettings, @"消息页装扮", @"液态玻璃、自定义壁纸与纪念日卡片",
             ^(__unused AWESettingItemModel *item, UIViewController *presenter) {
                 if (!presenter) return;
                 UIViewController *page = DKMessageStudioSettingsController();

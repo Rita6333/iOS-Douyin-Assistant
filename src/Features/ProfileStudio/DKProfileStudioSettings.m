@@ -85,12 +85,12 @@ static UITableViewCell *DKProfileStudioCell(NSString *title, NSString *detail, B
     [self reload]; return YES;
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 4; }
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section == 0 ? 1 : section == 1 ? 2 : section == 2 ? 3 : 1; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section == 0 ? 1 : section == 1 ? 2 : section == 2 ? 4 : 1; }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section { return @[@"装扮开关", @"背景", @"原生资料与卡片", @"适配状态"][section]; }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     if (section == 0) return @"首次关闭，配置按抖音账号分别保存。只调整自己的个人主页，关闭后恢复原生外观。";
     if (section == 1) return self.loading ? @"正在处理照片…" : @"默认使用蓝紫渐变。可从本机照片选择海景等背景，图片只保存在本机，不上传。";
-    if (section == 2) return @"头像、昵称、获赞与关注数据以及作品均沿用抖音原生内容和点击。仅在识别到对应原生布局时应用样式；无法安全居中时保留原布局。";
+    if (section == 2) return @"保留原生头像、昵称、数据、作品和点击操作。玻璃可选清透或柔和；资料居中的实际结果显示在下方适配状态。";
     return @"请先打开自己的主页建立适配。数据栏或作品标签尚未识别时保持原生，避免覆盖原有入口。";
 }
 - (UITableViewCell *)switchCell:(NSString *)title detail:(NSString *)detail key:(NSString *)key {
@@ -108,13 +108,25 @@ static UITableViewCell *DKProfileStudioCell(NSString *title, NSString *detail, B
     if (path.section == 2) {
         if (!path.row) return [self switchCell:@"玻璃数据栏" detail:@"获赞、互关、关注与粉丝保持原生数据" key:@"glassStats"];
         if (path.row == 1) return [self switchCell:@"玻璃作品标签" detail:@"作品、喜欢、收藏等原生分页" key:@"glassTabs"];
+        if (path.row == 3) return DKProfileStudioCell(@"液态玻璃模式", [DKProfileStudioConfig()[@"glassStyle"] isEqual:@"regular"] ? @"柔和 · 增加模糊" : @"清透 · 透出背景", YES);
         return [self switchCell:@"资料居中" detail:@"仅在原生布局允许时居中头像和昵称" key:@"centerInfo"];
     }
     return DKProfileStudioCell(@"自己的主页", DKProfileStudioStatus(), NO);
 }
 - (void)toggle:(UISwitch *)toggle { [self write:@(toggle.on) key:toggle.accessibilityIdentifier]; [self reload]; }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path {
-    [tableView deselectRowAtIndexPath:path animated:YES]; if (path.section != 1 || ![self valid]) return;
+    [tableView deselectRowAtIndexPath:path animated:YES]; if (![self valid]) return;
+    if (path.section == 2 && path.row == 3 && !self.presentedViewController) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"液态玻璃模式" message:@"参照评论区材质：清透突出背景，柔和增加模糊。" preferredStyle:UIAlertControllerStyleActionSheet];
+        __weak typeof(self) weakSelf = self;
+        [alert addAction:[UIAlertAction actionWithTitle:@"清透" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) { [weakSelf write:@"clear" key:@"glassStyle"]; }]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"柔和" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) { [weakSelf write:@"regular" key:@"glassStyle"]; }]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+        alert.popoverPresentationController.sourceView = [tableView cellForRowAtIndexPath:path] ?: tableView;
+        alert.popoverPresentationController.sourceRect = alert.popoverPresentationController.sourceView.bounds;
+        [self presentViewController:alert animated:YES completion:nil]; return;
+    }
+    if (path.section != 1) return;
     if (path.row == 1) { ++self.photoGeneration; self.loading = NO; [self write:@"" key:@"background"]; return; }
     if (self.loading || self.presentedViewController) return;
     PHPickerConfiguration *configuration = [[PHPickerConfiguration alloc] init]; configuration.filter = PHPickerFilter.imagesFilter; configuration.selectionLimit = 1;

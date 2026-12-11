@@ -1,5 +1,5 @@
 #import "DKMessageStudio.h"
-#import "DKInsGlassView.h"
+#import "DKMessageStudioGlassView.h"
 #import "DKMessageStudioDatePolicy.h"
 #import "DY778Avatar.h"
 #import "DY778Core.h"
@@ -13,10 +13,10 @@ static UIColor *DKStudioInk(void) { return UIColor.labelColor; }
 
 // These are owned decorations: the native controls and their callbacks stay above the material.
 static char DKStudioGlassKey;
-static DKInsGlassView *DKStudioApplyGlass(UIView *view, CGFloat radius, UIView *source) {
-    DKInsGlassView *glass = objc_getAssociatedObject(view, &DKStudioGlassKey);
+static DKMessageStudioGlassView *DKStudioApplyGlass(UIView *view, CGFloat radius, UIView *source) {
+    DKMessageStudioGlassView *glass = objc_getAssociatedObject(view, &DKStudioGlassKey);
     if (!glass) {
-        glass = [DKInsGlassView new]; glass.userInteractionEnabled = NO; glass.accessibilityElementsHidden = YES;
+        glass = [DKMessageStudioGlassView new]; glass.userInteractionEnabled = NO; glass.accessibilityElementsHidden = YES;
         glass.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         objc_setAssociatedObject(view, &DKStudioGlassKey, glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [view insertSubview:glass atIndex:0];
@@ -24,51 +24,9 @@ static DKInsGlassView *DKStudioApplyGlass(UIView *view, CGFloat radius, UIView *
     view.backgroundColor = UIColor.clearColor;
     glass.flexSourceView = source ?: view;
     glass.frame = view.bounds;
-    [glass configureDark:view.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark clearStyle:NO cornerRadius:radius highlight:YES];
+    BOOL clear = ![DKMessageStudioConfig()[@"glassStyle"] isEqual:@"regular"];
+    [glass configureDark:view.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark clearStyle:clear cornerRadius:radius highlight:YES];
     return glass;
-}
-
-@interface DKStudioGradientView : UIView
-@property(nonatomic) BOOL active;
-- (void)updatePalette;
-@end
-@implementation DKStudioGradientView
-+ (Class)layerClass { return CAGradientLayer.class; }
-- (instancetype)initWithFrame:(CGRect)frame {
-    if ((self = [super initWithFrame:frame])) { _active = YES; self.userInteractionEnabled = NO; [self updatePalette]; }
-    return self;
-}
-- (void)setActive:(BOOL)active { _active = active; [self updatePalette]; }
-- (void)traitCollectionDidChange:(UITraitCollection *)previous { [super traitCollectionDidChange:previous]; [self updatePalette]; }
-- (void)updatePalette {
-    BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
-    NSArray *colors;
-    if (!self.active) { UIColor *surface = [UIColor.systemBackgroundColor resolvedColorWithTraitCollection:self.traitCollection]; colors = @[(id)surface.CGColor,(id)surface.CGColor]; }
-    else if (dark) colors =
-        @[(id)DKStudioColor(.10,.11,.17).CGColor,(id)DKStudioColor(.08,.12,.18).CGColor,(id)DKStudioColor(.11,.09,.14).CGColor];
-    else colors =
-        @[(id)DKStudioColor(.94,.97,1).CGColor,(id)DKStudioColor(.98,.95,1).CGColor,(id)DKStudioColor(1,.94,.96).CGColor];
-    [CATransaction begin]; [CATransaction setDisableActions:YES];
-    CAGradientLayer *gradient = (CAGradientLayer *)self.layer; gradient.colors = colors;
-    gradient.startPoint = CGPointMake(0, 0); gradient.endPoint = CGPointMake(1, 1); [CATransaction commit];
-}
-@end
-@interface DKStudioBackgroundView : DKStudioGradientView @end
-@implementation DKStudioBackgroundView
-- (instancetype)initWithFrame:(CGRect)frame {
-    if ((self = [super initWithFrame:frame])) {
-        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(configChanged) name:DKMessageStudioChangedNotification object:nil];
-        [self configChanged];
-    } return self;
-}
-- (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; }
-- (void)configChanged {
-    if (!NSThread.isMainThread) { dispatch_async(dispatch_get_main_queue(), ^{ [self configChanged]; }); return; }
-    id gradient = DKMessageStudioConfig()[@"gradient"]; self.active = !gradient || [gradient boolValue];
-}
-@end
-UIView *DKMessageStudioMakeBackgroundView(void) {
-    return [DKStudioBackgroundView new];
 }
 
 @interface DKStudioAvatarView : UIView
@@ -86,6 +44,7 @@ UIView *DKMessageStudioMakeBackgroundView(void) {
         _image.tintColor = UIColor.tertiaryLabelColor; [self addSubview:_image]; self.isAccessibilityElement = YES;
     } return self;
 }
+- (void)traitCollectionDidChange:(UITraitCollection *)previous { [super traitCollectionDidChange:previous]; [self setNeedsLayout]; }
 - (void)layoutSubviews { [super layoutSubviews]; CGFloat radius = MIN(self.bounds.size.width,self.bounds.size.height)/2;
     DKStudioApplyGlass(self, radius, self);
     self.image.frame = CGRectInset(self.bounds, 5, 5); self.image.layer.cornerRadius = MIN(self.image.bounds.size.width,self.image.bounds.size.height)/2; }
@@ -130,9 +89,10 @@ UIView *DKMessageStudioMakeBackgroundView(void) {
         _caption.userInteractionEnabled = NO; [self addSubview:_caption];
     } return self;
 }
+- (void)traitCollectionDidChange:(UITraitCollection *)previous { [super traitCollectionDidChange:previous]; [self setNeedsLayout]; }
 - (void)layoutSubviews {
     [super layoutSubviews];
-    DKInsGlassView *glass = DKStudioApplyGlass(self, MIN(self.bounds.size.height, self.bounds.size.width)/2, self);
+    DKMessageStudioGlassView *glass = DKStudioApplyGlass(self, MIN(self.bounds.size.height, self.bounds.size.width)/2, self);
     glass.contentView.backgroundColor = self.selected ? [UIColor.systemPinkColor colorWithAlphaComponent:.12] : UIColor.clearColor;
     [glass setPressed:self.highlighted];
     self.caption.frame = CGRectInset(self.bounds,10,5);
@@ -161,7 +121,7 @@ UIView *DKMessageStudioMakeBackgroundView(void) {
 @property(nonatomic, strong) UILabel *peerLabel;
 @property(nonatomic, strong) UILabel *heart;
 @property(nonatomic, strong) UILabel *badge;
-@property(nonatomic, strong) DKInsGlassView *badgeGlass;
+@property(nonatomic, strong) DKMessageStudioGlassView *badgeGlass;
 @property(nonatomic, strong) UILabel *day;
 @property(nonatomic, strong) UILabel *start;
 @property(nonatomic, strong) UIButton *anniversaryHit;
@@ -199,7 +159,7 @@ static UILabel *DKStudioLabel(UIFontTextStyle style, UIColor *color) {
         _selfLabel = DKStudioLabel(UIFontTextStyleSubheadline,DKStudioInk()); _peerLabel = DKStudioLabel(UIFontTextStyleSubheadline,DKStudioInk());
         _selfLabel.textAlignment = _peerLabel.textAlignment = NSTextAlignmentCenter; [_anniversary addSubview:_selfLabel]; [_anniversary addSubview:_peerLabel];
         _heart = DKStudioLabel(UIFontTextStyleTitle2,DKStudioColor(.83,.42,.57)); _heart.text = @"♡"; _heart.textAlignment = NSTextAlignmentCenter; _heart.isAccessibilityElement = NO; [_anniversary addSubview:_heart];
-        _badgeGlass = [DKInsGlassView new]; _badgeGlass.userInteractionEnabled = NO; _badgeGlass.accessibilityElementsHidden = YES; [_anniversary addSubview:_badgeGlass];
+        _badgeGlass = [DKMessageStudioGlassView new]; _badgeGlass.userInteractionEnabled = NO; _badgeGlass.accessibilityElementsHidden = YES; [_anniversary addSubview:_badgeGlass];
         _badge = DKStudioLabel(UIFontTextStyleCaption1,DKStudioInk()); _badge.textAlignment = NSTextAlignmentCenter; [_anniversary addSubview:_badge];
         _day = DKStudioLabel(UIFontTextStyleLargeTitle,DKStudioInk()); _day.textAlignment = NSTextAlignmentCenter; [_anniversary addSubview:_day];
         _start = DKStudioLabel(UIFontTextStyleCaption1,UIColor.secondaryLabelColor); _start.textAlignment = NSTextAlignmentCenter; [_anniversary addSubview:_start];
@@ -229,7 +189,7 @@ static UILabel *DKStudioLabel(UIFontTextStyle style, UIColor *color) {
 - (void)settingsTap { if (self.openSettings) self.openSettings(); }
 - (void)setGlassPressed:(BOOL)pressed forButton:(UIButton *)button {
     UIView *surface = button == self.anniversaryHit ? self.anniversary : button == self.meetingHit ? self.meeting : button;
-    DKInsGlassView *glass = objc_getAssociatedObject(surface, &DKStudioGlassKey); [glass setPressed:pressed];
+    DKMessageStudioGlassView *glass = objc_getAssociatedObject(surface, &DKStudioGlassKey); [glass setPressed:pressed];
     if (button == self.anniversaryHit) [self.badgeGlass setPressed:pressed];
 }
 - (void)glassPress:(UIButton *)button { [self setGlassPressed:YES forButton:button]; }
@@ -284,6 +244,8 @@ static UILabel *DKStudioLabel(UIFontTextStyle style, UIColor *color) {
     self.anniversary.hidden = ![self.config[@"anniversaryEnabled"] boolValue]; self.meeting.hidden = ![self.config[@"meetingEnabled"] boolValue];
     BOOL avatars = !self.config[@"showAvatars"] || [self.config[@"showAvatars"] boolValue];
     self.selfAvatarView.hidden = self.peerAvatarView.hidden = self.selfLabel.hidden = self.peerLabel.hidden = self.heart.hidden = !avatars;
+    [self.selfAvatarView setNeedsLayout]; [self.peerAvatarView setNeedsLayout];
+    for (UIView *tile in self.friendTiles) [[tile viewWithTag:1] setNeedsLayout];
     [self updateNow]; [self updatePills]; [self setNeedsLayout]; [self invalidateIntrinsicContentSize];
 }
 - (void)updateNow {
@@ -359,7 +321,7 @@ static UILabel *DKStudioLabel(UIFontTextStyle style, UIColor *color) {
     DKStudioApplyGlass(self.meeting, 20, self.meetingHit);
     self.badgeGlass.frame = self.badge.frame;
     self.badgeGlass.flexSourceView = self.anniversaryHit;
-    [self.badgeGlass configureDark:self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark clearStyle:NO cornerRadius:12 highlight:YES];
+    [self.badgeGlass configureDark:self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark clearStyle:![self.config[@"glassStyle"] isEqual:@"regular"] cornerRadius:12 highlight:YES];
 }
 - (CGSize)intrinsicContentSize { return CGSizeMake(UIViewNoIntrinsicMetric,[self preferredHeightForWidth:self.bounds.size.width > 0 ? self.bounds.size.width : 320]); }
 @end

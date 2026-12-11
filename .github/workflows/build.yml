@@ -85,6 +85,11 @@ jobs:
           "$RUNNER_TEMP/message-studio-row-tests"
           python3 .github/tests/message-studio-reentrancy-tests.py
           python3 .github/tests/profile-studio-layout-tests.py
+          python3 .github/tests/profile-studio-chrome-tests.py
+          python3 .github/tests/profile-studio-visual-tests.py
+          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/ProfileStudio .github/tests/profile-studio-stack-geometry-tests.c -lm -o "$RUNNER_TEMP/profile-studio-stack-geometry-tests"
+          "$RUNNER_TEMP/profile-studio-stack-geometry-tests"
+          python3 .github/tests/profile-studio-stack-layout-tests.py
 
       - name: Check initializer guards
         run: |

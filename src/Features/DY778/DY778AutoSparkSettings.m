@@ -1,5 +1,6 @@
 #import "DY778AutoSpark.h"
 #import "DY778AutoSparkPolicy.h"
+#import "DY778AutoSparkTemplate.h"
 #import "DY778RadarApi.h"
 #import "DY778RadarModel.h"
 
@@ -20,8 +21,12 @@ static BOOL DY778AutoSparkCheckAccount(NSString *account) {
 @interface DY778AutoSparkTextEditor : UIViewController <UITextViewDelegate>
 @property(nonatomic, copy) NSString *account;
 @property(nonatomic, copy) NSString *initialText;
+@property(nonatomic, copy) NSDictionary *recipient;
+@property(nonatomic) BOOL templates;
+@property(nonatomic, copy) NSString *previewContext;
 @property(nonatomic, copy) void (^saveText)(NSString *);
 @property(nonatomic, strong) UITextView *editor;
+@property(nonatomic, strong) UILabel *preview;
 @end
 @implementation DY778AutoSparkTextEditor
 - (void)viewDidLoad {
@@ -37,17 +42,29 @@ static BOOL DY778AutoSparkCheckAccount(NSString *account) {
         [self.editor.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-16],
         [self.editor.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:16],
         [self.editor.heightAnchor constraintEqualToConstant:220]]];
+    self.preview = [UILabel new]; self.preview.numberOfLines = 0; self.preview.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    self.preview.textColor = UIColor.secondaryLabelColor; self.preview.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:self.preview];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.preview.leadingAnchor constraintEqualToAnchor:self.editor.leadingAnchor constant:4],
+        [self.preview.trailingAnchor constraintEqualToAnchor:self.editor.trailingAnchor constant:-4],
+        [self.preview.topAnchor constraintEqualToAnchor:self.editor.bottomAnchor constant:16]]];
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"保存" style:UIBarButtonItemStyleDone target:self action:@selector(save)];
     [self textViewDidChange:self.editor];
 }
 - (void)textViewDidChange:(UITextView *)textView {
     self.navigationItem.prompt = [NSString stringWithFormat:@"%lu / 500 字，可使用换行和表情", (unsigned long)textView.text.length];
+    NSString *preview = self.templates ? DY778AutoSparkExpandTemplate(textView.text, self.recipient, 1, NSDate.date) : textView.text;
+    self.preview.text = [NSString stringWithFormat:@"%@\n%@", self.templates ? [NSString stringWithFormat:@"%@ · 示例序号 1（不发送）", self.previewContext ?: @"以“好友”为示例"] : @"消息模板已关闭，按原文发送", preview ?: @"展开结果为空或超过 500 字，请缩短内容。"];
 }
 - (void)save {
     if (!DY778AutoSparkCheckAccount(self.account)) return;
     NSString *text = self.editor.text ?: @"";
     if (![[text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] length] || text.length > 500) {
         DY778Toast(@"请输入 1–500 字的消息内容"); return;
+    }
+    if (self.templates && !DY778AutoSparkExpandTemplate(text, self.recipient, 1, NSDate.date)) {
+        DY778Toast(@"模板展开结果为空或超过 500 字，请缩短消息"); return;
     }
     self.saveText(text); [self.navigationController popViewControllerAnimated:YES];
 }
@@ -226,26 +243,43 @@ static BOOL DY778AutoSparkCheckAccount(NSString *account) {
     } else { if (value) config[key] = value; else [config removeObjectForKey:key]; }
     return DY778AutoSparkSaveConfig(self.account, config);
 }
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return self.uid.length ? 2 : 4; }
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return self.uid.length ? 2 : 5; }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
     if (!section) return self.uid.length ? 4 : 3;
     if (!self.uid.length && section == 3) return 2;
+    if (!self.uid.length && section == 4) return 3;
     return self.uid.length ? 2 : section == 1 ? 1 : MAX((NSInteger)self.recipients.count, 1);
 }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
     if (!section) return self.uid.length ? DY778RadarDisplayName(self.recipient) : @"默认发送设置";
     if (self.uid.length) return @"管理此好友";
     if (section == 3) return @"后台运行";
+    if (section == 4) return @"消息模板";
     return section == 1 ? @"选择对象" : @"好友与今日发送状态";
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     if (section == 0) return @"按手机当前时区每天发送一次真实私信，需对方回复才能保持真实火花。默认在前台执行，当天返回前台后补发，跨天不补发旧消息。";
     if (!self.uid.length && section == 1) return @"每位好友可单独设置消息和时间；未单独设置时使用上方默认值。";
     if (!self.uid.length && section == 3) return @"开启后，退到后台时尝试完成已经到点的任务，并等待发送回执。本轮最多运行 25 秒，系统可能更早结束。无法在被挂起、强制关闭或重启后定时唤醒；未提交的任务当天返回前台后继续。";
+    if (!self.uid.length && section == 4) return @"默认关闭。开启后，默认消息和每位好友的单独消息均按模板展开；关闭时完整保留花括号原文。未知、嵌套或未闭合的占位符也按原文保留。预览只作示例，不发送消息。";
     return @"发送成功以抖音回执为准。发送失败或结果待确认时当天不自动重发；移除后重新添加、修改内容或时间也不会重复发送。首次使用请正常发送一条文字消息，完成当前抖音版本的文字格式适配。";
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path {
     NSDictionary *config = self.config, *recipient = self.recipient;
+    if (!self.uid.length && path.section == 4) {
+        if (!path.row) {
+            UITableViewCell *cell = DY778AutoSparkCell(@"使用消息模板", @"自动填写好友名称、日期时间与发送序号", NO);
+            UISwitch *toggle = [UISwitch new]; toggle.onTintColor = DY778Accent(); toggle.on = [config[@"templates"] boolValue];
+            [toggle addTarget:self action:@selector(toggleTemplates:) forControlEvents:UIControlEventValueChanged];
+            cell.accessoryView = toggle; cell.selectionStyle = UITableViewCellSelectionStyleNone; return cell;
+        }
+        if (path.row == 1) return DY778AutoSparkCell(@"占位符用法", @"名称、日期、序号与自定义时间格式", YES);
+        NSDictionary *person = self.recipients.firstObject ?: @{@"name":@"好友"};
+        NSString *text = DY778AutoSparkText(config, person);
+        NSString *expanded = [config[@"templates"] boolValue] ? DY778AutoSparkExpandTemplate(text, person, 1, NSDate.date) : text;
+        NSString *source = self.recipients.count ? [NSString stringWithFormat:@"以已选好友“%@”预览 · 示例序号 1（不发送）", DY778RadarDisplayName(person)] : @"以“好友”为示例 · 示例序号 1（不发送）";
+        return DY778AutoSparkCell(source, expanded ?: @"展开结果为空或超过 500 字，请缩短内容。", NO);
+    }
     if (!self.uid.length && path.section == 3) {
         if (path.row == 0) {
             UITableViewCell *cell = DY778AutoSparkCell(@"短时后台续发", @"仅处理退到后台时已经到点的任务", NO);
@@ -293,9 +327,16 @@ static BOOL DY778AutoSparkCheckAccount(NSString *account) {
 - (void)toggleBackground:(UISwitch *)toggle {
     if (![self write:@(toggle.on) key:@"background"]) [self refresh];
 }
+- (void)toggleTemplates:(UISwitch *)toggle { if (![self write:@(toggle.on) key:@"templates"]) [self refresh]; }
+- (void)showTemplateHelp {
+    DY778ShowNotice(self, @"消息模板占位符", @"名称：{name}、{nickname}、{username}、{备注}，依次使用备注、昵称、UID。\n\n日期：{date}、{日期}；完整时间：{datetime}；星期：{weekday}、{星期}（中文）。\n\n分项：{yyyy}/{yy} 年，{MM}/{M} 月，{dd}/{day}/{D} 日，{HH}/{H} 时，{mm}/{min} 分，{ss}/{sec} 秒；也可用 {年}{月}{日}{时}{分}{秒}。\n\n序号：{n}、{N}、{c}、{序号}、{次数}。\n\n格式：{format:yyyy-MM-dd} 或 {time:HH:mm}，格式最多 64 字，使用手机当前时区和公历。\n\n未知、嵌套或未闭合占位符保留原文，不会再次展开名称中的花括号。{d} 尚未提供起算日期，保持原文。展开结果为空或超过 500 字时不发送。");
+}
 - (void)editText {
     DY778AutoSparkTextEditor *editor = [DY778AutoSparkTextEditor new]; editor.account = self.account;
     editor.initialText = DY778AutoSparkText(self.config, self.recipient);
+    editor.templates = [self.config[@"templates"] boolValue];
+    editor.recipient = self.uid.length ? self.recipient : self.recipients.firstObject ?: @{@"name":@"好友"};
+    editor.previewContext = self.uid.length || self.recipients.count ? [NSString stringWithFormat:@"以已选好友“%@”预览", DY778RadarDisplayName(editor.recipient)] : @"以“好友”为示例";
     __weak typeof(self) weakSelf = self;
     editor.saveText = ^(NSString *text) { [weakSelf write:text key:@"text"]; };
     [self.navigationController pushViewController:editor animated:YES];
@@ -313,6 +354,7 @@ static BOOL DY778AutoSparkCheckAccount(NSString *account) {
         if (path.row == 1) [self editText]; else if (path.row == 2) [self editTime]; return;
     }
     if (!self.uid.length && path.section == 3) return;
+    if (!self.uid.length && path.section == 4) { if (path.row == 1) [self showTemplateHelp]; return; }
     if (self.uid.length) {
         if (!path.row) {
             [self write:nil key:@"text"]; [self write:nil key:@"minute"]; [self refresh]; return;

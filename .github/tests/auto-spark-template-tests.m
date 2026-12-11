@@ -12,7 +12,7 @@ static void Equal(NSString *text, NSDictionary *recipient, NSInteger sequence, N
 int main(void) {
     @autoreleasepool {
         NSTimeZone *original = NSTimeZone.defaultTimeZone;
-        [NSTimeZone setDefaultTimeZone:[NSTimeZone timeZoneWithName:@"Asia/Shanghai"]]; [NSTimeZone resetSystemTimeZone];
+        [NSTimeZone setDefaultTimeZone:[NSTimeZone timeZoneWithName:@"Asia/Shanghai"]];
         NSDate *now;
         NSCalendar *calendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
         calendar.timeZone = [NSTimeZone timeZoneWithName:@"Asia/Shanghai"];
@@ -50,9 +50,9 @@ int main(void) {
         NSDate *yearEnd = [calendar dateFromComponents:components];
         Equal(@"{date} {datetime} {yy}", person, 1, yearEnd, @"2026-12-31 2026-12-31 23:59:58 26");
         Equal(@"{date} {weekday}", person, 1, [yearEnd dateByAddingTimeInterval:2], @"2027-01-01 星期五");
-        [NSTimeZone setDefaultTimeZone:[NSTimeZone timeZoneWithName:@"UTC"]]; [NSTimeZone resetSystemTimeZone];
+        [NSTimeZone setDefaultTimeZone:[NSTimeZone timeZoneWithName:@"UTC"]];
         Equal(@"{format:yyyy-MM-dd HH:mm}", person, 1, now, @"2027-01-11 08:27");
-        [NSTimeZone setDefaultTimeZone:original]; [NSTimeZone resetSystemTimeZone];
+        [NSTimeZone setDefaultTimeZone:original];
         puts("Auto spark template tests passed");
     }
     return 0;

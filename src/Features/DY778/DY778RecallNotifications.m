@@ -106,7 +106,7 @@ static void DY778OpenMessageNotice(NSDictionary *record) { DY778OpenMessageNotic
         _portrait.tintColor = DY778Accent(); _portrait.contentMode = UIViewContentModeScaleAspectFill;
         _portrait.backgroundColor = [DY778Accent() colorWithAlphaComponent:.1]; _portrait.layer.cornerRadius = 23; _portrait.clipsToBounds = YES;
         [_portrait.widthAnchor constraintEqualToConstant:46].active = YES; [_portrait.heightAnchor constraintEqualToConstant:46].active = YES;
-        UILabel *eyebrow = [UILabel new]; eyebrow.text = DY778NoticeIsEdit(record) ? @"Douyin-Assistant · 编辑提醒" : @"Douyin-Assistant · 撤回提醒"; eyebrow.textColor = DY778Accent();
+        UILabel *eyebrow = [UILabel new]; eyebrow.text = DY778NoticeIsEdit(record) ? @"抖音助手 · 编辑提醒" : @"抖音助手 · 撤回提醒"; eyebrow.textColor = DY778Accent();
         eyebrow.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption2]; eyebrow.adjustsFontForContentSizeCategory = YES;
         UILabel *title = [UILabel new]; title.text = DY778MessageNoticeTitle(record); title.numberOfLines = 2;
         title.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline]; title.adjustsFontForContentSizeCategory = YES; title.textColor = UIColor.labelColor;
@@ -254,7 +254,7 @@ static void DY778HandleMessageEvent(NSDictionary *record) {
             if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) { DY778ShowMessageBanner(record); [lease finish]; return; }
             UNMutableNotificationContent *content = [UNMutableNotificationContent new];
             content.title = DY778MessageNoticeTitle(record); content.body = DY778MessageNoticeBody(record);
-            NSString *name = DY778NoticeString(record, @"conversationName"); content.subtitle = name.length ? [@"DY778 · " stringByAppendingString:name] : (DY778NoticeIsEdit(record) ? @"Douyin-Assistant · 编辑提醒" : @"Douyin-Assistant · 撤回提醒");
+            NSString *name = DY778NoticeString(record, @"conversationName"); content.subtitle = name.length ? [@"抖音助手 · " stringByAppendingString:name] : (DY778NoticeIsEdit(record) ? @"抖音助手 · 编辑提醒" : @"抖音助手 · 撤回提醒");
             content.sound = UNNotificationSound.defaultSound;
             content.threadIdentifier = [DY778NoticePrefix(record) stringByAppendingString:DY778NoticeDigest([NSString stringWithFormat:@"%@|%@", record[@"account"], record[@"conversation"]])];
             content.userInfo = @{@"DY778Account": record[@"account"], @"DY778Conversation": record[@"conversation"], @"DY778Key": messageKey};

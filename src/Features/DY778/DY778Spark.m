@@ -1,4 +1,5 @@
 #import "DY778Spark.h"
+#import "DY778AutoSpark.h"
 #import "DY778SparkPolicy.h"
 #import "DY778SparkProjection.h"
 #import <stdatomic.h>
@@ -691,20 +692,23 @@ static UITableViewCell *DY778SparkCell(NSString *title, NSString *subtitle, BOOL
     if (![options[@"lit"] isKindOfClass:NSNumber.class]) options[@"lit"] = defaults[@"lit"];
     return options;
 }
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 2; }
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return self.conversation.length ? 2 : 3; }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
     if (section == 0) return self.conversation.length ? 3 : 1;
     return 1;
 }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+    if (section == 2) return @"自动续火";
     return section == 0 ? (self.personName.length ? self.personName : @"显示设置") : @"恢复原状";
 }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    if (section == 2) return @"选择好友并设置要发送的真实私信与每日时间，每位好友均可单独配置。";
     if (section == 1) return @"恢复后使用抖音原始显示，并同步已适配页面；不会影响真实火花、聊天记录或对方看到的内容。详情未更新时，可关闭后重新进入。";
     if (!self.conversation.length) return @"开启后，在聊天右上角信息页选择“自定义火花”，分别设置单聊或群聊的天数和点亮状态。沿用已有的原生火花入口和样式，仅改变本机显示，不增加真实天数或奖励。";
     return DY778Bool(DY778SparkMasterKey) ? @"仅对此聊天生效，支持已点亮、已熄灭和点亮中的原生火花入口。沿用抖音图标、配色与布局，同步已适配的聊天、列表和详情；详情未更新时，可关闭后重新进入。" : @"总开关目前关闭，下面的设置会保留。请先在「消息与聊天 → 聊天火花助手」开启总开关。";
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path {
+    if (path.section == 2) return DY778SparkCell(@"自动续火花", DY778AutoSparkEnabled() ? @"已开启 · 好友、消息与每日发送时间" : @"选择好友，自定义消息内容和发送时间", YES);
     if (path.section == 1) return DY778SparkCell(self.conversation.length ? @"恢复此聊天原状" : @"恢复当前账号全部火花", @"清除对应的自定义显示设置", NO);
     if (path.row == 0) {
         UITableViewCell *cell = DY778SparkCell(self.conversation.length ? @"启用此聊天" : @"启用火花自定义", @"只修改本机显示", NO);
@@ -725,6 +729,7 @@ static UITableViewCell *DY778SparkCell(NSString *title, NSString *subtitle, BOOL
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path {
     [tableView deselectRowAtIndexPath:path animated:YES];
     if (![self validAccount]) return;
+    if (path.section == 2) { [self.navigationController pushViewController:DY778AutoSparkSettingsController() animated:YES]; return; }
     if (path.section == 1) {
         DY778Confirm(self, @"恢复火花原状？", self.conversation.length ? @"将清除此聊天的自定义天数和状态，并恢复抖音原始显示。" : @"将清除当前账号所有聊天的火花自定义显示，其他账号的设置不受影响。", @"恢复原状", YES, ^{
             if (![self validAccount]) return;

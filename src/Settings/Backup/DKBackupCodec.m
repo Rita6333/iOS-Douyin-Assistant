@@ -25,9 +25,9 @@ NSError *DKBackupMakeError(DKBackupErrorCode code, NSString *detail) {
         switch (code) {
             case DKBackupErrorUnreadable: message = @"无法读取文件"; break;
             case DKBackupErrorTooLarge: message = @"文件超过 16 MB"; break;
-            case DKBackupErrorNotBackup: message = @"不是 Douyin-Assistant 备份文件"; break;
+            case DKBackupErrorNotBackup: message = @"不是抖音助手备份文件"; break;
             case DKBackupErrorCorrupted: message = @"备份文件已损坏"; break;
-            case DKBackupErrorNewerVersion: message = @"备份来自更新版本的 Douyin-Assistant，请先升级插件"; break;
+            case DKBackupErrorNewerVersion: message = @"备份来自更新版本的抖音助手，请先升级插件"; break;
             case DKBackupErrorWriteFailed: message = @"写入失败"; break;
         }
     }

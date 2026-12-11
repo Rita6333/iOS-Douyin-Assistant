@@ -323,7 +323,7 @@ static AWESettingBaseViewController *DKMakeMainPage(void) {
     AWESettingSectionModel *unplaced = DKBuildUnplacedSection();
     if (unplaced) [sections addObject:unplaced];
 
-    NSString *title = [NSString stringWithFormat:@"Douyin-Assistant v%@", DK_VERSION];
+    NSString *title = [NSString stringWithFormat:@"抖音助手 v%@", DK_VERSION];
     AWESettingBaseViewController *page = DKMakeSettingsPage(title, sections);
     DKSearchSetPagePath(page, @[]);
     gSettingsPresenter = page;
@@ -482,7 +482,7 @@ static AWESettingItemModel *DKOwnItemAtIndexPath(AWESettingBaseViewController *p
 
     AWESettingItemModel *entry = [[%c(AWESettingItemModel) alloc] init];
     entry.identifier = @"DYKiller";
-    entry.title = @"Douyin-Assistant";
+    entry.title = @"抖音助手";
     entry.detail = DK_VERSION;
     entry.type = 0;
     entry.svgIconImageName = @"ic_gearsimplify_outlined_20";
@@ -500,7 +500,7 @@ static AWESettingItemModel *DKOwnItemAtIndexPath(AWESettingBaseViewController *p
     newSection.itemArray = @[ entry ];
     newSection.type = 0;
     newSection.sectionHeaderHeight = 40;
-    newSection.sectionHeaderTitle = @"Douyin-Assistant";
+    newSection.sectionHeaderTitle = @"抖音助手";
 
     NSMutableArray *result = [NSMutableArray arrayWithArray:sections];
     [result insertObject:newSection atIndex:0];

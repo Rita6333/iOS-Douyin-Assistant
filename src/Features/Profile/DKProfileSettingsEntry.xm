@@ -55,7 +55,7 @@ BOOL DKProfileEntryInTopBar(void) {
 }
 
 NSString *DKProfileEntryTitle(void) {
-    return DKPrefInteger(DKKeyProfileSettingsEntryName) == 1 ? @"插件设置" : @"Douyin-Assistant";
+    return DKPrefInteger(DKKeyProfileSettingsEntryName) == 1 ? @"插件设置" : @"抖音助手";
 }
 
 static BOOL DKEntryIsModel(id card) {
@@ -334,8 +334,8 @@ NSString *DKProfileSettingsEntryStatus(void) {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
     if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyProfileSettingsEntry, ^AWESettingItemModel *{
-        AWESettingItemModel *item = DKMakeSwitch(DKKeyProfileSettingsEntry, @"个人主页添加Douyin-Assistant入口",
-            @"只在自己的主页添加入口，点击直接打开Douyin-Assistant设置。可在下方选择入口位置。");
+        AWESettingItemModel *item = DKMakeSwitch(DKKeyProfileSettingsEntry, @"个人主页添加抖音助手入口",
+            @"只在自己的主页添加入口，点击直接打开抖音助手设置。可在下方选择入口位置。");
         DKSettingsOnChange(item, ^{ DKProfileSettingsEntryRefresh(); });
         return item;
     });
@@ -345,9 +345,9 @@ NSString *DKProfileSettingsEntryStatus(void) {
         return DKSettingsWithInfo(item, @"功能区：入口在「观看历史」所在行的末尾。顶部：在主页顶栏显示图标入口。顶部+功能区：在两处显示。移除主页功能区时，仍可使用顶部入口。");
     });
     DKSettingsRegister(DKKeyProfileSettingsEntryName, ^AWESettingItemModel *{
-        AWESettingItemModel *item = DKMakeChoice(DKKeyProfileSettingsEntryName, @"主页设置入口名称", @[ @"Douyin-Assistant", @"插件设置" ]);
+        AWESettingItemModel *item = DKMakeChoice(DKKeyProfileSettingsEntryName, @"主页设置入口名称", @[ @"抖音助手", @"插件设置" ]);
         DKSettingsOnChange(item, ^{ DKProfileSettingsEntryRefresh(); });
-        return DKSettingsWithInfo(item, @"功能区图标下方的文字，也是顶部入口的辅助功能名称。需先开启「个人主页添加Douyin-Assistant入口」。");
+        return DKSettingsWithInfo(item, @"功能区图标下方的文字，也是顶部入口的辅助功能名称。需先开启「个人主页添加抖音助手入口」。");
     });
 }
 

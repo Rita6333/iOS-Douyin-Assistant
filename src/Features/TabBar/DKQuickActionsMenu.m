@@ -7,6 +7,7 @@
 #import "DKRuntimeLog.h"
 
 @interface DKQuickMenuTile : UIView
+@property(nonatomic, strong) UIView *surface;
 @property(nonatomic, strong) DKGlassFlexView *glass;
 @property(nonatomic, strong) UIButton *button;
 @end
@@ -14,6 +15,14 @@
 @implementation DKQuickMenuTile
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
+        // A stable surface keeps bright video details from competing with the tile labels.
+        _surface = [UIView new];
+        _surface.userInteractionEnabled = NO;
+        _surface.layer.cornerRadius = 22.0;
+        _surface.layer.cornerCurve = kCACornerCurveContinuous;
+        _surface.layer.borderWidth = 0.5;
+        _surface.alpha = 0.0;
+        [self addSubview:_surface];
         _glass = [[DKGlassFlexView alloc] initWithEffect:nil];
         _glass.userInteractionEnabled = NO;
         if (@available(iOS 26.0, *)) {
@@ -28,6 +37,7 @@
 }
 - (void)layoutSubviews {
     [super layoutSubviews];
+    self.surface.frame = self.bounds;
     self.glass.frame = self.bounds;
     self.button.frame = self.bounds;
 }
@@ -61,7 +71,7 @@ static __weak DKQuickActionsController *gQuickActionsMenu;
     self.view.backgroundColor = UIColor.clearColor;
     self.view.accessibilityViewIsModal = YES;
     self.dimmer = [UIView new];
-    self.dimmer.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.18];
+    self.dimmer.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.52];
     self.dimmer.alpha = 0.0;
     [self.view addSubview:self.dimmer];
     [self.dimmer addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(closeMenu)]];
@@ -121,7 +131,7 @@ static __weak DKQuickActionsController *gQuickActionsMenu;
         tile.button.titleLabel.adjustsFontForContentSizeCategory = YES;
         tile.button.tag = index;
         tile.button.enabled = index >= 4 || DKQuickMediaActionAvailable(self.snapshot, (DKQuickMediaAction)index);
-        if (!tile.button.enabled) tile.button.alpha = 0.4;
+        if (!tile.button.enabled) tile.button.alpha = 0.58;
         if (index == 1) tile.button.accessibilityHint = @"下载后可存储到文件";
         [tile.button addTarget:self action:@selector(chooseAction:) forControlEvents:UIControlEventTouchUpInside];
         [self.content addSubview:tile];
@@ -167,6 +177,19 @@ static __weak DKQuickActionsController *gQuickActionsMenu;
 }
 
 - (void)updateMaterials:(BOOL)visible {
+    BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    UIColor *surface = dark ? [UIColor colorWithWhite:0.075 alpha:0.94] : [UIColor colorWithWhite:1.0 alpha:0.96];
+    UIColor *border = dark ? [UIColor colorWithWhite:1.0 alpha:0.18] : [UIColor colorWithWhite:0.0 alpha:0.12];
+    UIColor *foreground = dark ? UIColor.whiteColor : [UIColor colorWithWhite:0.08 alpha:1.0];
+    for (DKQuickMenuTile *tile in self.tiles) {
+        tile.surface.backgroundColor = surface;
+        tile.surface.layer.borderColor = border.CGColor;
+        tile.surface.alpha = visible ? 1.0 : 0.0;
+        UIButtonConfiguration *configuration = tile.button.configuration;
+        configuration.baseForegroundColor = foreground;
+        tile.button.configuration = configuration;
+        tile.button.tintColor = foreground;
+    }
     if (@available(iOS 26.0, *)) {
         for (DKQuickMenuTile *tile in self.tiles) {
             tile.glass.effect = visible ? DKGlassTabBarMakeEffect(self.traitCollection.userInterfaceStyle, YES) : nil;

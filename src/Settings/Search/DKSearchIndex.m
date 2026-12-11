@@ -298,6 +298,7 @@ static NSUInteger DKCollectSections(NSArray<DKSettingsSection *> *sections,
                 NSArray<DKSettingsPage *> *path = [ancestors arrayByAddingObject:spec];
                 DKSearchEntry *entry = DKMakeEntry(spec.identifier, spec.title, spec.icon,
                                                    pageTitle, section.header, path, YES, order++);
+                DKResetFields(entry, nil, spec.note, nil);
                 entry.lockReason = DKSettingsKeyLockReason(spec.identifier);
                 [out addObject:entry];
                 if (spec.identifier.length) byIdentifier[spec.identifier] = entry;
@@ -333,7 +334,9 @@ static void DKMergeCurrentPage(UIViewController *page, NSArray<DKSettingsPage *>
             if (!isMain) entry.onCurrentPage = YES;
             if (item.title.length) entry.title = item.title;
             if (item.svgIconImageName.length) entry.icon = item.svgIconImageName;
-            DKResetFields(entry, item.detail, DKSettingsItemInfo(item), identifier);
+            NSString *info = DKSettingsItemInfo(item);
+            if (!info.length && entry.isPageEntry) info = entry.pagePath.lastObject.note;
+            DKResetFields(entry, item.detail, info, identifier);
             entry.lockReason = DKItemLockReason(item);
         }
     }

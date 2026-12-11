@@ -11,6 +11,7 @@
 #import "DY778RadarStore.h"
 #import "DY778RadarUI.h"
 #import "DY778Spark.h"
+#import "DY778AutoSpark.h"
 
 static BOOL gDKDY778Syncing = NO;
 
@@ -74,7 +75,7 @@ static BOOL DKDY778IsPageActive(NSString *page) {
     if ([page isEqualToString:@"recall"]) return DY778Bool(@"recall.enabled");
     if ([page isEqualToString:@"edit"]) return DY778Bool(@"edit.enabled");
     if ([page isEqualToString:@"radar"]) return [DY778RadarStore.shared.options[@"enabled"] boolValue];
-    if ([page isEqualToString:@"spark"]) return DY778Bool(@"spark.enabled");
+    if ([page isEqualToString:@"spark"]) return DY778Bool(@"spark.enabled") || DY778AutoSparkEnabled();
     if ([page isEqualToString:@"time"]) return DY778Bool(@"time.enabled");
     if ([page isEqualToString:@"lucky"]) return DY778Bool(@"lucky.enabled");
     if ([page isEqualToString:@"liveLike"]) return DY778Bool(@"liveLike.enabled");
@@ -139,7 +140,7 @@ __attribute__((constructor)) static void DKDY778BridgeInit(void) {
     DKDY778RegisterPageRow(DKKeyDY778Recall,      @"recall",       @"消息防撤回与留存", @"保留撤回文字/图片/视频、提醒及归档");
     DKDY778RegisterPageRow(DKKeyDY778EditHistory, @"edit",         @"消息编辑历史",     @"记录原文与编辑版本、气泡底色及提醒");
     DKDY778RegisterPageRow(DKKeyDY778Radar,       @"radar",        @"特别关注雷达",     @"监测好友可见数据变化与动态档案");
-    DKDY778RegisterPageRow(DKKeyDY778Spark,       @"spark",        @"聊天火花助手",     @"按会话自定义本地火花状态与天数");
+    DKDY778RegisterPageRow(DKKeyDY778Spark,       @"spark",        @"聊天火花助手",     @"自动续火、好友选择、消息与发送时间");
     DKDY778RegisterPageRow(DKKeyDY778TimeLabel,   @"time",         @"聊天时间标签",     @"自定义每条消息时间戳格式、位置与颜色");
     DKDY778RegisterPageRow(DKKeyDY778LuckyBag,    @"lucky",        @"直播福袋助手",     @"自动/确认参与免费福袋与资格检测");
     DKDY778RegisterPageRow(DKKeyDY778LiveLike,    @"liveLike",     @"直播自动点赞",     @"双击启动按节奏与目标次数自动点赞");

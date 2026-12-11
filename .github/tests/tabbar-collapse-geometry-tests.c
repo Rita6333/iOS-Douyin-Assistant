@@ -30,6 +30,21 @@ int main(void) {
     CGRect tiny = DKTabBarCollapseCircleFrame(CGRectMake(0, 0, 120, 40), 80, 40, 160, 3);
     assert(CGRectGetMinX(tiny) >= 0 && CGRectGetMaxX(tiny) <= 120);
     Near(tiny.size.width, tiny.size.height);
-    puts("Collapse geometry tests passed: left/right/center, tripod scale, rotation, constrained width.");
+
+    // Side keys converge on the same circle and retain their relative configured scale.
+    CGAffineTransform base = CGAffineTransformMakeScale(0.65, 0.65);
+    CGPoint keyCenter = CGPointMake(320.0, 42.0);
+    CGAffineTransform moved = DKTabBarCollapseSideTransform(base, keyCenter, center);
+    Near(keyCenter.x + moved.tx, CGRectGetMidX(center));
+    Near(keyCenter.y + moved.ty, CGRectGetMidY(center));
+    Near(moved.a / base.a, 0.18);
+    Near(moved.d / base.d, 0.18);
+    // Nonzero base translations remain additive rather than being discarded.
+    base = CGAffineTransformMake(0.0, 0.8, -0.8, 0.0, 3.0, -2.0);
+    moved = DKTabBarCollapseSideTransform(base, keyCenter, right);
+    Near(moved.b, base.b * 0.18); Near(moved.c, base.c * 0.18);
+    Near(keyCenter.x + moved.tx - base.tx, CGRectGetMidX(right));
+    Near(keyCenter.y + moved.ty - base.ty, CGRectGetMidY(right));
+    puts("Collapse geometry tests passed: left/right/center, tripod scale, rotation, constrained width, side-key motion.");
     return 0;
 }

@@ -43,12 +43,12 @@ static void DKRegisterFLEXKingDebugProvider(void) {
         || ![operation respondsToSelector:NSSelectorFromString(@"setLimits:")]) return;
     [provider setValue:@2 forKey:@"sdkVersion"];
     [provider setValue:DKFlexKingProviderID forKey:@"identifier"];
-    [provider setValue:@"Douyin-Assistant 调试证据" forKey:@"title"];
+    [provider setValue:@"抖音助手调试证据" forKey:@"title"];
     [provider setValue:DK_VERSION ?: @"unknown" forKey:@"productVersion"];
     [provider setValue:@"control-version" forKey:@"buildIdentifier"];
     [provider setValue:@{@"max_result_bytes":@262144,@"max_event_rate_per_second":@10} forKey:@"limits"];
     [operation setValue:@"snapshot" forKey:@"name"];
-    [operation setValue:@"Douyin-Assistant 诊断快照" forKey:@"title"];
+    [operation setValue:@"抖音助手诊断快照" forKey:@"title"];
     [operation setValue:@"读取插件版本、布局 Hook 当前实现及现有专项探针" forKey:@"operationDescription"];
     [operation setValue:@{@"type":@"object",@"properties":@{},@"additionalProperties":@NO} forKey:@"parameters"];
     [operation setValue:@{@"type":@"object"} forKey:@"result"];

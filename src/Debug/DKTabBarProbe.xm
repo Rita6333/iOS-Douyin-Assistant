@@ -1088,11 +1088,11 @@ static void DKProbeAppendLivePreview(NSMutableString *out) {
 
 NSString *DKTabBarProbeReport(void) {
     if (![NSThread isMainThread]) {
-        return @"===== Douyin-Assistant 探针 =====\n错误: 探针必须在主线程调用（禁止后台读 UIKit）。\n";
+        return @"===== 抖音助手探针 =====\n错误: 探针必须在主线程调用（禁止后台读 UIKit）。\n";
     }
 
     NSMutableString *out = [NSMutableString string];
-    [out appendString:@"===== Douyin-Assistant 底栏探针 =====\n"];
+    [out appendString:@"===== 抖音助手底栏探针 =====\n"];
     [out appendFormat:@"采集时间   : %@\n", NSDate.date];
     [out appendFormat:@"系统       : iOS %@\n", UIDevice.currentDevice.systemVersion];
     [out appendFormat:@"线程       : 主线程\n"];

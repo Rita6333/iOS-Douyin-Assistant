@@ -88,6 +88,13 @@ static NSString *gFallbackCollapseIconSignature = nil;
 static BOOL gUsingFallbackCollapse = NO;
 static BOOL gFallbackCollapseTransitioning = NO;
 static NSUInteger gCollapseTransitionGeneration = 0;
+static UIViewPropertyAnimator *gFallbackCollapseAnimator = nil;
+static UIView *gFallbackCollapseSnapshot = nil;
+static CGSize gFallbackCollapseLayoutSize;
+static NSArray<NSValue *> *gFallbackSideTransforms = nil;
+static BOOL gCollapseSideAnimating = NO;
+static void DKGlassStopFallbackAnimation(void);
+static void DKGlassRestoreFallbackSides(void) API_AVAILABLE(ios(26.0));
 // 以下三组与 gBar.items 同序等长：validIndex、对应抖音按钮、tabID（取不到为 NSNull）。
 static NSArray<NSNumber *> *gItemKinds = nil;
 static NSArray *gItemButtons = nil;
@@ -378,7 +385,7 @@ static void DKGlassApplyItemImages(void) {
         id tabID = index < gItemTabIDs.count ? gItemTabIDs[index] : nil;
         if (![tabID isKindOfClass:NSString.class]) tabID = nil;
         // 收缩态圆键显示选中项图标，其余项保持原样。
-        if (gCollapsed && item == gBar.selectedItem && (gProfileSelected || DKTabBarHasIcon(tabID))) {
+        if (gCollapsed && !gUsingFallbackCollapse && item == gBar.selectedItem && (gProfileSelected || DKTabBarHasIcon(tabID))) {
             item.image = item.selectedImage = DKGlassCircleImage(gProfileSelected ? @"homepage_profile" : tabID);
             return;
         }
@@ -1065,6 +1072,7 @@ static UIVisualEffectView *DKGlassMakeQuickPill(id target) API_AVAILABLE(ios(26.
 static UIVisualEffectView *DKGlassMakeFallbackCollapseKey(id target) API_AVAILABLE(ios(26.0)) {
     UIVisualEffectView *key = [[UIVisualEffectView alloc] initWithEffect:nil];
     key.cornerConfiguration = [UICornerConfiguration capsuleConfiguration];
+    key.contentView.clipsToBounds = YES;
     key.hidden = YES;
     gFallbackCollapseIcon = [UIImageView new];
     gFallbackCollapseIcon.contentMode = UIViewContentModeScaleAspectFit;
@@ -1250,7 +1258,8 @@ NSString *DKGlassGeometryStatus(void) {
     if (!gBar) return @"未建立（功能关闭或尚未布局）";
     return [NSString stringWithFormat:
             @"项目 %lu / 参考 %lu · 胶囊目标 %.1f 实测 %.1f · 按钮宽 %.1f 首距 %.1f 高 %.1f · 内缩 %.1f（%@）"
-            @" · 尺寸 高 %ld%% 长 %ld%% 拍摄 %ld%% · 胶囊显示 %@ 圆键 %@ · 动态收缩 档位 %ld 状态 %@ 路径 %@",
+            @" · 尺寸 高 %ld%% 长 %ld%% 拍摄 %ld%% · 胶囊显示 %@ 圆键 %@ · 动态收缩 档位 %ld 状态 %@ 路径 %@"
+            @" · 过渡 %@ 减弱动态 %@ 动画许可 %@",
             (unsigned long)gGeometryCount, (unsigned long)gGeometryReference, gGeometryTarget, gGeometryMeasured,
             gMetrics.buttonWidth, gMetrics.buttonPad, gMetrics.height, gMetrics.inset,
             gInsetMeasured ? @"实测" : @"兜底",
@@ -1258,7 +1267,9 @@ NSString *DKGlassGeometryStatus(void) {
             (long)DKAdjustValue(DKKeyGlassTabBarPlusSize),
             gPlatter ? NSStringFromCGRect([gPlatter convertRect:gPlatter.bounds toView:gBar.superview]) : @"-",
             gPlusKey.isHidden ? @"隐藏" : NSStringFromCGRect(gPlusKey.frame),
-            (long)gHostSide, gCollapsed ? @"收缩" : @"展开", gUsingFallbackCollapse ? @"独立玻璃圆键" : @"系统"];
+            (long)gHostSide, gCollapsed ? @"收缩" : @"展开", gUsingFallbackCollapse ? @"独立玻璃圆键" : @"系统",
+            gFallbackCollapseTransitioning ? @"形变中" : gCollapseSideAnimating ? @"侧键过渡中" : @"静止",
+            UIAccessibilityIsReduceMotionEnabled() ? @"开启" : @"关闭", UIView.areAnimationsEnabled ? @"开启" : @"关闭"];
 }
 
 // 圆键内容与角标是底板的嵌套类，按类名后缀区分。系统角标隐藏，未读由内容层里的红点表示：
@@ -1335,6 +1346,14 @@ static void DKGlassPlaceCollapsePlatter(UIView *collapse, CGFloat barWidth, CGFl
 
 static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger reference) API_AVAILABLE(ios(26.0)) {
     CGSize size = douyinBar.bounds.size;
+    // Morph geometry belongs to the animator. Host layout runs during every video scroll.
+    if (gFallbackCollapseTransitioning) {
+        if (CGSizeEqualToSize(size, gFallbackCollapseLayoutSize)) return;
+        DKGlassStopFallbackAnimation();
+        DKGlassRestoreFallbackSides();
+        gFallbackCollapseIcon.alpha = gFallbackCollapseDot.alpha = gCollapsed ? 1.0 : 0.0;
+        gUsingFallbackCollapse = gCollapsed;
+    }
     if (DKGlassMetricChanged(size.width, gMetricsBarWidth)) {
         gMetrics = kDKGlassFallbackMetrics;
         gMetricsBarWidth = size.width;
@@ -1347,7 +1366,11 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
     BOOL fallbackVisible = gUsingFallbackCollapse && (gCollapsed || gFallbackCollapseTransitioning);
     UIView *host = DKGlassHostView();
     if (host.isHidden != fallbackVisible) host.hidden = fallbackVisible;
+    host.accessibilityElementsHidden = fallbackVisible;
     if (gFallbackCollapseKey && gFallbackCollapseKey.hidden == fallbackVisible) gFallbackCollapseKey.hidden = !fallbackVisible;
+    gFallbackCollapseKey.userInteractionEnabled = fallbackVisible;
+    gFallbackCollapseKey.accessibilityElementsHidden = !fallbackVisible;
+    gFallbackCollapseHit.enabled = fallbackVisible;
     BOOL hidePlusKey = triPod || !available;
     hidePlusKey = hidePlusKey || fallbackVisible;
     if (gPlusKey.isHidden != hidePlusKey) gPlusKey.hidden = hidePlusKey;
@@ -1428,8 +1451,8 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
         DKGlassPadElementsLayout(douyinBar, groupFrame);
 
         CGFloat podAlpha = gCollapsed ? 0.0 : 1.0;
-        if (gQuickPill.alpha != podAlpha) gQuickPill.alpha = podAlpha;
-        if (gProfileKey.alpha != podAlpha) gProfileKey.alpha = podAlpha;
+        if (!gCollapseSideAnimating && gQuickPill.alpha != podAlpha) gQuickPill.alpha = podAlpha;
+        if (!gCollapseSideAnimating && gProfileKey.alpha != podAlpha) gProfileKey.alpha = podAlpha;
 
         // 快捷键与头像在原始尺寸中布局，再和主胶囊一起等比缩放。
         CGSize quickSize = CGSizeMake(quickWidth, gMetrics.height);
@@ -1483,7 +1506,7 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
     if (!available) return;
 
     CGFloat plusAlpha = gCollapsed ? 0.0 : 1.0;
-    if (gPlusKey.alpha != plusAlpha) gPlusKey.alpha = plusAlpha;
+    if (!gCollapseSideAnimating && gPlusKey.alpha != plusAlpha) gPlusKey.alpha = plusAlpha;
 
     CGRect keyFrame = CGRectMake(left + capsuleWidth + kDKPlusKeyGap, bottom - diameter, diameter, diameter);
     if (!CGRectEqualToRect(gPlusKey.frame, keyFrame)) gPlusKey.frame = keyFrame;
@@ -1547,6 +1570,9 @@ static void DKGlassTeardown(AWENormalModeTabBar *douyinBar, NSArray *buttons) {
     DKQuickActionsMenuDismiss();
     DKGlassSetDouyinContentVisible(douyinBar, buttons, YES);
     DKTabBarCollapseDetach();
+    DKGlassStopFallbackAnimation();
+    gCollapseSideAnimating = NO;
+    gFallbackSideTransforms = nil;
     [DKGlassHostView() removeFromSuperview];
     [gPlusKey removeFromSuperview];
     [gQuickPill removeFromSuperview];
@@ -1703,16 +1729,21 @@ void DKGlassTabBarRefresh(void) {
 // 拍摄键与三段侧键跟随系统形变，收起后立即停用命中与无障碍入口。
 static void DKGlassAnimatePlusKey(void) {
     BOOL enabled = !gCollapsed;
+    BOOL collapsed = gCollapsed;
+    NSUInteger generation = gCollapseTransitionGeneration;
+    gCollapseSideAnimating = YES;
     gPlusKey.userInteractionEnabled = gQuickPill.userInteractionEnabled = gProfileKey.userInteractionEnabled = enabled;
     gPlusKey.accessibilityElementsHidden = gQuickPill.accessibilityElementsHidden = gProfileKey.accessibilityElementsHidden = !enabled;
-    [UIView animateWithDuration:0.4 delay:0.0 usingSpringWithDamping:0.86 initialSpringVelocity:0.0
+    [UIView animateWithDuration:UIAccessibilityIsReduceMotionEnabled() ? 0.0 : 0.4 delay:0.0 usingSpringWithDamping:0.86 initialSpringVelocity:0.0
                         options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
                      animations:^{
-        CGFloat alpha = gCollapsed ? 0.0 : 1.0;
+        CGFloat alpha = collapsed ? 0.0 : 1.0;
         gPlusKey.alpha = alpha;
         gQuickPill.alpha = alpha;
         gProfileKey.alpha = alpha;
-    } completion:nil];
+    } completion:^(__unused BOOL finished) {
+        if (generation == gCollapseTransitionGeneration) gCollapseSideAnimating = NO;
+    }];
     DKAudioVisualizerLayout(gDouyinBar);
 }
 
@@ -1733,8 +1764,60 @@ static id DKGlassNativeCollapseProvider(void) {
     return provider;
 }
 
+// Stop at the visible position so a quick reverse starts from the current shape.
+static void DKGlassPauseFallbackAnimation(void) {
+    ++gCollapseTransitionGeneration;
+    UIViewPropertyAnimator *animator = gFallbackCollapseAnimator;
+    gFallbackCollapseAnimator = nil;
+    if (animator.state == UIViewAnimatingStateActive) {
+        [animator stopAnimation:NO];
+        [animator finishAnimationAtPosition:UIViewAnimatingPositionCurrent];
+    }
+}
+
+static void DKGlassStopFallbackAnimation(void) {
+    DKGlassPauseFallbackAnimation();
+    gFallbackCollapseTransitioning = NO;
+    [gFallbackCollapseSnapshot removeFromSuperview]; gFallbackCollapseSnapshot = nil;
+}
+
+static void DKGlassRestoreFallbackSides(void) API_AVAILABLE(ios(26.0)) {
+    UIVisualEffectView *keys[] = {gPlusKey, gQuickPill, gProfileKey};
+    for (NSUInteger index = 0; index < 3; index++) {
+        UIVisualEffectView *key = keys[index];
+        if (index < gFallbackSideTransforms.count) key.transform = gFallbackSideTransforms[index].CGAffineTransformValue;
+        key.alpha = 1.0;
+        key.contentView.alpha = 1.0;
+        key.effect = DKGlassMakeGlassEffect(gGlassStyle, YES);
+    }
+    gFallbackSideTransforms = nil;
+    gCollapseSideAnimating = NO;
+}
+
+// Snapshot only the tab content. The morphing background remains a live glass effect.
+static UIView *DKGlassMakeExpandedSnapshot(CGRect frame) {
+    UIView *snapshot = [[UIView alloc] initWithFrame:(CGRect){CGPointZero, frame.size}];
+    snapshot.userInteractionEnabled = NO;
+    snapshot.accessibilityElementsHidden = YES;
+    snapshot.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin |
+        UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
+    NSMutableArray<UIView *> *buttons = [NSMutableArray array];
+    DKGlassCollectTabButtons(gPlatter, buttons);
+    for (UIView *button in buttons) {
+        if (button.hidden || button.alpha <= 0.01 || CGRectIsEmpty(button.bounds)) continue;
+        UIView *copy = [button snapshotViewAfterScreenUpdates:YES];
+        if (!copy) continue;
+        CGRect rect = [button convertRect:button.bounds toView:gDouyinBar];
+        copy.frame = CGRectOffset(rect, -frame.origin.x, -frame.origin.y);
+        [snapshot addSubview:copy];
+    }
+    return snapshot;
+}
+
 static void DKGlassSetFallbackCollapsed(BOOL collapsed) API_AVAILABLE(ios(26.0)) {
     if (!gFallbackCollapseKey) return;
+    BOOL interrupted = gFallbackCollapseTransitioning;
+    DKGlassPauseFallbackAnimation();
     if (gBarHost) {
         // 私有 provider 失效后不再依赖其隐藏状态，展开态退回公开 UITabBar。
         UITabBarController *oldHost = gBarHost;
@@ -1754,28 +1837,106 @@ static void DKGlassSetFallbackCollapsed(BOOL collapsed) API_AVAILABLE(ios(26.0))
         gCollapseDot = nil;
         gMeasuredPlatterFrame = CGRectZero;
     }
-    gUsingFallbackCollapse = YES;
-    gCollapsed = collapsed;
-    gFallbackCollapseTransitioning = YES;
+    if (!interrupted) {
+        // Lay out the expanded public bar once before hiding it for the morph.
+        gUsingFallbackCollapse = NO;
+        gCollapsed = NO;
+        gCollapseSideAnimating = YES;
+        DKGlassApplyItemImages();
+        DKGlassTabBarRefresh();
+        CGRect expanded = gPlatter ? [gPlatter convertRect:gPlatter.bounds toView:gDouyinBar] :
+            [gBar convertRect:CGRectMake(gMetrics.inset, gMetrics.top, gGeometryTarget, gMetrics.height) toView:gDouyinBar];
+        CGRect circle = gFallbackCollapseKey.frame;
+        [gFallbackCollapseSnapshot removeFromSuperview];
+        gFallbackCollapseKey.frame = expanded;
+        gFallbackCollapseSnapshot = DKGlassMakeExpandedSnapshot(expanded);
+        [gFallbackCollapseKey.contentView insertSubview:gFallbackCollapseSnapshot belowSubview:gFallbackCollapseIcon];
+        gFallbackCollapseIcon.center = CGPointMake(CGRectGetMidX(gFallbackCollapseKey.bounds), CGRectGetMidY(gFallbackCollapseKey.bounds));
+        gFallbackCollapseDot.center = CGPointMake(gFallbackCollapseIcon.center.x + kDKCollapseDotIconOffsetRatio.x * gFallbackCollapseIcon.bounds.size.width,
+                                                 gFallbackCollapseIcon.center.y + kDKCollapseDotIconOffsetRatio.y * gFallbackCollapseIcon.bounds.size.width);
+        gFallbackCollapseIcon.autoresizingMask = gFallbackCollapseDot.autoresizingMask =
+            UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin |
+            UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
+        gFallbackCollapseHit.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        gFallbackCollapseHit.frame = gFallbackCollapseKey.bounds;
+        if (!collapsed) gFallbackCollapseKey.frame = circle;
+        gFallbackCollapseSnapshot.alpha = collapsed ? 1.0 : 0.0;
+        gFallbackCollapseIcon.alpha = gFallbackCollapseDot.alpha = collapsed ? 0.0 : 1.0;
+        gFallbackSideTransforms = @[[NSValue valueWithCGAffineTransform:gPlusKey.transform],
+            [NSValue valueWithCGAffineTransform:gQuickPill.transform], [NSValue valueWithCGAffineTransform:gProfileKey.transform]];
+    }
+    gUsingFallbackCollapse = YES; gCollapsed = collapsed;
+    gFallbackCollapseTransitioning = YES; gCollapseSideAnimating = YES;
+    gFallbackCollapseLayoutSize = gDouyinBar.bounds.size;
     NSUInteger generation = ++gCollapseTransitionGeneration;
     // 原生失败时带来的 item 可能仍是圆键图；展开时恢复完整标题/图标样式。
     DKGlassApplyItemImages();
-    DKGlassTabBarRefresh();
-    gFallbackCollapseHit.enabled = collapsed;
-    NSTimeInterval duration = UIAccessibilityIsReduceMotionEnabled() ? 0.0 : 0.22;
-    // 不对玻璃或其祖先做 alpha 动画；材质按 UIKit 的 effect 动画显隐。
-    [UIView animateWithDuration:duration delay:0.0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
-                     animations:^{
-        gFallbackCollapseKey.effect = collapsed ? DKGlassMakeGlassEffect(gGlassStyle, YES) : nil;
-    } completion:^(__unused BOOL finished) {
+    DKGlassHostView().hidden = YES;
+    DKGlassHostView().accessibilityElementsHidden = YES;
+    gFallbackCollapseKey.hidden = NO;
+    gFallbackCollapseKey.userInteractionEnabled = NO;
+    gFallbackCollapseKey.accessibilityElementsHidden = YES;
+    gFallbackCollapseHit.enabled = NO;
+    if (!gFallbackCollapseKey.effect) gFallbackCollapseKey.effect = DKGlassMakeGlassEffect(gGlassStyle, YES);
+    UIVisualEffectView *keys[] = {gPlusKey, gQuickPill, gProfileKey};
+    for (NSUInteger index = 0; index < 3; index++) {
+        keys[index].userInteractionEnabled = NO;
+        keys[index].accessibilityElementsHidden = YES;
+    }
+    CGRect expanded = gPlatter ? [gPlatter convertRect:gPlatter.bounds toView:gDouyinBar] : gFallbackCollapseKey.frame;
+    CGRect circle = DKTabBarCollapseCircleFrame(gDouyinBar.bounds, gMetrics.inset, gMetrics.top + gMetrics.height,
+        CGRectGetHeight(expanded), (int)gHostSide);
+    CGRect target = collapsed ? circle : expanded;
+    if (!interrupted) {
+        for (NSUInteger index = 0; index < 3; index++) {
+            UIVisualEffectView *key = keys[index];
+            CGAffineTransform base = gFallbackSideTransforms[index].CGAffineTransformValue;
+            key.alpha = 1.0;
+            if (!collapsed) {
+                key.transform = DKTabBarCollapseSideTransform(base, key.center, circle);
+                key.contentView.alpha = 0.0;
+                key.effect = nil;
+            }
+        }
+    }
+    NSTimeInterval duration = UIAccessibilityIsReduceMotionEnabled() ? 0.0 : 0.4;
+    void (^changes)(void) = ^{
+        gFallbackCollapseKey.frame = target;
+        gFallbackCollapseSnapshot.alpha = collapsed ? 0.0 : 1.0;
+        gFallbackCollapseIcon.alpha = gFallbackCollapseDot.alpha = collapsed ? 1.0 : 0.0;
+        UIVisualEffectView *sideKeys[] = {gPlusKey, gQuickPill, gProfileKey};
+        for (NSUInteger index = 0; index < 3; index++) {
+            UIVisualEffectView *key = sideKeys[index];
+            CGAffineTransform base = gFallbackSideTransforms[index].CGAffineTransformValue;
+            CGAffineTransform transform = DKTabBarCollapseSideTransform(base, key.center, circle);
+            key.transform = collapsed ? transform : base;
+            key.contentView.alpha = collapsed ? 0.0 : 1.0;
+            key.effect = collapsed ? nil : DKGlassMakeGlassEffect(gGlassStyle, YES);
+        }
+        [gFallbackCollapseKey layoutIfNeeded];
+    };
+    void (^complete)(void) = ^{
         if (generation != gCollapseTransitionGeneration) return;
-        gFallbackCollapseTransitioning = NO;
+        gFallbackCollapseAnimator = nil; gFallbackCollapseTransitioning = NO;
+        gPlusKey.hidden = gQuickPill.hidden = gProfileKey.hidden = YES;
+        DKGlassRestoreFallbackSides();
+        gFallbackCollapseKey.userInteractionEnabled = collapsed;
+        gFallbackCollapseKey.accessibilityElementsHidden = !collapsed;
+        gFallbackCollapseHit.enabled = collapsed;
         if (!collapsed) {
             gUsingFallbackCollapse = NO;
             gFallbackCollapseKey.hidden = YES;
+            [gFallbackCollapseSnapshot removeFromSuperview]; gFallbackCollapseSnapshot = nil;
         }
         DKGlassTabBarRefresh();
-    }];
+    };
+    if (duration == 0) { [UIView performWithoutAnimation:changes]; complete(); }
+    else {
+        gFallbackCollapseAnimator = [[UIViewPropertyAnimator alloc] initWithDuration:duration dampingRatio:0.86 animations:changes];
+        [gFallbackCollapseAnimator addCompletion:^(__unused UIViewAnimatingPosition position) { complete(); }];
+        [gFallbackCollapseAnimator startAnimation];
+    }
+    DKAudioVisualizerLayout(gDouyinBar);
     DKRuntimeLogEvent(@"tab_bar", @"collapse_changed", @{@"collapsed": @(collapsed), @"backend": @"glass_circle", @"side": @(gHostSide)});
 }
 
@@ -1799,10 +1960,17 @@ void DKGlassTabBarSetCollapsed(BOOL collapsed) {
 
     // 图片先换好：圆键沿用选中项的图。
     gCollapsed = collapsed;
+    gCollapseSideAnimating = YES;
     DKGlassApplyItemImages();
     NSUInteger generation = ++gCollapseTransitionGeneration;
     @try {
-        ((void (*)(id, SEL, BOOL))objc_msgSend)(provider, NSSelectorFromString(@"setMinimized:"), collapsed);
+        [UIView animateWithDuration:UIAccessibilityIsReduceMotionEnabled() ? 0.0 : 0.4 delay:0.0
+            usingSpringWithDamping:0.86 initialSpringVelocity:0.0
+            options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
+            animations:^{
+                ((void (*)(id, SEL, BOOL))objc_msgSend)(provider, NSSelectorFromString(@"setMinimized:"), collapsed);
+                [gBarHost.view layoutIfNeeded];
+            } completion:nil];
     } @catch (__unused NSException *exception) {
         if (@available(iOS 26.0, *)) DKGlassSetFallbackCollapsed(collapsed);
         return;
@@ -1830,6 +1998,7 @@ void DKGlassTabBarSetCollapsed(BOOL collapsed) {
 void DKGlassTabBarPlatterDidShow(UIView *platter) {
     if (gUsingFallbackCollapse || !gCollapsed || platter != gPlatter) return;
     gCollapsed = NO;
+    gCollapseSideAnimating = YES;
     gCollapseTransitionGeneration++;
     DKGlassApplyItemImages();
     DKGlassAnimatePlusKey();

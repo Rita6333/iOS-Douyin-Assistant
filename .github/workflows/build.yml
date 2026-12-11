@@ -45,6 +45,13 @@ jobs:
           clang -fobjc-arc -fmodules -framework Foundation -Isrc/Shared -Isrc/Debug '-DDK_VERSION=@"test"' .github/tests/runtime-log-tests.m src/Shared/DKRuntimeLoadGuard.m -o "$RUNNER_TEMP/dykiller-log-tests"
           "$RUNNER_TEMP/dykiller-log-tests"
 
+      - name: Test automatic spark scheduling and delivery
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/DY778 .github/tests/auto-spark-policy-tests.c -o "$RUNNER_TEMP/auto-spark-policy-tests"
+          "$RUNNER_TEMP/auto-spark-policy-tests"
+          clang -fobjc-arc -fblocks -fmodules -framework Foundation -I.github/tests/auto-spark-fixtures -Isrc/Features/DY778 -Isrc/License .github/tests/auto-spark-engine-tests.m -o "$RUNNER_TEMP/auto-spark-engine-tests"
+          "$RUNNER_TEMP/auto-spark-engine-tests"
+
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

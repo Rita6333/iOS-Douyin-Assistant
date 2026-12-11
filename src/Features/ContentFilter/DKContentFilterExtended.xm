@@ -7,6 +7,7 @@
 #import "DKKeys.h"
 #import "DKSettings.h"
 #import "DKUtils.h"
+#import "DKRuntimeConfig.h"
 #import "DouyinHeaders.h"
 
 static BOOL DKHDRStringLooksHDR(id value) {
@@ -72,6 +73,7 @@ BOOL DKFilterExtendedAnyActive(void) {
         return YES;
     }
     if (DKFilterSplitTokens([defaults stringForKey:DKKeyFilterKeywords]).count > 0 ||
+        DKRuntimeConfigKeywords().count > 0 ||
         DKFilterSplitTokens([defaults stringForKey:DKKeyFilterUsers]).count > 0 ||
         DKFilterSplitTokens([defaults stringForKey:DKKeyFilterProp]).count > 0) {
         return YES;
@@ -146,7 +148,8 @@ BOOL DKFilterExtendedShouldFilter(id model, BOOL isRecommended) {
         return YES;
     }
 
-    NSArray<NSString *> *keywords = DKFilterSplitTokens([defaults stringForKey:DKKeyFilterKeywords]);
+    NSArray<NSString *> *keywords = [DKFilterSplitTokens([defaults stringForKey:DKKeyFilterKeywords])
+        arrayByAddingObjectsFromArray:DKRuntimeConfigKeywords()];
     if (keywords.count > 0) {
         NSString *desc = DKFilterObject(model, @selector(descriptionString));
         if ([desc isKindOfClass:NSString.class] && desc.length > 0) {
@@ -214,6 +217,8 @@ static AWESettingItemModel *DKExtFilterSwitch(NSString *key, NSString *title, NS
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
     if (!DKLicenseFeaturesEnabledAtLaunch()) return;
+    [NSNotificationCenter.defaultCenter addObserverForName:DKRuntimeConfigChangedNotification object:nil
+        queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) { DKFilterPreferencesChanged(); }];
     DKSettingsRegister(DKKeyFilterFriendsVideo, ^AWESettingItemModel * {
         return DKExtFilterSwitch(DKKeyFilterFriendsVideo, @"过滤推荐中朋友作品", @"从首页推荐批次中隐藏朋友发布的日常/视频");
     });

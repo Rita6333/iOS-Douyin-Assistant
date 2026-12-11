@@ -9,6 +9,7 @@
 #import "DKGlassGuard.h"
 #import "DKKeys.h"
 #import "DKRuntimeLog.h"
+#import "DKRuntimeConfig.h"
 #import "DKSettings.h"
 #import "DKUtils.h"
 #import "DKViewAdjust.h"
@@ -483,7 +484,8 @@ static void DKSyncGlassReadability(UIVisualEffectView *glass, BOOL clear, UIUser
     NSNumber *shape = objc_getAssociatedObject(glass, &kGlassShapeKey);
     NSNumber *radius = objc_getAssociatedObject(glass, &kGlassRadiusKey);
     BOOL field = shape.unsignedIntegerValue == DKGlassShapeField;
-    CGFloat alpha = field ? (clear ? 0.18 : 0.26) : (clear ? 0.68 : 0.80);
+    CGFloat alpha = field ? (clear ? 0.18 : 0.26) :
+        DKRuntimeConfigNumber(clear ? @"comment.surface_clear" : @"comment.surface_regular", clear ? 0.68 : 0.80);
     UIColor *color = [UIColor colorWithWhite:style == UIUserInterfaceStyleDark ? 0.065 : 0.985 alpha:alpha];
     if (!DKColorsEqual(surface.backgroundColor, color)) surface.backgroundColor = color;
     CGFloat corner = radius.doubleValue;
@@ -1533,6 +1535,10 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
 
     if (DKGlassOSAvailable()) {
         %init(DKCommentGlassHooks);
+        [NSNotificationCenter.defaultCenter addObserverForName:DKRuntimeConfigChangedNotification object:nil
+            queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
+                if (@available(iOS 26.0, *)) DKCommentGlassRefreshAll();
+            }];
 
         Class inner = NSClassFromString(kDKInnerControllerClass);
         if (inner && [inner isSubclassOfClass:UIViewController.class]) {

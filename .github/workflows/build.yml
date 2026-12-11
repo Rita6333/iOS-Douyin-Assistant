@@ -65,6 +65,21 @@ jobs:
           clang -fobjc-arc -fblocks -fmodules -framework Foundation -framework Security -framework Network -framework CFNetwork -Isrc/License .github/tests/license-transport-tests.m src/License/DKLicenseTransport.m -o "$RUNNER_TEMP/license-transport-tests"
           "$RUNNER_TEMP/license-transport-tests"
 
+      - name: Test signed runtime config and lifecycle
+        run: |
+          node .github/tests/runtime-config-fixture.mjs "$RUNNER_TEMP/runtime-config-fixture"
+          clang -fobjc-arc -fblocks -fmodules -framework Foundation -framework Security -Isrc/RuntimeConfig .github/tests/runtime-config-policy-tests.m src/RuntimeConfig/DKRuntimeConfigPolicy.m -o "$RUNNER_TEMP/runtime-config-policy-tests"
+          "$RUNNER_TEMP/runtime-config-policy-tests" "$RUNNER_TEMP/runtime-config-fixture"
+          clang -fobjc-arc -fblocks -fmodules -framework Foundation -framework Security -I.github/tests/auto-spark-fixtures -Isrc/RuntimeConfig -Isrc/License .github/tests/runtime-config-engine-tests.m src/RuntimeConfig/DKRuntimeConfigPolicy.m -o "$RUNNER_TEMP/runtime-config-engine-tests"
+          "$RUNNER_TEMP/runtime-config-engine-tests" "$RUNNER_TEMP/runtime-config-fixture"
+
+      - name: Test message studio calendar dates
+        run: |
+          clang -fobjc-arc -fmodules -framework Foundation -Isrc/Features/MessageStudio .github/tests/message-studio-date-tests.m src/Features/MessageStudio/DKMessageStudioDatePolicy.m -o "$RUNNER_TEMP/message-studio-date-tests"
+          "$RUNNER_TEMP/message-studio-date-tests"
+          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/MessageStudio .github/tests/message-studio-row-tests.c -o "$RUNNER_TEMP/message-studio-row-tests"
+          "$RUNNER_TEMP/message-studio-row-tests"
+
       - name: Check initializer guards
         run: |
           python3 .github/tests/constructor-guard-script-tests.py

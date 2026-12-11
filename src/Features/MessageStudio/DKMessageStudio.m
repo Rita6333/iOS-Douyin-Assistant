@@ -1,4 +1,5 @@
 #import "DKMessageStudio.h"
+#import "DKInsGlassView.h"
 #import "DKMessageStudioDatePolicy.h"
 #import "DKMessageStudioRowPolicy.h"
 #import "DY778Core.h"
@@ -78,7 +79,7 @@ static NSNumber *DKStudioNumber(id object, NSString *name, BOOL boolean) {
 
 @interface DKStudioCellState : NSObject
 @property(nonatomic, strong) UIColor *background, *contentBackground;
-@property(nonatomic, strong) UIView *decoration;
+@property(nonatomic, strong) DKInsGlassView *decoration;
 @property(nonatomic, weak) id model;
 @property(nonatomic, weak) id ownerState;
 @property(nonatomic) BOOL originalHidden, appliedHidden;
@@ -125,11 +126,16 @@ static UITableView *DKStudioTable(UIViewController *owner) {
     id value = DKStudioObject(owner, @"tableView"); return [value isKindOfClass:UITableView.class] ? value : nil;
 }
 static NSArray *DKStudioModels(DKStudioNativeState *state) {
-    id value = DKStudioObject(state.owner, @"chatList");
-    if (![value isKindOfClass:NSArray.class] || [value count] > 20000 || state.table.dataSource != (id)state.owner || state.table.delegate != (id)state.owner) return nil;
-    @try { if (state.table.numberOfSections != 1 || [state.table numberOfRowsInSection:0] != [value count]) return nil; }
-    @catch (__unused NSException *exception) { return nil; }
-    return value;
+    // UITableView can ask its delegate for heights while rebuilding row metadata.
+    // Keep those callbacks on the native path, including during first attachment.
+    BOOL wasVerifying = state.verifying; state.verifying = YES;
+    @try {
+        id value = DKStudioObject(state.owner, @"chatList");
+        if (![value isKindOfClass:NSArray.class] || [value count] > 20000 || state.table.dataSource != (id)state.owner || state.table.delegate != (id)state.owner) return nil;
+        if (state.table.numberOfSections != 1 || [state.table numberOfRowsInSection:0] != [value count]) return nil;
+        return value;
+    } @catch (__unused NSException *exception) { return nil; }
+    @finally { state.verifying = wasVerifying; }
 }
 static BOOL DKStudioGroup(id chat, BOOL *known) {
     NSNumber *group = DKStudioNumber(chat, @"isGroupChat", YES);
@@ -171,25 +177,31 @@ static BOOL DKStudioCollect(DKStudioNativeState *state) {
     return changed;
 }
 static BOOL DKStudioKeep(DKStudioNativeState *state, NSIndexPath *path) {
-    if (!state.attached || state.verifying || !DKStudioEnabled() || ![state.account isEqual:DY778CurrentAccountID()] || path.section != 0 || path.row < 0) return YES;
-    NSArray *models = DKStudioModels(state); NSUInteger row = (NSUInteger)path.row;
-    id model = row < models.count ? models[row] : nil;
-    BOOL exact = model && [state.verifiedRows objectForKey:@(row)] == model;
-    unsigned matches = row < state.matches.count ? state.matches[row].unsignedIntValue : 1;
-    // Native metadata can change on an existing model before setChatList/layout is called.
-    if (exact && state.filter == 1) {
-        NSNumber *unread = DKStudioNumber(model,@"unreadCount",NO); if (!unread || unread.longLongValue < 0) return YES;
-        matches = unread.longLongValue > 0 ? matches | 2u : matches & ~2u;
-    } else if (exact && state.filter == 2) {
-        NSNumber *pinned = DKStudioNumber(model,@"stickOnTop",YES); if (!pinned) return YES;
-        matches = pinned.boolValue ? matches | 4u : matches & ~4u;
-    } else if (exact && state.filter == 3) {
-        BOOL known = NO, group = DKStudioGroup(model,&known); if (!known) return YES;
-        matches = group ? matches | 8u : matches & ~8u;
-    }
-    return !DKMessageStudioRowHidden((unsigned)state.filter,(unsigned)state.available,matches,
-        state.table.dataSource == (id)state.owner,state.table.numberOfSections,[state.table numberOfRowsInSection:0],models.count,row,
-        DKStudioSameModels(models,state.models),exact);
+    if (!state.attached || !state.filter || state.refreshing || state.verifying || !DKStudioEnabled() || ![state.account isEqual:DY778CurrentAccountID()] || path.section != 0 || path.row < 0) return YES;
+    // Cover both the model validation and the final live row-count check below.
+    // A nested height callback must not start another metadata query.
+    state.verifying = YES;
+    @try {
+        NSArray *models = DKStudioModels(state); NSUInteger row = (NSUInteger)path.row;
+        id model = row < models.count ? models[row] : nil;
+        BOOL exact = model && [state.verifiedRows objectForKey:@(row)] == model;
+        unsigned matches = row < state.matches.count ? state.matches[row].unsignedIntValue : 1;
+        // Native metadata can change on an existing model before setChatList/layout is called.
+        if (exact && state.filter == 1) {
+            NSNumber *unread = DKStudioNumber(model,@"unreadCount",NO); if (!unread || unread.longLongValue < 0) return YES;
+            matches = unread.longLongValue > 0 ? matches | 2u : matches & ~2u;
+        } else if (exact && state.filter == 2) {
+            NSNumber *pinned = DKStudioNumber(model,@"stickOnTop",YES); if (!pinned) return YES;
+            matches = pinned.boolValue ? matches | 4u : matches & ~4u;
+        } else if (exact && state.filter == 3) {
+            BOOL known = NO, group = DKStudioGroup(model,&known); if (!known) return YES;
+            matches = group ? matches | 8u : matches & ~8u;
+        }
+        return !DKMessageStudioRowHidden((unsigned)state.filter,(unsigned)state.available,matches,
+            state.table.dataSource == (id)state.owner,state.table.numberOfSections,[state.table numberOfRowsInSection:0],models.count,row,
+            DKStudioSameModels(models,state.models),exact);
+    } @catch (__unused NSException *exception) { return YES; }
+    @finally { state.verifying = NO; }
 }
 static void DKStudioRestoreCell(UITableViewCell *cell) {
     DKStudioCellState *saved = objc_getAssociatedObject(cell,&DKStudioCellKey); if (!saved) return;
@@ -199,7 +211,7 @@ static void DKStudioRestoreCell(UITableViewCell *cell) {
     [saved.decoration removeFromSuperview]; objc_setAssociatedObject(cell,&DKStudioCellKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 static BOOL DKStudioVerifyCell(DKStudioNativeState *state, UITableViewCell *cell, NSIndexPath *path) {
-    if (!state.attached || !DKStudioEnabled() || ![state.account isEqual:DY778CurrentAccountID()] || path.section != 0 || path.row < 0 || ![cell isKindOfClass:UITableViewCell.class]) return NO;
+    if (!state.attached || state.refreshing || state.verifying || !DKStudioEnabled() || ![state.account isEqual:DY778CurrentAccountID()] || path.section != 0 || path.row < 0 || ![cell isKindOfClass:UITableViewCell.class]) return NO;
     NSArray *models = DKStudioModels(state); NSUInteger row = (NSUInteger)path.row;
     id chat = DKStudioObject(DKStudioObject(cell,@"cellViewModel"),@"chat");
     if (!models || row >= models.count || !chat || chat != models[row] || !DKStudioSameModels(models,state.models)) return NO;
@@ -220,14 +232,13 @@ static void DKStudioStyleCell(DKStudioNativeState *state, UITableViewCell *cell,
     if (!saved) {
         saved = [DKStudioCellState new]; saved.background = cell.backgroundColor; saved.contentBackground = cell.contentView.backgroundColor;
         saved.originalHidden = saved.appliedHidden = cell.hidden; saved.model = model; saved.ownerState = state;
-        saved.decoration = [UIView new]; saved.decoration.userInteractionEnabled = NO; saved.decoration.accessibilityElementsHidden = YES;
-        saved.decoration.layer.cornerRadius = 20; saved.decoration.layer.cornerCurve = kCACornerCurveContinuous;
+        saved.decoration = [DKInsGlassView new]; saved.decoration.userInteractionEnabled = NO; saved.decoration.accessibilityElementsHidden = YES;
+        saved.decoration.flexSourceView = cell;
         [cell insertSubview:saved.decoration atIndex:0]; objc_setAssociatedObject(cell,&DKStudioCellKey,saved,OBJC_ASSOCIATION_RETAIN_NONATOMIC); [state.cells addObject:cell];
     }
     cell.backgroundColor = cell.contentView.backgroundColor = UIColor.clearColor;
     BOOL dark = cell.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
-    saved.decoration.backgroundColor = [UIColor colorWithWhite:dark ? .12 : 1 alpha:dark ? .80 : .64];
-    saved.decoration.layer.borderWidth = .5; saved.decoration.layer.borderColor = [UIColor colorWithWhite:dark ? 1 : 0 alpha:.07].CGColor;
+    [saved.decoration configureDark:dark clearStyle:NO cornerRadius:20 highlight:YES];
     saved.decoration.frame = CGRectInset(cell.bounds,12,2);
     if (cell.hidden != saved.appliedHidden) saved.originalHidden = cell.hidden;
     saved.appliedHidden = saved.originalHidden || !DKStudioKeep(state,path); cell.hidden = saved.appliedHidden;

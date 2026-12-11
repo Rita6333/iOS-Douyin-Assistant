@@ -81,6 +81,7 @@ jobs:
           "$RUNNER_TEMP/message-studio-date-tests"
           clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/MessageStudio .github/tests/message-studio-row-tests.c -o "$RUNNER_TEMP/message-studio-row-tests"
           "$RUNNER_TEMP/message-studio-row-tests"
+          python3 .github/tests/message-studio-reentrancy-tests.py
 
       - name: Check initializer guards
         run: |

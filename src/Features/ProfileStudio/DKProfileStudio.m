@@ -1,4 +1,5 @@
 #import "DKProfileStudio.h"
+#import "DKInsGlassView.h"
 #import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 #import "DY778Core.h"
@@ -121,7 +122,8 @@ static void DKProfileStudioRestore(UIView *view) {
 static NSArray<UIView *> *DKProfileStudioSubtree(UIView *root, NSUInteger limit) {
     if (!root) return @[]; NSMutableArray *list = [NSMutableArray arrayWithObject:root];
     for (NSUInteger index = 0; index < list.count && list.count < limit; index++) {
-        UIView *view = list[index]; if ([view isKindOfClass:UIVisualEffectView.class]) continue;
+        UIView *view = list[index];
+        if ([view isKindOfClass:UIVisualEffectView.class] || [view isKindOfClass:DKInsGlassView.class]) continue;
         for (UIView *child in view.subviews) { if (list.count >= limit) break; [list addObject:child]; }
     }
     return list;
@@ -226,14 +228,13 @@ static void DKProfileStudioRestoreSession(DKProfileStudioSession *session) {
 }
 static void DKProfileStudioGlass(UIView *target, DKProfileStudioSession *session) {
     if (!target || CGRectGetHeight(target.bounds) < 12 || CGRectGetWidth(target.bounds) < 40) return;
-    UIVisualEffectView *glass = objc_getAssociatedObject(target, &DKProfileStudioGlassKey);
+    DKInsGlassView *glass = objc_getAssociatedObject(target, &DKProfileStudioGlassKey);
     if (!glass) {
-        glass = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThinMaterialDark]];
-        glass.userInteractionEnabled = NO; glass.accessibilityElementsHidden = YES; glass.layer.cornerRadius = 22; glass.clipsToBounds = YES;
-        glass.layer.borderWidth = .7; glass.layer.borderColor = [UIColor colorWithWhite:1 alpha:.25].CGColor;
-        glass.contentView.backgroundColor = [UIColor colorWithRed:.62 green:.53 blue:.86 alpha:.22];
+        glass = [DKInsGlassView new];
+        glass.flexSourceView = target;
         objc_setAssociatedObject(target, &DKProfileStudioGlassKey, glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
+    [glass configureDark:YES clearStyle:NO cornerRadius:22 highlight:YES];
     if (glass.superview != target) [target insertSubview:glass atIndex:0]; else [target sendSubviewToBack:glass];
     glass.frame = CGRectInset(target.bounds, 4, 2); [session.glasses addObject:glass];
     DKProfileStudioClear(target); [session.modified addObject:target];

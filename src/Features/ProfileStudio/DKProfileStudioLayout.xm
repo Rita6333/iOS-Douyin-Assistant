@@ -128,8 +128,12 @@ static BOOL DKPSLIdentity(DKPSLState *state) {
 static CGFloat DKPSLWidth(UICollectionView *collection, UICollectionViewFlowLayout *flow, id delegate, NSInteger section) {
     UIEdgeInsets inset = flow.sectionInset;
     SEL selector = @selector(collectionView:layout:insetForSectionAtIndex:);
-    if (DKPSLMethod(object_getClass(delegate), selector, @encode(UIEdgeInsets), "@@q"))
-        inset = ((UIEdgeInsets (*)(id, SEL, id, id, NSInteger))objc_msgSend)(delegate, selector, collection, flow, section);
+    if (DKPSLMethod(object_getClass(delegate), selector, @encode(UIEdgeInsets), "@@q")) {
+        // A typed IMP call uses the platform's struct-return ABI. Casting
+        // objc_msgSend is insufficient for a 32-byte UIEdgeInsets on x86_64.
+        IMP implementation = method_getImplementation(class_getInstanceMethod(object_getClass(delegate), selector));
+        inset = ((UIEdgeInsets (*)(id, SEL, id, id, NSInteger))implementation)(delegate, selector, collection, flow, section);
+    }
     CGFloat width = CGRectGetWidth(collection.bounds) - collection.adjustedContentInset.left - collection.adjustedContentInset.right - inset.left - inset.right;
     CGFloat scale = MAX(1, collection.traitCollection.displayScale);
     return isfinite(width) && width >= 120 ? floor(width * scale) / scale : 0;

@@ -200,7 +200,15 @@ static void templateTests(SparkFixtureRoot *root, TIMXOConversation *conversatio
     [DY778AutoSparkTemplateConversations removeAllObjects];
     // Background setter evidence keeps its original account even when main-queue processing is delayed.
     TIMXSenderMessageTemplate *queued = [TIMXSenderMessageTemplate new];
-    dispatch_sync(dispatch_get_global_queue(QOS_CLASS_DEFAULT,0), ^{ queued.content = body; queued.messageType = 9; queued.conversation = conversation; });
+    dispatch_semaphore_t settersFinished = dispatch_semaphore_create(0);
+    [NSThread detachNewThreadWithBlock:^{
+        @autoreleasepool {
+            assert(!NSThread.isMainThread);
+            queued.content = body; queued.messageType = 9; queued.conversation = conversation;
+            dispatch_semaphore_signal(settersFinished);
+        }
+    }];
+    assert(dispatch_semaphore_wait(settersFinished, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)) == 0);
     account = @"999"; drain(); account = @"123";
     assert((![DY778AutoSparkTemplateConversations objectForKey:@[account,conversation.identifier]]));
     queued.content = body; queued.messageType = 8; // Missing new conversation still cannot reuse discarded evidence.

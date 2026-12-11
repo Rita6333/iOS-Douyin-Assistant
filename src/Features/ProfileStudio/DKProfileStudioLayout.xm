@@ -324,6 +324,7 @@ static UIView *DKPSLIndependentBranch(UIView *view, UIView *other, UIView *bound
     return view;
 }
 static CGRect DKPSLInkRect(UIView *target, UIView *cell) {
+    if (!target || target.hidden || target.alpha <= .01) return CGRectNull;
     CGRect rect = CGRectNull;
     for (UIView *view in DKPSLSubtree(target)) {
         if (view.hidden || view.alpha <= .01) continue;
@@ -356,6 +357,7 @@ static BOOL DKPSLPlace(UIView *target, UIView *anchor, UIView *badge, UICollecti
     CGRect rect = textAnchor ? DKPSLInkRect(anchor,cell) : [anchor convertRect:anchor.bounds toView:cell];
     CGRect ink = DKPSLInkRect(target,cell);
     if (!DKPSLFiniteRect(rect) || !DKPSLFiniteRect(ink)) return NO;
+    if (target.clipsToBounds && !CGRectContainsRect(CGRectInset([target convertRect:target.bounds toView:cell],-1,-1),ink)) return NO;
     CGFloat x = CGRectGetMidX(cell.bounds) - CGRectGetMidX(rect), y = top - CGRectGetMinY(ink);
     CGRect moved = CGRectOffset(ink,x,y);
     if (!CGRectContainsRect(CGRectInset(cell.bounds,-1,-1), moved)) return NO;
@@ -384,6 +386,8 @@ static BOOL DKPSLApplyStack(DKPSLState *state, UICollectionView *collection, UIC
         }
     }
     CGRect avatarInk = DKPSLInkRect(avatarTarget,avatar), nameInk = DKPSLInkRect(nameGroup,name);
+    if (info.button && !info.button.hidden && info.button.alpha > .01 && [info.button isDescendantOfView:avatar] &&
+        ![info.button isDescendantOfView:avatarTarget]) avatarInk = CGRectUnion(avatarInk,[info.button convertRect:info.button.bounds toView:avatar]);
     if (!DKPSLFiniteRect(avatarInk) || !DKPSLFiniteRect(nameInk)) { DKPSLDeactivate(state,@"资料内容尺寸尚未就绪"); return NO; }
     CGFloat required = avatar == name ? CGRectGetHeight(avatarInk) + CGRectGetHeight(nameInk) + 36 : 0;
     state.collection = collection; state.layout = (id)collection.collectionViewLayout;

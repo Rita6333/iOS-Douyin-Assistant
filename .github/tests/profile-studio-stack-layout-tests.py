@@ -25,18 +25,35 @@ typedef NS_ENUM(NSInteger, UICollectionElementCategory) {
 @property(nonatomic, strong) id window;
 @property(nonatomic) CGRect bounds, frame;
 @property(nonatomic) BOOL clipsToBounds;
+@property(nonatomic) BOOL hidden;
+@property(nonatomic) CGFloat alpha;
+@property(nonatomic) CGAffineTransform transform;
+@property(nonatomic, copy) NSArray<UIView *> *subviews;
 - (BOOL)isDescendantOfView:(UIView *)view;
 - (void)setNeedsLayout;
 @end
 @implementation UIView
+- (instancetype)init {
+    if ((self = [super init])) { _alpha = 1; _transform = CGAffineTransformIdentity; _subviews = @[]; }
+    return self;
+}
+- (void)setFrame:(CGRect)frame { _frame = frame; _bounds.size = frame.size; }
 - (BOOL)isDescendantOfView:(UIView *)view {
     for (UIView *parent = self; parent; parent = parent.superview) if (parent == view) return YES;
     return NO;
 }
 - (void)setNeedsLayout {}
 @end
-@interface UICollectionViewCell : UIView @end
-@implementation UICollectionViewCell @end
+@interface UIScrollView : UIView @end
+@implementation UIScrollView @end
+@interface UIControl : UIView @end
+@implementation UIControl @end
+@interface UICollectionViewCell : UIView
+@property(nonatomic, strong) UIView *contentView;
+@end
+@implementation UICollectionViewCell
+- (void)setFrame:(CGRect)frame { [super setFrame:frame]; self.contentView.frame = self.bounds; }
+@end
 @interface UICollectionViewLayoutAttributes : NSObject <NSCopying>
 @property(nonatomic, copy) NSIndexPath *indexPath;
 @property(nonatomic) CGRect frame;
@@ -70,7 +87,7 @@ typedef NS_ENUM(NSInteger, UICollectionElementCategory) {
 - (BOOL)shouldInvalidateLayoutForBoundsChange:(CGRect)bounds { return NO; }
 - (void)invalidateLayout { self.invalidations++; }
 @end
-@interface UICollectionView : UIView
+@interface UICollectionView : UIScrollView
 @property(nonatomic, strong) UICollectionViewLayout *collectionViewLayout;
 @property(nonatomic, strong) id dataSource, delegate;
 @property(nonatomic) UIEdgeInsets adjustedContentInset;
@@ -132,7 +149,7 @@ static NSIndexPath *Path(NSUInteger index) { return [NSIndexPath indexPathWithIn
 static UICollectionViewLayoutAttributes *Attribute(NSUInteger index, CGRect rect, UICollectionElementCategory category) {
     UICollectionViewLayoutAttributes *a = [UICollectionViewLayoutAttributes new]; a.indexPath = Path(index); a.frame = rect; a.representedElementCategory = category; return a;
 }
-static UICollectionView *Collection(void) {
+static UICollectionView *DKFixtureCollection(void) {
     UICollectionView *c = [UICollectionView new]; c.window = [NSObject new]; c.bounds = CGRectMake(0,0,390,600);
     c.scrollEnabled = c.applyFrames = YES; c.dataSource = [NSObject new]; c.delegate = [NSObject new];
     c.cells = [NSMutableDictionary dictionary];
@@ -146,9 +163,30 @@ static UICollectionView *Collection(void) {
     for (NSUInteger i=0;i<3;i++) { UICollectionViewCell *cell = [UICollectionViewCell new]; cell.superview = c; c.cells[Path(i)] = cell; }
     [c layoutIfNeeded]; return c;
 }
+static UICollectionView *DKFixtureOuterCollection(UICollectionView *inner, BOOL wrapper, BOOL sibling) {
+    UICollectionView *outer = DKFixtureCollection();
+    DKFixtureNativeLayout *layout = (id)outer.collectionViewLayout;
+    layout.nativeAttributes = @[Attribute(0,CGRectMake(0,0,390,600),UICollectionElementCategoryCell),
+        Attribute(2,CGRectMake(0,600,390,80),UICollectionElementCategoryCell)];
+    layout.nativeSize = CGSizeMake(390,900);
+    UICollectionViewCell *cell = outer.cells[Path(0)];
+    cell.contentView = [UIView new]; cell.contentView.superview = cell; cell.subviews = @[cell.contentView];
+    [outer layoutIfNeeded];
+    inner.frame = CGRectMake(0,0,390,600); inner.scrollEnabled = NO; inner.clipsToBounds = YES;
+    UIView *body = inner;
+    if (wrapper) {
+        body = [UIView new]; body.frame = inner.frame; body.subviews = @[inner]; inner.superview = body;
+    }
+    body.superview = cell.contentView; cell.contentView.subviews = @[body];
+    if (sibling) {
+        UIView *other = [UIView new]; other.frame = CGRectMake(0,0,10,10); other.superview = cell.contentView;
+        cell.contentView.subviews = @[body,other];
+    }
+    return outer;
+}
 int main(void) {
     @autoreleasepool {
-        UICollectionView *c = Collection(); DKFixtureNativeLayout *native = (id)c.collectionViewLayout;
+        UICollectionView *c = DKFixtureCollection(); DKFixtureNativeLayout *native = (id)c.collectionViewLayout;
         CHECK(DKProfileStudioStackApply(c,c.cells[Path(0)],c.cells[Path(1)],0),"side-by-side native layout must reserve and apply both rows");
         CHECK(c.collectionViewLayout == native && native.nativeAttributes[0].frame.size.width == 100,"adapter must preserve layout instance and cached native attributes");
         CHECK(c.cells[Path(0)].frame.size.width == 390 && c.cells[Path(1)].frame.origin.y == 232,"identity cells must have real full-width stacked frames");
@@ -165,7 +203,7 @@ int main(void) {
         id source = c.dataSource; c.dataSource = [NSObject new]; CHECK(native.collectionViewContentSize.height == 600,"source change must fail open"); c.dataSource = source;
         DKProfileStudioStackRestore(c); [c layoutIfNeeded];
         CHECK(native.collectionViewContentSize.height == 600 && c.cells[Path(1)].frame.origin.y == 120,"restore must remove extra space and native frame changes");
-        UICollectionView *other = Collection();
+        UICollectionView *other = DKFixtureCollection();
         CHECK(other.collectionViewLayout.collectionViewContentSize.height == 600,"unbound collection sharing the hooked class must remain native");
         DKFixtureNativeLayout *same = (id)other.collectionViewLayout;
         same.nativeAttributes = @[Attribute(0,CGRectMake(0,120,390,100),UICollectionElementCategoryCell),
@@ -173,13 +211,44 @@ int main(void) {
         [other layoutIfNeeded];
         CHECK(DKProfileStudioStackApply(other,other.cells[Path(0)],other.cells[Path(0)],250),"same-cell layout must reserve requested height");
         CHECK(other.cells[Path(0)].frame.size.height == 250,"same-cell reservation must be applied to the actual native cell");
-        UICollectionView *clipped = Collection(); clipped.scrollEnabled = NO; clipped.clipsToBounds = YES;
+        UICollectionView *clipped = DKFixtureCollection(); clipped.scrollEnabled = NO; clipped.clipsToBounds = YES;
         CHECK(!DKProfileStudioStackApply(clipped,clipped.cells[Path(0)],clipped.cells[Path(1)],0),"clipped nested container must not report success before it expands");
         CHECK(DKProfileStudioStackAddedHeight(clipped) == 112,"pending space must remain available for verified native height forwarding");
         clipped.bounds = CGRectMake(0,0,390,712);
         CHECK(DKProfileStudioStackApply(clipped,clipped.cells[Path(0)],clipped.cells[Path(1)],0),"native parent height propagation must complete pending layout");
-        UICollectionView *ignored = Collection(); ignored.applyFrames = NO;
+        UICollectionView *ignored = DKFixtureCollection(); ignored.applyFrames = NO;
         CHECK(!DKProfileStudioStackApply(ignored,ignored.cells[Path(0)],ignored.cells[Path(1)],0),"attributes alone cannot claim success when native cell frames did not change");
+        UICollectionView *nested = DKFixtureCollection();
+        UICollectionView *outer = DKFixtureOuterCollection(nested,YES,NO);
+        CHECK(DKProfileStudioStackApply(nested,nested.cells[Path(0)],nested.cells[Path(1)],0),"verified single-body nested profile must reserve outer cell height before growing inner list");
+        CHECK(nested.frame.size.height == 712 && nested.superview.frame.size.height == 712 &&
+            outer.cells[Path(0)].frame.size.height == 712 && outer.cells[Path(2)].frame.origin.y == 712,
+            "inner list, wrapper, outer cell and following rows must grow together exactly once");
+        CHECK(DKProfileStudioStackApply(nested,nested.cells[Path(0)],nested.cells[Path(1)],0) && nested.frame.size.height == 712,
+            "repeated native layout must not accumulate nested height");
+        DKProfileStudioStackRestore(nested); [outer layoutIfNeeded]; [nested layoutIfNeeded];
+        CHECK(nested.frame.size.height == 600 && nested.superview.frame.size.height == 600 && outer.cells[Path(0)].frame.size.height == 600,
+            "restore must release owned parent reservation and wrapper heights");
+        UICollectionView *mixed = DKFixtureCollection(); UICollectionView *mixedOuter = DKFixtureOuterCollection(mixed,NO,YES);
+        CHECK(!DKProfileStudioStackApply(mixed,mixed.cells[Path(0)],mixed.cells[Path(1)],0) &&
+            mixed.frame.size.height == 600 && mixedOuter.cells[Path(0)].frame.size.height == 600,
+            "mixed native siblings cannot be resized as a single profile body");
+        UICollectionView *deferred = DKFixtureCollection(); UICollectionView *deferredOuter = DKFixtureOuterCollection(deferred,NO,NO);
+        deferredOuter.applyFrames = NO;
+        CHECK(!DKProfileStudioStackApply(deferred,deferred.cells[Path(0)],deferred.cells[Path(1)],0) && deferred.frame.size.height == 600,
+            "inner frame cannot grow before parent cell attributes are actually applied");
+        deferredOuter.applyFrames = YES;
+        CHECK(DKProfileStudioStackApply(deferred,deferred.cells[Path(0)],deferred.cells[Path(1)],0),
+            "a pending owned parent can finish on a later native layout pass");
+        UICollectionView *deep = DKFixtureCollection(); UICollectionView *middle = DKFixtureOuterCollection(deep,NO,NO);
+        UICollectionView *grand = DKFixtureOuterCollection(middle,NO,NO);
+        CHECK(DKProfileStudioStackApply(deep,deep.cells[Path(0)],deep.cells[Path(1)],0),
+            "verified single-body height must propagate through multiple native collection cells");
+        CHECK(deep.frame.size.height == 712 && middle.frame.size.height == 1012 && grand.cells[Path(0)].frame.size.height == 1012,
+            "each nested layout must reserve its own complete shifted content exactly once");
+        DKProfileStudioStackRestore(deep); [grand layoutIfNeeded]; [middle layoutIfNeeded];
+        CHECK(deep.frame.size.height == 600 && middle.frame.size.height == 600 && grand.cells[Path(0)].frame.size.height == 600,
+            "restoring the inner reservation must release only its owned ancestor reservations");
     }
     if (failures) return 1;
     puts("Profile public layout regressions passed: native attributes, actual frames, pending height, same-cell reservation, identities and reentry"); return 0;

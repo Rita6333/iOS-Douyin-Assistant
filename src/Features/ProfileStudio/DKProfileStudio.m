@@ -506,6 +506,17 @@ void DKProfileStudioInstall(void) {
     if (!DKProfileStudioHooks) DKProfileStudioHooks = [NSMutableSet set];
     for (NSString *name in @[@"AWEProfileHeaderMyProfileView", @"AWEProfileHeaderSocialStatisticCollectionViewCellV2", @"AWEProfileHeaderNameAreaSectionCell_New", @"AWESlidingTabbarView"])
         for (NSString *method in @[@"layoutSubviews", @"didMoveToWindow"]) DKProfileStudioHook(name, method, [name isEqualToString:@"AWEProfileHeaderMyProfileView"]);
+    Class pageClass = NSClassFromString(@"AWEProfileBaseContainerViewController");
+    SEL pageLayout = @selector(viewDidLayoutSubviews);
+    NSString *pageHook = @"AWEProfileBaseContainerViewController.viewDidLayoutSubviews";
+    if (pageClass && ![DKProfileStudioHooks containsObject:pageHook] && DKProfileStudioMethod(pageClass,pageLayout,"v","")) {
+        Method method = class_getInstanceMethod(pageClass,pageLayout); IMP original = method_getImplementation(method);
+        IMP replacement = imp_implementationWithBlock(^(UIViewController *owner) {
+            ((void (*)(id,SEL))original)(owner,pageLayout);
+            if (!DKProfileStudioApplying && owner.viewIfLoaded.window) DKProfileStudioRefresh();
+        });
+        class_replaceMethod(pageClass,pageLayout,replacement,method_getTypeEncoding(method)); [DKProfileStudioHooks addObject:pageHook];
+    }
     DKProfileStudioRefresh();
 }
 __attribute__((constructor)) static void DKProfileStudioStart(void) {
@@ -514,7 +525,7 @@ __attribute__((constructor)) static void DKProfileStudioStart(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         DKProfileStudioInstall();
         for (NSNumber *delay in @[@1,@3,@10]) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ DKProfileStudioInstall(); });
-        for (NSNotificationName name in @[UIApplicationDidBecomeActiveNotification, DKLicenseChangedNotification])
+        for (NSNotificationName name in @[UIApplicationDidBecomeActiveNotification, DKLicenseChangedNotification, DY778PreferencesChangedNotification])
             [NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) { DKProfileStudioInstall(); }];
     });
 }

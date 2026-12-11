@@ -6,6 +6,11 @@
 #include <string.h>
 
 static char DKPSStackKey;
+@interface DKPSStackResize : NSObject
+@property(nonatomic, weak) UIView *view;
+@property(nonatomic) CGRect baseline, applied;
+@end
+@implementation DKPSStackResize @end
 @interface DKPSStackState : NSObject
 @property(nonatomic, weak) UICollectionView *collection;
 @property(nonatomic, weak) UICollectionViewLayout *layout;
@@ -17,6 +22,9 @@ static char DKPSStackKey;
 @property(nonatomic) CGRect nativeAvatar, nativeName;
 @property(nonatomic) BOOL enabled, checking;
 @property(nonatomic) NSUInteger nativeDepth;
+@property(nonatomic, weak) DKPSStackState *parentOwner;
+@property(nonatomic, weak) UICollectionView *parentCollection;
+@property(nonatomic, strong) NSArray<DKPSStackResize *> *resized;
 @end
 @implementation DKPSStackState @end
 
@@ -25,6 +33,15 @@ static char DKPSStackKey;
 @end
 @implementation DKPSStackHooks @end
 static NSMutableDictionary<NSString *, DKPSStackHooks *> *DKPSStackInstalled;
+static BOOL DKPSStackApplyDepth(UICollectionView *, UICollectionViewCell *, UICollectionViewCell *, CGFloat, NSUInteger);
+static void DKPSStackReleaseParent(DKPSStackState *state) {
+    for (DKPSStackResize *resize in state.resized.reverseObjectEnumerator)
+        if (CGRectEqualToRect(resize.view.frame,resize.applied)) resize.view.frame = resize.baseline;
+    state.resized = nil;
+    DKPSStackState *parent = objc_getAssociatedObject(state.parentCollection,&DKPSStackKey);
+    if (parent.parentOwner == state) { parent.parentOwner = nil; DKProfileStudioStackRestore(state.parentCollection); }
+    state.parentCollection = nil;
+}
 
 static DKPSStackRect DKPSStackRectFromCGRect(CGRect r) { return (DKPSStackRect){r.origin.x,r.origin.y,r.size.width,r.size.height}; }
 static CGRect DKPSStackCGRect(DKPSStackRect r) { return CGRectMake(r.x,r.y,r.width,r.height); }
@@ -149,6 +166,7 @@ void DKProfileStudioStackRestore(UICollectionView *collection) {
     if (!NSThread.isMainThread) return;
     DKPSStackState *state = objc_getAssociatedObject(collection,&DKPSStackKey); if (!state) return;
     state.enabled = NO; state.status = @"资料布局已恢复";
+    DKPSStackReleaseParent(state);
     [state.layout invalidateLayout]; [collection.superview setNeedsLayout];
 }
 NSString *DKProfileStudioStackStatus(UICollectionView *collection) {
@@ -163,7 +181,97 @@ CGFloat DKProfileStudioStackAddedHeight(UICollectionView *collection) {
     return DKPSStackIdentity(state) ? state.geometry.addedHeight : 0;
 }
 
+static BOOL DKPSStackPlainTransform(UIView *view) {
+    CGAffineTransform t = view.transform;
+    return fabs(t.a-1) <= .001 && fabs(t.d-1) <= .001 && fabs(t.b) <= .001 && fabs(t.c) <= .001;
+}
+static DKPSStackResize *DKPSStackResizeFor(DKPSStackState *state, UIView *view) {
+    for (DKPSStackResize *resize in state.resized) if (resize.view == view) return resize;
+    DKPSStackResize *resize = [DKPSStackResize new]; resize.view = view; resize.baseline = resize.applied = view.frame;
+    return resize;
+}
+static CGRect DKPSStackResizeBaseline(DKPSStackResize *resize) {
+    return CGRectEqualToRect(resize.view.frame,resize.applied) ? resize.baseline : resize.view.frame;
+}
+static BOOL DKPSStackSingleBody(UIView *container, UIView *body) {
+    if (!container || !body || body.superview != container || !DKPSStackPlainTransform(container) || !DKPSStackPlainTransform(body)) return NO;
+    for (UIView *sibling in container.subviews) {
+        if (sibling == body || sibling.hidden || sibling.alpha <= .01 || CGRectIsEmpty(sibling.bounds)) continue;
+        return NO;
+    }
+    CGRect frame = body.frame, bounds = container.bounds;
+    return fabs(CGRectGetMinX(frame)-CGRectGetMinX(bounds)) <= 1 && fabs(CGRectGetMinY(frame)-CGRectGetMinY(bounds)) <= 1 &&
+        fabs(CGRectGetWidth(frame)-CGRectGetWidth(bounds)) <= 1 && fabs(CGRectGetHeight(frame)-CGRectGetHeight(bounds)) <= 1;
+}
+static BOOL DKPSStackExpandParent(DKPSStackState *state, CGFloat neededHeight, NSUInteger depth) {
+    if (depth >= 3 || !isfinite(neededHeight) || neededHeight <= 0) return NO;
+    UICollectionView *collection = state.collection;
+    NSMutableArray<UIView *> *chain = [NSMutableArray arrayWithObject:collection];
+    UIView *node = collection; UICollectionViewCell *parentCell = nil;
+    for (NSUInteger i=0;i<4 && node.superview;i++) {
+        UIView *parent = node.superview;
+        if ([parent isKindOfClass:UICollectionViewCell.class]) {
+            UICollectionViewCell *candidate = (id)parent;
+            if (node != candidate.contentView) return NO;
+            parentCell = candidate; break;
+        }
+        if ([parent isKindOfClass:UIScrollView.class] || [parent isKindOfClass:UIControl.class] ||
+            !DKPSStackSingleBody(parent,node)) return NO;
+        [chain addObject:parent]; node = parent;
+    }
+    if (!parentCell || !DKPSStackPlainTransform(parentCell)) return NO;
+    UICollectionView *outer = nil;
+    for (UIView *ancestor = parentCell.superview; ancestor; ancestor = ancestor.superview) {
+        if ([ancestor isKindOfClass:UICollectionView.class]) { outer = (id)ancestor; break; }
+        if ([ancestor isKindOfClass:UIScrollView.class]) return NO;
+    }
+    if (!outer || outer == collection || ![parentCell isDescendantOfView:outer]) return NO;
+    for (DKPSStackState *owner = state; owner; owner = owner.parentOwner) if (owner.collection == outer) return NO;
+    DKPSStackState *outerState = objc_getAssociatedObject(outer,&DKPSStackKey);
+    if (outerState.enabled && outerState.parentOwner != state) return NO;
+    DKPSStackHooks *hooks = DKPSStackInstall(outer.collectionViewLayout); if (!hooks) return NO;
+    NSIndexPath *path = [outer indexPathForCell:parentCell]; if (!path) return NO;
+    UICollectionViewLayoutAttributes *native;
+    outerState.nativeDepth++;
+    @try { native = ((id (*)(id,SEL,id))hooks.item)(outer.collectionViewLayout,@selector(layoutAttributesForItemAtIndexPath:),path); }
+    @finally { outerState.nativeDepth--; }
+    CGRect nativeFrame = native.frame;
+    CGFloat width = CGRectGetWidth(outer.bounds)-outer.adjustedContentInset.left-outer.adjustedContentInset.right;
+    if (!native || !DKPSStackRectValid(DKPSStackRectFromCGRect(nativeFrame)) || fabs(CGRectGetWidth(nativeFrame)-width)>1 ||
+        fabs(CGRectGetMinX(nativeFrame)-outer.adjustedContentInset.left)>1) return NO;
+
+    DKPSStackResize *innerResize = DKPSStackResizeFor(state,collection);
+    CGRect baseline = DKPSStackResizeBaseline(innerResize);
+    CGFloat extra = MAX(0,neededHeight-CGRectGetHeight(baseline));
+    if (extra <= 0 || extra > 2000) return NO;
+    NSMutableArray *resized = [NSMutableArray arrayWithCapacity:chain.count];
+    for (UIView *view in chain) {
+        DKPSStackResize *resize = DKPSStackResizeFor(state,view);
+        CGRect frame = DKPSStackResizeBaseline(resize); resize.baseline = frame; frame.size.height += extra;
+        resize.applied = frame; [resized addObject:resize];
+    }
+    // Claim only this proven parent cell. A pending ancestor remains owned so
+    // the next native layout pass can finish it rather than rejecting itself.
+    if (!outerState) {
+        outerState = [DKPSStackState new]; outerState.collection = outer;
+        objc_setAssociatedObject(outer,&DKPSStackKey,outerState,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    outerState.parentOwner = state; state.parentCollection = outer;
+    if (!DKPSStackApplyDepth(outer,parentCell,parentCell,CGRectGetHeight(nativeFrame)+extra,depth+1)) return NO;
+
+    // The verified outer layout has now reserved and applied the full height.
+    // Resize only the one-body chain inside that cell. Baselines were captured
+    // before UIKit could autoresize contentView during that outer layout pass.
+    for (DKPSStackResize *resize in resized.reverseObjectEnumerator) resize.view.frame = resize.applied;
+    state.resized = resized;
+    [collection layoutIfNeeded];
+    return CGRectGetMaxY(collection.bounds) >= neededHeight-1;
+}
+
 BOOL DKProfileStudioStackApply(UICollectionView *collection, UICollectionViewCell *avatar, UICollectionViewCell *name, CGFloat requiredHeight) {
+    return DKPSStackApplyDepth(collection,avatar,name,requiredHeight,0);
+}
+static BOOL DKPSStackApplyDepth(UICollectionView *collection, UICollectionViewCell *avatar, UICollectionViewCell *name, CGFloat requiredHeight, NSUInteger depth) {
     if (!NSThread.isMainThread || !collection || !avatar || !name || !collection.window || !DKLicenseIsAuthorized() || !DY778CurrentAccountID().length) return NO;
     DKPSStackState *state = objc_getAssociatedObject(collection,&DKPSStackKey);
     if (!state) { state = [DKPSStackState new]; state.collection = collection; objc_setAssociatedObject(collection,&DKPSStackKey,state,OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
@@ -174,6 +282,10 @@ BOOL DKProfileStudioStackApply(UICollectionView *collection, UICollectionViewCel
     if (!avatarPath || !namePath || ![avatar isDescendantOfView:collection] || ![name isDescendantOfView:collection]) {
         DKProfileStudioStackRestore(collection); state.status = @"原生资料绑定变化"; return NO;
     }
+    if (state.enabled && (state.avatar != avatar || state.name != name || state.layout != collection.collectionViewLayout ||
+        state.source != collection.dataSource || state.delegate != collection.delegate ||
+        ![state.avatarPath isEqual:avatarPath] || ![state.namePath isEqual:namePath] || ![state.account isEqual:DY778CurrentAccountID()]))
+        DKPSStackReleaseParent(state);
     UICollectionViewLayout *layout = collection.collectionViewLayout;
     UICollectionViewLayoutAttributes *a, *n;
     NSArray *neighbors;
@@ -220,9 +332,16 @@ BOOL DKProfileStudioStackApply(UICollectionView *collection, UICollectionViewCel
         state.status = @"等待原生列表应用资料行高度"; return NO;
     }
     CGSize content = collection.collectionViewLayout.collectionViewContentSize;
+    CGFloat neededHeight = MAX(state.geometry.bottom,content.height);
+    if (state.resized.count) {
+        DKPSStackResize *resize = DKPSStackResizeFor(state,collection);
+        if (fabs(CGRectGetHeight(resize.applied)-neededHeight)>1) DKPSStackReleaseParent(state);
+    }
     if (!collection.scrollEnabled && collection.clipsToBounds &&
-        MAX(state.geometry.bottom,content.height) > CGRectGetMaxY(collection.bounds)+1) {
-        state.status = @"等待原生资料容器扩展高度"; return NO;
+        neededHeight > CGRectGetMaxY(collection.bounds)+1) {
+        if (!DKPSStackExpandParent(state,neededHeight,depth)) {
+            state.status = @"等待原生资料容器扩展高度"; return NO;
+        }
     }
     state.status = @"原生资料已保留上下布局空间"; return YES;
 }

@@ -52,10 +52,10 @@ static NSString *DY778TemplateValue(NSString *token, NSDictionary *recipient, NS
     return nil;
 }
 
-NSString *DY778AutoSparkExpandTemplate(NSString *text, NSDictionary *recipient, NSInteger sequence, NSDate *now) {
+NSString *DY778AutoSparkExpandTemplateInTimeZone(NSString *text, NSDictionary *recipient, NSInteger sequence, NSDate *now, NSTimeZone *zone) {
     if (![text isKindOfClass:NSString.class] || text.length > 500 || ![now isKindOfClass:NSDate.class] || !isfinite(now.timeIntervalSince1970)) return nil;
     if (![recipient isKindOfClass:NSDictionary.class]) recipient = @{};
-    NSCalendar *calendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian]; calendar.timeZone = NSTimeZone.localTimeZone;
+    NSCalendar *calendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian]; calendar.timeZone = zone ?: NSTimeZone.localTimeZone;
     NSDateComponents *parts = [calendar components:NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay |
         NSCalendarUnitHour | NSCalendarUnitMinute | NSCalendarUnitSecond | NSCalendarUnitWeekday fromDate:now];
     NSMutableString *output = [NSMutableString stringWithCapacity:text.length];
@@ -83,4 +83,8 @@ NSString *DY778AutoSparkExpandTemplate(NSString *text, NSDictionary *recipient, 
         if (output.length > 500) return nil;
     }
     return [[output stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] length] ? output : nil;
+}
+
+NSString *DY778AutoSparkExpandTemplate(NSString *text, NSDictionary *recipient, NSInteger sequence, NSDate *now) {
+    return DY778AutoSparkExpandTemplateInTimeZone(text, recipient, sequence, now, NSTimeZone.localTimeZone);
 }

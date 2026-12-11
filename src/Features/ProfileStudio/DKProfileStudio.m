@@ -1,12 +1,17 @@
 #import "DKProfileStudio.h"
+#import "DKProfileStudioChrome.h"
+#import "DKProfileStudioLayout.h"
+#import "DKInsGlassView.h"
 #import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
+#import "DKRuntimeLog.h"
 #import "DY778Core.h"
 #import <ImageIO/ImageIO.h>
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
 #import <string.h>
+#import <math.h>
 
 NSNotificationName const DKProfileStudioChangedNotification = @"DKProfileStudioChanged";
 static NSHashTable<UIView *> *DKProfileStudioHeaders;
@@ -121,10 +126,18 @@ static void DKProfileStudioRestore(UIView *view) {
 static NSArray<UIView *> *DKProfileStudioSubtree(UIView *root, NSUInteger limit) {
     if (!root) return @[]; NSMutableArray *list = [NSMutableArray arrayWithObject:root];
     for (NSUInteger index = 0; index < list.count && list.count < limit; index++) {
-        UIView *view = list[index]; if ([view isKindOfClass:UIVisualEffectView.class]) continue;
+        UIView *view = list[index];
+        if ([view isKindOfClass:UIVisualEffectView.class] || [view isKindOfClass:DKInsGlassView.class]) continue;
         for (UIView *child in view.subviews) { if (list.count >= limit) break; [list addObject:child]; }
     }
     return list;
+}
+static BOOL DKProfileStudioCanvas(UIView *view) {
+    // Custom profile containers also paint the large rounded black sheet. Keep
+    // image content, text fields, controls and our material above the page image.
+    return ![view isKindOfClass:UIControl.class] && ![view isKindOfClass:UIImageView.class] &&
+        ![view isKindOfClass:UILabel.class] && ![view isKindOfClass:UITextView.class] &&
+        ![view isKindOfClass:UIVisualEffectView.class] && ![view isKindOfClass:DKInsGlassView.class];
 }
 static BOOL DKProfileStudioCenter(UIView *view, UIView *boundary) {
     if (!view.superview || !boundary || CGRectIsEmpty(view.bounds)) return NO;
@@ -217,6 +230,7 @@ static UIView *DKProfileStudioRoot(UIView *header) {
     return root && [header isDescendantOfView:root] && CGRectGetHeight(root.bounds) >= CGRectGetHeight(header.bounds) ? root : header;
 }
 static void DKProfileStudioRestoreSession(DKProfileStudioSession *session) {
+    DKProfileStudioLayoutRestore(session.header);
     for (UIView *view in session.modified.allObjects) DKProfileStudioRestore(view);
     for (UIView *glass in session.glasses.allObjects) [glass removeFromSuperview];
     [session.modified removeAllObjects]; [session.glasses removeAllObjects]; [session.backdrop removeFromSuperview];
@@ -224,19 +238,27 @@ static void DKProfileStudioRestoreSession(DKProfileStudioSession *session) {
     session.statisticsTarget = nil;
     session.centeredAvatar = session.centeredName = nil;
 }
-static void DKProfileStudioGlass(UIView *target, DKProfileStudioSession *session) {
-    if (!target || CGRectGetHeight(target.bounds) < 12 || CGRectGetWidth(target.bounds) < 40) return;
-    UIVisualEffectView *glass = objc_getAssociatedObject(target, &DKProfileStudioGlassKey);
+static BOOL DKProfileStudioGlass(UIView *target, DKProfileStudioSession *session) {
+    if (!target || !session) return NO;
+    CGRect bounds = target.bounds;
+    if (!isfinite(bounds.origin.x) || !isfinite(bounds.origin.y) ||
+        !isfinite(bounds.size.width) || !isfinite(bounds.size.height) ||
+        CGRectGetHeight(bounds) < 12 || CGRectGetWidth(bounds) < 24) return NO;
+    CGRect frame = CGRectInset(bounds, 2, 3);
+    CGFloat radius = MIN(22, MIN(CGRectGetWidth(frame), CGRectGetHeight(frame)) * .5);
+    DKInsGlassView *glass = objc_getAssociatedObject(target, &DKProfileStudioGlassKey);
     if (!glass) {
-        glass = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThinMaterialDark]];
-        glass.userInteractionEnabled = NO; glass.accessibilityElementsHidden = YES; glass.layer.cornerRadius = 22; glass.clipsToBounds = YES;
-        glass.layer.borderWidth = .7; glass.layer.borderColor = [UIColor colorWithWhite:1 alpha:.25].CGColor;
-        glass.contentView.backgroundColor = [UIColor colorWithRed:.62 green:.53 blue:.86 alpha:.22];
+        glass = [DKInsGlassView new];
+        glass.flexSourceView = target;
         objc_setAssociatedObject(target, &DKProfileStudioGlassKey, glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    if (glass.superview != target) [target insertSubview:glass atIndex:0]; else [target sendSubviewToBack:glass];
-    glass.frame = CGRectInset(target.bounds, 4, 2); [session.glasses addObject:glass];
+    [glass configureDark:YES clearStyle:NO cornerRadius:radius highlight:YES];
+    if (glass.superview != target) [target insertSubview:glass atIndex:0];
+    else if (target.subviews.firstObject != glass) [target sendSubviewToBack:glass];
+    if (!CGRectEqualToRect(glass.frame, frame)) glass.frame = frame;
+    [session.glasses addObject:glass];
     DKProfileStudioClear(target); [session.modified addObject:target];
+    return glass.superview == target;
 }
 static void DKProfileStudioApplyHeader(UIView *header) {
     if (!NSThread.isMainThread || DKProfileStudioApplying) return;
@@ -260,21 +282,21 @@ static void DKProfileStudioApplyHeader(UIView *header) {
         if (session.backdrop.superview != root) [root insertSubview:session.backdrop atIndex:0]; else [root sendSubviewToBack:session.backdrop];
         session.backdrop.frame = root.bounds; session.backdrop.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         [session.backdrop applyPath:config[@"background"]];
-        for (UIView *view = header; view && view != root; view = view.superview) {
+        for (UIView *view = header; view; view = view.superview) {
             DKProfileStudioClear(view); [session.modified addObject:view];
+            if (view == root) break;
         }
         // Only native cover/backdrop properties on this verified own-profile header may be faded.
         for (NSString *key in @[@"backgroundImageView", @"coverImageView", @"backgroundView"]) {
             UIView *cover = DKProfileStudioObject(header, key);
             if ([cover isKindOfClass:UIView.class] && [cover isDescendantOfView:header] && cover != header) DKProfileStudioHideBackdrop(cover, session);
         }
-        // Work collections remain native; clearing just their backdrop exposes the fixed page background.
-        for (UIView *view in DKProfileStudioSubtree(root, 850)) if ([view isKindOfClass:NSClassFromString(@"AWEUserWorkCollectionViewComponentCell")]) {
-            for (UIView *parent = view.superview; parent && parent != root; parent = parent.superview) {
-                if ([parent isKindOfClass:UIScrollView.class] || parent.class == UIView.class) {
-                    DKProfileStudioClear(parent); [session.modified addObject:parent];
-                }
-            }
+        // The profile uses custom UIView subclasses for the body sheet and
+        // collection backgrounds. Clearing only plain UIView left the lower
+        // half opaque even though the full-page backdrop was already attached.
+        for (UIView *view in DKProfileStudioSubtree(root, 1200)) {
+            if (view == session.backdrop || [view isDescendantOfView:session.backdrop]) continue;
+            if (DKProfileStudioCanvas(view)) { DKProfileStudioClear(view); [session.modified addObject:view]; }
         }
         NSArray<UIView *> *headerTree = DKProfileStudioSubtree(header, 600);
         NSMutableArray<UICollectionViewCell *> *statisticsCells = [NSMutableArray array];
@@ -296,32 +318,51 @@ static void DKProfileStudioApplyHeader(UIView *header) {
         for (UIView *view in headerTree) {
             if (view == session.backdrop || [view isDescendantOfView:session.backdrop]) continue;
             if ([view isKindOfClass:UILabel.class]) { DKProfileStudioInk((UILabel *)view); [session.modified addObject:view]; }
-            if ((view.class == UIView.class || [view isKindOfClass:UIScrollView.class] || [view isKindOfClass:UICollectionViewCell.class]) &&
-                ![view isKindOfClass:UIControl.class]) { DKProfileStudioClear(view); [session.modified addObject:view]; }
+            if (DKProfileStudioCanvas(view)) { DKProfileStudioClear(view); [session.modified addObject:view]; }
         }
-        if ([config[@"glassStats"] boolValue] && statisticsTarget) { DKProfileStudioGlass(statisticsTarget, session); session.statistics = YES; }
+        if ([config[@"glassStats"] boolValue] && statisticsTarget) session.statistics = DKProfileStudioGlass(statisticsTarget, session);
         // The profile-owned tab buttons stay native. Style only its ABI-verified button array.
         for (UIView *view in DKProfileStudioSubtree(root, 850)) {
             if ([view isKindOfClass:NSClassFromString(@"AWESlidingTabbarView")]) {
                 if ([config[@"glassTabs"] boolValue]) {
                     NSArray *buttons = DKProfileStudioObject(view, @"buttonArray");
-                    if ([buttons isKindOfClass:NSArray.class] && buttons.count > 0 && buttons.count <= 12) {
-                        for (UIView *button in buttons) if ([button isKindOfClass:UIControl.class] && [button isDescendantOfView:view]) {
-                            DKProfileStudioGlass(button, session); session.tabs = YES;
+                    BOOL validButtons = [buttons isKindOfClass:NSArray.class] && buttons.count > 0 && buttons.count <= 12;
+                    BOOL applied = NO, customView = NO;
+                    NSString *buttonClass = @"";
+                    if (validButtons) {
+                        // Native tab items may be gesture-backed UIView subclasses rather than UIControls.
+                        // Their identity still comes only from the ABI-checked native buttonArray getter.
+                        for (UIView *button in buttons) if ([button isKindOfClass:UIView.class] && button != view &&
+                            [button isDescendantOfView:view] && !button.hidden && button.alpha > .01 && DKProfileStudioGlass(button, session)) {
+                            applied = YES; session.tabs = YES;
+                            customView = customView || ![button isKindOfClass:UIControl.class];
+                            if (!buttonClass.length) buttonClass = NSStringFromClass(button.class);
                             for (UIView *child in DKProfileStudioSubtree(button, 30)) if ([child isKindOfClass:UILabel.class]) {
                                 DKProfileStudioInk((UILabel *)child); [session.modified addObject:child];
                             }
                         }
                     }
-                    if (session.tabs) {
+                    if (applied) {
                         DKProfileStudioClear(view); [session.modified addObject:view];
                         UIView *scroll = DKProfileStudioObject(view, @"scrollView");
                         if ([scroll isKindOfClass:UIScrollView.class] && [scroll isDescendantOfView:view]) { DKProfileStudioClear(scroll); [session.modified addObject:scroll]; }
                     }
+                    DKRuntimeLogEventThrottled(@"profile_studio", @"tab_material", @{@"tab_class": NSStringFromClass(view.class),
+                        @"button_class": buttonClass, @"array_valid": @(validButtons), @"custom_view": @(customView),
+                        @"glass_applied": @(applied)}, 5);
                 }
             }
         }
-        if ([config[@"centerInfo"] boolValue]) {
+        for (UIView *target in DKProfileStudioChromeTargets(root)) {
+            DKProfileStudioGlass(target, session);
+            for (UIView *child in DKProfileStudioSubtree(target, 40)) if ([child isKindOfClass:UILabel.class]) {
+                DKProfileStudioInk((UILabel *)child); [session.modified addObject:child];
+            }
+        }
+        BOOL arranged = DKProfileStudioLayoutApply(header, [config[@"centerInfo"] boolValue]);
+        if (arranged) {
+            session.centered = YES; session.centeredAvatar = session.centeredName = nil;
+        } else if ([config[@"centerInfo"] boolValue]) {
             // Only explicit native avatar/name getters with non-overlapping rows can move.
             UIView *avatar = DKProfileStudioObject(header, @"avatarView"), *name = DKProfileStudioObject(header, @"nameLabel");
             if ([avatar isKindOfClass:UIView.class] && [name isKindOfClass:UIView.class] &&
@@ -345,12 +386,24 @@ void DKProfileStudioRefresh(void) {
     for (UIView *header in DKProfileStudioHeaders.allObjects) DKProfileStudioApplyHeader(header);
 }
 NSString *DKProfileStudioStatus(void) {
+    if (!DKLicenseIsAuthorized()) return @"授权未生效 · 个人主页装扮未加载";
+    NSString *account = DY778CurrentAccountID();
+    if (!account.length) return @"请先登录抖音账号";
     if (!DKProfileStudioHeaders.count) return DKProfileStudioHooks.count ? @"等待打开自己的主页以识别原生布局" : @"当前抖音版本尚未识别到个人主页入口";
     for (UIView *header in DKProfileStudioHeaders.allObjects) if (header.window) {
         DKProfileStudioSession *session = objc_getAssociatedObject(header, &DKProfileStudioSessionKey);
         if (![DKProfileStudioConfig()[@"enabled"] boolValue]) return @"已识别自己的主页 · 装扮关闭";
-        return [NSString stringWithFormat:@"背景已挂载 · 数据栏%@ · 作品标签%@ · 资料%@", session.statistics ? @"玻璃" : @"保持原生",
-            session.tabs ? @"玻璃" : @"保持原生", session.centered ? @"居中" : @"保持原生布局"];
+        BOOL mounted = session && [session.account isEqual:account] && session.root.window == header.window &&
+            session.backdrop.superview == session.root && [header isDescendantOfView:session.root] &&
+            !session.backdrop.hidden && session.backdrop.alpha > .01 && !CGRectIsEmpty(session.backdrop.bounds);
+        DKRuntimeLogEventThrottled(@"profile_studio", @"material_status", @{@"header_class": NSStringFromClass(header.class),
+            @"root_class": session.root ? NSStringFromClass(session.root.class) : @"", @"background_mounted": @(mounted),
+            @"statistics_glass": @(session.statistics), @"tabs_glass": @(session.tabs), @"centered": @(session.centered)}, 2);
+        if (!mounted) return @"已识别自己的主页 · 等待装扮完成挂载";
+        NSString *layout = session.centered ? @"资料居中" : [DKProfileStudioConfig()[@"centerInfo"] boolValue]
+            ? DKProfileStudioLayoutStatus(header) : @"原生资料布局";
+        return [NSString stringWithFormat:@"背景已挂载 · 数据栏%@ · 作品标签%@ · %@", session.statistics ? @"玻璃" : @"保持原生",
+            session.tabs ? @"玻璃" : @"保持原生", layout];
     }
     return @"已识别个人主页，等待返回该页面";
 }

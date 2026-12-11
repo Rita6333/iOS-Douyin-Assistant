@@ -203,6 +203,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                     DKRow(DKKeyChatRemoveCall, @"ic_phoneup_outlined"),
                     DKRow(DKKeyChatRemoveMenu, @"ic_hamburgernut_outlined_20"),
                     DKRow(DKKeyChatGroupZoneNoAutoExpand, @"ic_hamburgeruparrow_outlined_20"),
+                    DKRow(DKKeyChatLiquidBubble, @"ic_msg_outlined_20"),
                 ]),
             ]),
         ]),

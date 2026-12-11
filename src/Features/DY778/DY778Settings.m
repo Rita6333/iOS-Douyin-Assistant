@@ -194,13 +194,13 @@ static NSDictionary *DY778Section(NSString *title, NSString *footer, NSArray *ro
 }
 - (void)buildSections {
     if ([self.page isEqualToString:@"home"]) {
-        self.title = @"Douyin-Assistant";
+        self.title = @"抖音助手";
         self.sections = @[
             DY778Section(@"消息", @"", @[
                 DY778Row(@"消息留存", @"防撤回、会话记录与作品预览", @"nav", @"recall", @"tray.full.fill"),
                 DY778Row(@"编辑历史", @"查看对方消息的原文、编辑版本和时间", @"nav", @"edit", @"pencil.circle"),
                 DY778Row(@"特别关注", @"联系人、可见数据变化与动态档案", @"nav", @"radar", @"person.crop.circle.badge.checkmark"),
-                DY778Row(@"聊天火花", @"按聊天自定义状态与天数，仅本机显示", @"nav", @"spark", @"flame"),
+                DY778Row(@"聊天火花", @"自动续火、消息与时间、火花显示设置", @"nav", @"spark", @"flame"),
                 DY778Row(@"时间标签", @"格式、位置与颜色", @"nav", @"time", @"clock.fill")]),
             DY778Section(@"直播与播放", @"", @[
                 DY778Row(@"福袋助手", @"参与条件、开奖提醒与参与记录", @"nav", @"lucky", @"gift.fill"),
@@ -215,10 +215,10 @@ static NSDictionary *DY778Section(NSString *title, NSString *footer, NSArray *ro
                 DY778Row(@"列表清理", @"长按本人主页标签，确认后清空对应列表", @"nav", @"listClear", @"rectangle.stack.badge.minus")]),
             DY778Section(@"测试功能", @"仅处理推荐页的视频和图文。综合原生广告标记、软广信息、交易信息与促销文案判断，不因品牌名直接跳过。保护已关注、点赞或收藏的作品；下滑可回看，近期已跳过的作品不会再次跳过。", @[
                 DY778Row(@"跳过疑似广告", @"谨慎识别 · 不确定时保留", @"switch", @"experimental.skipAds", @"line.3.horizontal.decrease.circle")]),
-            DY778Section(@"设置", [NSString stringWithFormat:@"Douyin-Assistant %@ · 设置即时生效", DY778Version], @[
+            DY778Section(@"设置", [NSString stringWithFormat:@"抖音助手 %@ · 设置即时生效", DY778Version], @[
                 DY778Row(@"缓存管理", @"查看占用、手动清理与自动整理", @"nav", @"cache", @"internaldrive.fill"),
                 DY778Row(@"外观", @"主题与点缀色", @"nav", @"appearance", @"paintpalette.fill"),
-                DY778Row(@"关于 Douyin-Assistant", @"版本信息与开源项目", @"nav", @"about", @"info.circle")])
+                DY778Row(@"关于抖音助手", @"版本信息与开源项目", @"nav", @"about", @"info.circle")])
         ];
     } else if ([self.page isEqualToString:@"liveInfo"]) {
         self.title = @"直播信息";
@@ -380,14 +380,14 @@ static NSDictionary *DY778Section(NSString *title, NSString *footer, NSArray *ro
                 DY778Row(@"恢复扩展默认设置", @"保留消息记录，关闭福袋自动参与", @"danger", @"reset", @"arrow.counterclockwise")])
         ];
     } else {
-        self.title = @"关于 Douyin-Assistant";
+        self.title = @"关于抖音助手";
         self.sections = @[
             DY778Section(@"版本信息", @"", @[
-                DY778Row(@"插件名称", @"Douyin-Assistant", @"info", @"pluginName", @"app.badge"),
+                DY778Row(@"插件名称", @"抖音助手", @"info", @"pluginName", @"app.badge"),
                 DY778Row(@"版本号", DY778Version, @"info", @"pluginVersion", @"number.circle"),
                 DY778Row(@"构建时间", DY778BuildTimeLabel(), @"info", @"buildTime", @"clock")]),
             DY778Section(@"项目", @"", @[
-                DY778Row(@"开源项目", @"GitHub · Douyin-Assistant", @"link", @"https://github.com/Rita6333/iOS-Douyin-Assistant", @"chevron.left.forwardslash.chevron.right"),
+                DY778Row(@"开源项目", @"GitHub · 抖音助手", @"link", @"https://github.com/Rita6333/iOS-Douyin-Assistant", @"chevron.left.forwardslash.chevron.right"),
                 DY778Row(@"作者", @"RITA", @"info", @"projectAuthor", @"person.circle")]),
             DY778Section(@"使用指南", @"适配情况请以当前版本说明与诊断信息为准。", @[
                 DY778Row(@"使用说明", @"消息留存、编辑历史与常用设置", @"action", @"help", @"book.closed")]),
@@ -872,7 +872,7 @@ static id DY778SettingsSections(id owner, SEL selector) {
     if (!itemClass || !sectionClass) return value;
     id item = [itemClass new]; __weak id weakOwner = owner;
     BOOL valid = DY778Write(item, @"identifier", @"DY778.Settings");
-    valid &= DY778Write(item, @"title", @"Douyin-Assistant");
+    valid &= DY778Write(item, @"title", @"抖音助手");
     DY778Write(item, @"detail", DY778Version);
     valid &= DY778Write(item, @"cellType", @26); valid &= DY778Write(item, @"isEnable", @YES);
     valid &= DY778Write(item, @"cellTappedBlock", ^{

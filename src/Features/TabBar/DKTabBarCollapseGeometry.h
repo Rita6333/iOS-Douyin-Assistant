@@ -14,4 +14,10 @@ static inline CGRect DKTabBarCollapseCircleFrame(CGRect bounds, CGFloat inset, C
     else if (side == 3) left = CGRectGetMidX(bounds) - size / 2.0;
     return CGRectMake(left, bottom - size, size, size);
 }
+
+// Move a side key into the circle while preserving its configured base scale/rotation.
+static inline CGAffineTransform DKTabBarCollapseSideTransform(CGAffineTransform base, CGPoint center, CGRect circle) {
+    return CGAffineTransformMake(base.a * 0.18, base.b * 0.18, base.c * 0.18, base.d * 0.18,
+        base.tx + CGRectGetMidX(circle) - center.x, base.ty + CGRectGetMidY(circle) - center.y);
+}
 #endif

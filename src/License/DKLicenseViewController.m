@@ -1,4 +1,5 @@
 #import "DKLicense.h"
+#import "DKBrandIcon.h"
 #import <UIKit/UIKit.h>
 
 static UIViewController *DKLicensePromptTopController(UIViewController *controller) {
@@ -62,7 +63,10 @@ void DKLicensePresentActivationPrompt(UIViewController *presenter) {
 @property(nonatomic, strong) UITextField *cardInput;
 @property(nonatomic, strong) UIButton *activateButton;
 @property(nonatomic, copy) NSString *feedback;
+@property(nonatomic, copy) NSString *machineCodeFeedback;
 @property(nonatomic) BOOL pending;
+@property(nonatomic) UIUserInterfaceStyle appliedStyle;
+@property(nonatomic, weak) UINavigationBar *themedNavigationBar;
 @end
 @implementation DKLicenseViewController
 - (instancetype)init { return [super initWithStyle:UITableViewStyleInsetGrouped]; }
@@ -73,33 +77,103 @@ void DKLicensePresentActivationPrompt(UIViewController *presenter) {
     self.cardInput = [UITextField new]; self.cardInput.font = [UIFont monospacedSystemFontOfSize:14 weight:UIFontWeightRegular];
     self.cardInput.borderStyle = UITextBorderStyleRoundedRect;
     self.cardInput.placeholder = @"输入卡密";
+    self.cardInput.text = DKLicenseCurrentCard();
     self.cardInput.autocorrectionType = UITextAutocorrectionTypeNo; self.cardInput.autocapitalizationType = UITextAutocapitalizationTypeAllCharacters;
     self.cardInput.spellCheckingType = UITextSpellCheckingTypeNo;
     self.cardInput.clearButtonMode = UITextFieldViewModeWhileEditing;
     self.cardInput.returnKeyType = UIReturnKeyDone;
     self.cardInput.accessibilityLabel = @"输入卡密";
+    [self.cardInput addTarget:self action:@selector(updateActivationButton) forControlEvents:UIControlEventEditingChanged];
     self.activateButton = [UIButton buttonWithType:UIButtonTypeSystem];
-    [self.activateButton setTitle:@"验证并激活" forState:UIControlStateNormal];
     self.activateButton.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
     [self.activateButton setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    [self.activateButton setTitleColor:UIColor.whiteColor forState:UIControlStateDisabled];
     [self.activateButton setImage:[UIImage systemImageNamed:@"checkmark.shield.fill"] forState:UIControlStateNormal];
     self.activateButton.tintColor = UIColor.whiteColor;
     self.activateButton.backgroundColor = UIColor.systemBlueColor;
     self.activateButton.layer.cornerRadius = 10;
     [self.activateButton addTarget:self action:@selector(activate) forControlEvents:UIControlEventTouchUpInside];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(reload) name:DKLicenseChangedNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(reload) name:UIApplicationDidBecomeActiveNotification object:nil];
+    [self applyTheme];
+    [self updateActivationButton];
+}
+- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [self reload]; }
+- (void)viewDidAppear:(BOOL)animated { [super viewDidAppear:animated]; [self applyTheme]; }
+- (void)viewWillLayoutSubviews { [super viewWillLayoutSubviews]; [self applyTheme]; }
+- (void)applyTheme {
+    UIUserInterfaceStyle style = self.viewIfLoaded.window.windowScene.traitCollection.userInterfaceStyle;
+    if (style == UIUserInterfaceStyleUnspecified) {
+        for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+            if ([scene isKindOfClass:UIWindowScene.class] && scene.activationState == UISceneActivationStateForegroundActive) {
+                style = ((UIWindowScene *)scene).traitCollection.userInterfaceStyle; break;
+            }
+        }
+    }
+    if (style == UIUserInterfaceStyleUnspecified) style = UIScreen.mainScreen.traitCollection.userInterfaceStyle;
+    if (style == UIUserInterfaceStyleUnspecified) style = UIUserInterfaceStyleLight;
+    UINavigationBar *bar = self.navigationController.navigationBar;
+    if (style == self.appliedStyle && bar == self.themedNavigationBar) return;
+    self.appliedStyle = style;
+    self.themedNavigationBar = bar;
+    self.overrideUserInterfaceStyle = style; self.navigationController.overrideUserInterfaceStyle = style;
+    self.view.backgroundColor = self.tableView.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    self.tableView.separatorColor = UIColor.separatorColor;
+    self.cardInput.textColor = UIColor.labelColor;
+    self.cardInput.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+    self.cardInput.tintColor = UIColor.systemBlueColor;
+    self.cardInput.attributedPlaceholder = [[NSAttributedString alloc] initWithString:@"输入卡密"
+        attributes:@{NSForegroundColorAttributeName:UIColor.placeholderTextColor}];
+    UINavigationBarAppearance *appearance = [UINavigationBarAppearance new];
+    [appearance configureWithOpaqueBackground];
+    appearance.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    appearance.titleTextAttributes = @{NSForegroundColorAttributeName:UIColor.labelColor};
+    appearance.largeTitleTextAttributes = appearance.titleTextAttributes;
+    UIBarButtonItemAppearance *button = [[UIBarButtonItemAppearance alloc] initWithStyle:UIBarButtonItemStylePlain];
+    button.normal.titleTextAttributes = @{NSForegroundColorAttributeName:UIColor.systemBlueColor};
+    appearance.buttonAppearance = button; appearance.doneButtonAppearance = button;
+    bar.standardAppearance = appearance; bar.scrollEdgeAppearance = appearance; bar.compactAppearance = appearance;
+    self.navigationItem.standardAppearance = appearance;
+    self.navigationItem.scrollEdgeAppearance = appearance;
+    self.navigationItem.compactAppearance = appearance;
+    if (@available(iOS 15.0, *)) bar.compactScrollEdgeAppearance = appearance;
+    bar.tintColor = UIColor.systemBlueColor;
+    self.navigationItem.rightBarButtonItem.tintColor = UIColor.systemBlueColor;
+    bar.barStyle = style == UIUserInterfaceStyleDark ? UIBarStyleBlack : UIBarStyleDefault;
+}
+- (void)updateActivationButton {
+    NSString *input = [self.cardInput.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    BOOL verified = DKLicenseIsAuthorized() && (!input.length || [input isEqualToString:DKLicenseCurrentCard()]);
+    NSString *title = self.pending ? @"正在验证…" : verified ? @"已验证成功" : @"验证卡密";
+    [self.activateButton setTitle:title forState:UIControlStateNormal];
+    self.cardInput.enabled = !self.pending;
+    self.activateButton.enabled = !self.pending && !verified;
+    self.activateButton.backgroundColor = verified ? UIColor.systemGreenColor : UIColor.systemBlueColor;
 }
 - (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; }
 - (void)close { [self dismissViewControllerAnimated:YES completion:nil]; }
-- (void)reload { [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:0] withRowAnimation:UITableViewRowAnimationNone]; }
+- (void)reload {
+    [self applyTheme]; [self updateActivationButton];
+    [self.tableView reloadData];
+}
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 4; }
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section == 0 ? 4 : section == 1 ? 2 : 1; }
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section { return @[@"授权信息", @"卡密激活", @"设备信息", @"关于"][section]; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section == 0 ? 3 : section == 1 ? 2 : 1; }
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section { return @[@"授权信息", @"卡密", @"设备信息", @"关于"][section]; }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     if (section == 0) return nil;
-    if (section == 1) return self.feedback ?: @"卡密首次激活后开始计时。设备绑定数量由卡密套餐决定。";
-    if (section == 2) return self.feedback ?: @"机器码仅用于当前安装的授权绑定，不读取手机号或抖音账号。";
-    return @"感谢使用";
+    if (section == 1) {
+        if (self.feedback.length) return self.feedback;
+        if (DKLicenseIsAuthorized() && !DKLicenseCurrentCard().length) return @"当前授权有效；旧版本未保存卡密，可输入卡密重新验证后显示。";
+        return @"卡密首次激活后开始计时。设备绑定数量由卡密套餐决定。";
+    }
+    if (section == 2) return self.machineCodeFeedback ?: @"机器码仅用于当前安装的授权绑定，不读取手机号或抖音账号。";
+    return nil;
+}
+- (void)tableView:(UITableView *)tableView willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
+    if ([view isKindOfClass:UITableViewHeaderFooterView.class]) ((UITableViewHeaderFooterView *)view).textLabel.textColor = UIColor.secondaryLabelColor;
+}
+- (void)tableView:(UITableView *)tableView willDisplayFooterView:(UIView *)view forSection:(NSInteger)section {
+    if ([view isKindOfClass:UITableViewHeaderFooterView.class]) ((UITableViewHeaderFooterView *)view).textLabel.textColor = UIColor.secondaryLabelColor;
 }
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)path {
     if (path.section == 1) return path.row == 0 ? 58 : 54;
@@ -115,7 +189,9 @@ void DKLicensePresentActivationPrompt(UIViewController *presenter) {
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     cell.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
     cell.textLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
+    cell.textLabel.textColor = UIColor.labelColor;
     cell.detailTextLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightRegular];
+    cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
     if (path.section == 0) {
         NSDictionary *payload = DKLicenseCurrentPayload();
         if (path.row == 0) { cell.textLabel.text = @"授权状态"; cell.detailTextLabel.text = DKLicenseStatusText(); cell.detailTextLabel.textColor = DKLicenseIsAuthorized() ? UIColor.systemGreenColor : UIColor.secondaryLabelColor; [self setIcon:DKLicenseIsAuthorized() ? @"checkmark.seal.fill" : @"exclamationmark.shield.fill" color:DKLicenseIsAuthorized() ? UIColor.systemGreenColor : UIColor.systemOrangeColor forCell:cell]; }
@@ -127,7 +203,6 @@ void DKLicensePresentActivationPrompt(UIViewController *presenter) {
             else { NSDateFormatter *format = [NSDateFormatter new]; format.dateFormat = @"yyyy-MM-dd HH:mm"; cell.detailTextLabel.text = [format stringFromDate:[NSDate dateWithTimeIntervalSince1970:[payload[@"expires_at"] doubleValue]]]; }
             [self setIcon:@"calendar" color:UIColor.systemOrangeColor forCell:cell];
         }
-        if (path.row == 3) { cell.textLabel.text = @"立即联网验证"; cell.textLabel.textColor = UIColor.systemBlueColor; cell.selectionStyle = UITableViewCellSelectionStyleDefault; [self setIcon:@"arrow.clockwise.circle.fill" color:UIColor.systemBlueColor forCell:cell]; }
     } else if (path.section == 1) {
         UIView *view = path.row == 0 ? self.cardInput : self.activateButton;
         view.frame = CGRectInset(cell.contentView.bounds, 12, 6);
@@ -140,30 +215,28 @@ void DKLicensePresentActivationPrompt(UIViewController *presenter) {
             cell.selectionStyle = UITableViewCellSelectionStyleDefault; cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
         } else {
             cell.textLabel.text = @"作者"; cell.detailTextLabel.text = @"RITA";
-            [self setIcon:@"person.crop.circle.fill" color:UIColor.systemIndigoColor forCell:cell];
+            cell.imageView.image = DKBrandIconImage(CGSizeMake(36, 36), 18);
+            cell.imageView.contentMode = UIViewContentModeScaleAspectFill;
+            cell.imageView.accessibilityLabel = @"RITA 头像";
         }
     }
     return cell;
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path {
     [tableView deselectRowAtIndexPath:path animated:YES];
-    if (path.section == 2) { UIPasteboard.generalPasteboard.string = DKLicenseDeviceCode(); self.feedback = @"机器码已复制"; [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:2] withRowAnimation:0]; }
-    if (path.section == 0 && path.row == 3) {
-        __weak typeof(self) weakSelf = self;
-        DKLicenseRefresh(^(BOOL success, NSString *message) { weakSelf.feedback = message; [weakSelf.tableView reloadData]; });
-    }
+    if (path.section == 2) { UIPasteboard.generalPasteboard.string = DKLicenseDeviceCode(); self.machineCodeFeedback = @"机器码已复制"; [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:2] withRowAnimation:0]; }
 }
 - (void)activate {
     if (self.pending) return;
     NSString *card = [self.cardInput.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     if (!card.length) { self.feedback = @"请先输入卡密"; [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:1] withRowAnimation:0]; return; }
-    self.pending = YES; self.activateButton.enabled = NO; [self.cardInput resignFirstResponder];
+    self.pending = YES; [self updateActivationButton]; [self.cardInput resignFirstResponder];
     __weak typeof(self) weakSelf = self;
     DKLicenseActivate(card, ^(BOOL success, NSString *message) {
         __strong typeof(weakSelf) strongSelf = weakSelf; if (!strongSelf) return;
-        strongSelf.pending = NO; strongSelf.activateButton.enabled = YES; strongSelf.feedback = message;
-        if (success) strongSelf.cardInput.text = @"";
-        [strongSelf.tableView reloadData];
+        strongSelf.pending = NO; strongSelf.feedback = message;
+        if (success) strongSelf.cardInput.text = DKLicenseCurrentCard();
+        [strongSelf reload];
     });
 }
 @end

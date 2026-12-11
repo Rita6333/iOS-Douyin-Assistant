@@ -1,9 +1,10 @@
 const app = document.querySelector('#app');
 const modalRoot = document.querySelector('#modal-root');
-const state = { user: null, csrf: '', page: 'overview', query: '', filter: '', listPage: 1, logKind: '', revision: 0 };
-const titles = { overview: ['总览', '掌握每一份授权的状态'], cards: ['卡密管理', '从生成到续期，管理卡密的完整生命周期'], devices: ['设备管理', '查看设备绑定和最近验证记录'], logs: ['操作日志', '每一次激活与管理操作，都有据可查'], settings: ['系统设置', '服务连接与管理员账户'] };
+const state = { user: null, csrf: '', page: 'overview', query: '', filter: '', listPage: 1, logKind: '', revision: 0, runtimeConfig: null };
+const titles = { overview: ['总览', '掌握每一份授权的状态'], cards: ['卡密管理', '从生成到续期，管理卡密的完整生命周期'], devices: ['设备管理', '查看设备绑定和最近验证记录'], logs: ['操作日志', '每一次激活与管理操作，都有据可查'], runtime: ['配置热更新', '发布界面文字、显示参数和可选关键词规则'], settings: ['系统设置', '服务连接与管理员账户'] };
 const labels = { active: '使用中', unused: '待激活', expired: '已到期', disabled: '已停用', revoked: '已解绑', invalid: '无效凭证', device_limit: '设备数已满' };
 const actions = { create_cards: '生成卡密', activate: '激活成功', verify: '验证成功', disable: '停用卡密', enable: '启用卡密', extend: '卡密续期', reset_devices: '重置绑定', delete_card: '删除卡密', unbind_device: '解绑设备', login: '管理员登录', login_failed: '登录失败', change_password: '修改密码', expired: '授权到期', disabled: '卡密已停用', revoked: '设备已解绑', invalid: '验证失败', device_limit: '设备数已满' };
+actions.runtime_config_publish = '发布配置'; actions.runtime_config_rollback = '回滚配置';
 const paths = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   key: '<circle cx="8" cy="9" r="5"/><path d="m12 13 9 9m-5-5 3-3m-6 0 3-3"/>',
@@ -49,7 +50,7 @@ function renderLogin() {
   });
 }
 function renderShell() {
-  app.innerHTML = `<div class="shell"><aside class="sidebar"><div class="brand"><img src="/icon.png" alt=""><div><strong>抖音助手</strong><small>授权管理平台</small></div></div><div class="workspace"><img class="workspace-icon" src="/icon.png" alt=""><div><strong>抖音助手</strong><small>应用工作空间</small></div><span class="version">V1</span></div><p class="nav-label">工作空间</p><nav>${[['overview', 'grid'], ['cards', 'key'], ['devices', 'device'], ['logs', 'log']].map(([page, name]) => `<button class="nav-item" data-page="${page}">${icon(name)}${titles[page][0]}${page === 'overview' ? '<span class="nav-dot"></span>' : ''}</button>`).join('')}</nav><p class="nav-label secondary-label">管理</p><nav><button class="nav-item" data-page="settings">${icon('settings')}系统设置</button></nav><div class="sidebar-bottom"><div class="sidebar-status"><span class="status-dot"></span><div><strong>授权服务运行中</strong><small>数据由当前服务实时提供</small></div></div><button class="account" id="logout"><img class="avatar" src="/icon.png" alt=""><span><strong>${esc(state.user)}</strong><small>管理员</small></span>${icon('exit')}</button></div></aside><div class="main"><header class="topbar"><div class="breadcrumb">工作空间 <span>/</span> <strong id="breadcrumb-title">总览</strong></div><div class="topbar-right"><span class="live-label"><i></i> 服务在线</span><span class="topbar-divider"></span><img class="avatar small" src="/icon.png" alt=""><span>${esc(state.user)}</span></div></header><main class="content"><div class="page-heading"><div><div class="eyebrow">LICENSE CONSOLE</div><h1 id="page-title"></h1><p id="page-subtitle"></p></div><div class="heading-actions"><button class="button" id="refresh">${icon('refresh')} 刷新</button><button class="button primary" id="create">${icon('plus')} 生成卡密</button></div></div><div id="page-body"></div><footer class="content-footer"><span>抖音助手 授权管理平台</span><span id="updated">数据加载中</span></footer></main></div></div>`;
+  app.innerHTML = `<div class="shell"><aside class="sidebar"><div class="brand"><img src="/icon.png" alt=""><div><strong>抖音助手</strong><small>授权管理平台</small></div></div><div class="workspace"><img class="workspace-icon" src="/icon.png" alt=""><div><strong>抖音助手</strong><small>应用工作空间</small></div><span class="version">V1</span></div><p class="nav-label">工作空间</p><nav>${[['overview', 'grid'], ['cards', 'key'], ['devices', 'device'], ['runtime', 'refresh'], ['logs', 'log']].map(([page, name]) => `<button class="nav-item" data-page="${page}">${icon(name)}${titles[page][0]}${page === 'overview' ? '<span class="nav-dot"></span>' : ''}</button>`).join('')}</nav><p class="nav-label secondary-label">管理</p><nav><button class="nav-item" data-page="settings">${icon('settings')}系统设置</button></nav><div class="sidebar-bottom"><div class="sidebar-status"><span class="status-dot"></span><div><strong>授权服务运行中</strong><small>数据由当前服务实时提供</small></div></div><button class="account" id="logout"><img class="avatar" src="/icon.png" alt=""><span><strong>${esc(state.user)}</strong><small>管理员</small></span>${icon('exit')}</button></div></aside><div class="main"><header class="topbar"><div class="breadcrumb">工作空间 <span>/</span> <strong id="breadcrumb-title">总览</strong></div><div class="topbar-right"><span class="live-label"><i></i> 服务在线</span><span class="topbar-divider"></span><img class="avatar small" src="/icon.png" alt=""><span>${esc(state.user)}</span></div></header><main class="content"><div class="page-heading"><div><div class="eyebrow">LICENSE CONSOLE</div><h1 id="page-title"></h1><p id="page-subtitle"></p></div><div class="heading-actions"><button class="button" id="refresh">${icon('refresh')} 刷新</button><button class="button primary" id="create">${icon('plus')} 生成卡密</button></div></div><div id="page-body"></div><footer class="content-footer"><span>抖音助手 授权管理平台</span><span id="updated">数据加载中</span></footer></main></div></div>`;
   document.querySelectorAll('[data-page]').forEach((button) => button.addEventListener('click', () => navigate(button.dataset.page)));
   document.querySelector('#refresh').addEventListener('click', () => load());
   document.querySelector('#create').addEventListener('click', () => createDialog());
@@ -70,6 +71,7 @@ async function load() {
     if (state.page === 'overview') { const [stats, cards] = await Promise.all([api('stats'), api('cards')]); html = overview(stats, cards); }
     else if (state.page === 'cards') { const result = await api(`cards?q=${encodeURIComponent(state.query)}&status=${state.filter}&page=${state.listPage}`); html = cardsPage(result); }
     else if (state.page === 'devices') html = devicesPage(await api('activations'));
+    else if (state.page === 'runtime') { const result = await api('runtime-config'); if (revision !== state.revision) return; state.runtimeConfig = result; html = runtimeConfigPage(result); }
     else if (state.page === 'logs') html = logsPage(await api(`logs?page=${state.listPage}&kind=${state.logKind}`));
     else html = settingsPage(await api('settings'));
     if (revision !== state.revision || !state.user) return;
@@ -108,6 +110,18 @@ function settingsPage(config) {
   return `<div class="settings-grid"><section class="panel"><div class="panel-heading"><div><h2>服务连接</h2><p>插件与验证服务的连接信息</p></div>${icon('shield')}</div><dl class="settings-details"><div><dt>应用</dt><dd>${esc(config.product)}</dd></div><div><dt>平台地址</dt><dd class="mono">${esc(config.publicUrl)}</dd></div><div><dt>激活接口</dt><dd class="mono">POST /api/v1/activate</dd></div><div><dt>验证接口</dt><dd class="mono">POST /api/v1/verify</dd></div><div><dt>在线复验间隔</dt><dd>${config.heartbeatSeconds / 60} 分钟</dd></div><div><dt>断网缓存上限</dt><dd>${config.leaseSeconds / 60} 分钟，且不超过卡密到期时间</dd></div><div><dt>签名算法</dt><dd>RSA-2048 / SHA-256</dd></div><div><dt>数据存储</dt><dd>SQLite · 持久化存储</dd></div></dl><div class="settings-footer">${icon('check')} 验证凭证包含设备码、随机数与有效期</div></section><section class="panel"><div class="panel-heading"><div><h2>管理员账户</h2><p>当前登录：${esc(config.username)}</p></div>${icon('settings')}</div><form id="password-form" class="settings-form"><label>当前密码<input type="password" name="currentPassword" autocomplete="current-password" required></label><label>新密码<input type="password" name="newPassword" autocomplete="new-password" minlength="12" maxlength="128" required placeholder="至少 12 个字符"></label><label>确认新密码<input type="password" name="confirmPassword" autocomplete="new-password" minlength="12" maxlength="128" required></label><div class="form-error" role="alert"></div><button class="button primary" type="submit">更新密码</button><p class="muted">密码更新后，所有管理员会话将退出。</p></form></section></div>`;
 }
 function bindPage() {
+  document.querySelector('#runtime-config-form')?.addEventListener('submit', publishRuntimeConfig);
+  document.querySelectorAll('[data-config-rollback]').forEach((button) => button.onclick = () => {
+    const revision = Number(button.dataset.configRollback), expected = state.runtimeConfig?.current?.revision ?? 0;
+    confirmDialog('回滚配置', `将历史版本 ${revision} 的内容重新发布为版本 ${expected + 1}，保留原历史记录并重新计算有效期。`, async () => {
+      await api('runtime-config/rollback', { revision, expected_revision: expected }); toast('回滚已发布为新版本'); await load();
+    });
+  });
+  document.querySelectorAll('[data-config-inspect]').forEach((button) => button.onclick = () => {
+    const item = state.runtimeConfig?.history.find((entry) => entry.revision === Number(button.dataset.configInspect));
+    if (!item) return;
+    modal(`配置版本 ${item.revision}`, `${item.min_version} 至 ${item.max_version || '后续兼容版本'} · ${date(item.issued_at, true)}`, `<div class="runtime-inspect">${runtimeSummary(item.content)}</div><div class="modal-actions"><button class="button" data-cancel>关闭</button></div>`);
+  });
   document.querySelectorAll('[data-create]').forEach((button) => button.onclick = createDialog);
   document.querySelectorAll('[data-navigate]').forEach((button) => button.onclick = () => navigate(button.dataset.navigate));
   document.querySelectorAll('[data-filter]').forEach((button) => button.onclick = () => { state.filter = button.dataset.filter; state.listPage = 1; load(); });
@@ -125,6 +139,45 @@ function bindPage() {
     catch (error) { form.querySelector('.form-error').textContent = error.message; }
     finally { button.disabled = false; }
   });
+}
+const runtimeTexts = [
+  ['quick_menu.title', '作品工具标题', '作品工具'],
+  ['quick_menu.subtitle', '作品工具副标题', '选择操作'],
+  ['quick_menu.unavailable', '无作品提示', '当前页面没有可操作的作品'],
+];
+const runtimeNumbers = [
+  ['quick_menu.dimmer', '作品工具背景遮罩', 0.40, 0.75, 0.52],
+  ['quick_menu.surface_dark', '作品工具深色底色', 0.85, 1.0, 0.94],
+  ['quick_menu.surface_light', '作品工具浅色底色', 0.85, 1.0, 0.96],
+  ['comment.surface_regular', '评论区模糊玻璃底色', 0.65, 0.95, 0.80],
+  ['comment.surface_clear', '评论区清透玻璃底色', 0.45, 0.85, 0.68],
+];
+function runtimeSummary(content) {
+  const rows = [...runtimeTexts.map(([key, label]) => [label, content.texts[key] ?? '使用插件内置文字']),
+    ...runtimeNumbers.map(([key, label]) => [label, content.defaults[key] ?? '使用插件内置参数']),
+    ['过滤关键词', content.rules['filter.keywords']?.join('、') || '无附加关键词']];
+  return `<dl class="settings-details">${rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
+}
+function runtimeConfigPage({ current, history }) {
+  const content = current?.content ?? { texts: {}, defaults: {}, rules: {} };
+  const expired = current && current.expires_at <= Date.now() / 1000;
+  return `<section class="panel"><div class="panel-heading"><div><h2>${current ? `当前发布 · 版本 ${current.revision}` : '尚未发布配置'}</h2><p>${current ? `${expired ? '已到期，客户端使用内置配置' : '有效至 ' + date(current.expires_at, true)} · 最低插件版本 ${esc(current.min_version)}` : '客户端继续使用内置配置，填写并发布后才会有可获取的版本。'}</p></div><span class="period-label">${current ? expired ? '已到期' : '已签名' : '未发布'}</span></div><div class="runtime-note">配置仅对主动开启热更新的有效授权客户端生效。过滤关键词还需要用户单独启用规则。留空文字或参数使用内置值；空关键词列表清除附加规则。</div></section>
+  <section class="panel"><div class="panel-heading"><div><h2>编辑下一版本</h2><p>仅支持以下字段，发布不会修改插件代码、账号或任意偏好设置。</p></div></div><form id="runtime-config-form" class="settings-form runtime-form"><fieldset><legend>界面文字</legend><div class="form-grid">${runtimeTexts.map(([key, label, fallback]) => `<label>${label}<input name="text:${key}" maxlength="80" value="${esc(content.texts[key] ?? '')}" placeholder="内置：${esc(fallback)}"></label>`).join('')}</div></fieldset><fieldset><legend>显示参数</legend><div class="form-grid">${runtimeNumbers.map(([key, label, min, max, fallback]) => `<label>${label}<input name="number:${key}" type="number" step="0.01" min="${min}" max="${max}" value="${esc(content.defaults[key] ?? '')}" placeholder="内置 ${fallback} · 范围 ${min}–${max}"><small>范围 ${min}–${max}，越大越不透明</small></label>`).join('')}</div></fieldset><fieldset><legend>可选过滤规则</legend><label>关键词，每行一项<textarea name="keywords" rows="5" maxlength="2050" placeholder="最多 50 项，每项最多 40 字">${esc((content.rules['filter.keywords'] ?? []).join('\n'))}</textarea></label><small>不会代替用户开启过滤规则；不填写表示清除本次附加关键词。</small></fieldset><fieldset><legend>发布范围与有效期</legend><div class="form-grid"><label>最低插件版本<input name="min_version" value="${esc(current?.min_version ?? '0.8.18')}" pattern="[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}" required></label><label>最高插件版本（选填）<input name="max_version" value="${esc(current?.max_version ?? '')}" placeholder="留空表示无上限"></label><label>有效天数<input name="ttl_days" type="number" min="1" max="30" value="${current ? (current.expires_at - current.issued_at) / 86400 : 7}" required></label><label>发布说明<input name="note" maxlength="200" placeholder="例如：提高浅色视频下的文字可读性"></label></div></fieldset><div class="form-error" role="alert"></div><button class="button primary" type="submit">${icon('check')} 发布版本 ${(current?.revision ?? 0) + 1}</button><span class="runtime-expected">基于版本 ${current?.revision ?? 0}；发布冲突时需刷新核对。</span></form></section>
+  <section class="panel"><div class="panel-heading"><div><h2>发布历史</h2><p>历史内容保持不变；回滚会发布新的更高序号。</p></div></div>${history.length ? `<div class="table-wrap"><table><thead><tr><th>版本</th><th>发布 / 到期</th><th>适用插件版本</th><th>发布说明</th><th>操作</th></tr></thead><tbody>${history.map((item) => `<tr><td><strong>版本 ${item.revision}</strong><small>${esc(item.created_by)}${item.rollback_from ? ` · 来自 ${item.rollback_from}` : ''}</small></td><td>${date(item.issued_at, true)}<small>至 ${date(item.expires_at, true)}</small></td><td>${esc(item.min_version)} – ${esc(item.max_version || '不限')}</td><td class="note-cell">${esc(item.note || '—')}</td><td><div class="card-actions"><button class="button compact" data-config-inspect="${item.revision}">查看内容</button><button class="button compact" data-config-rollback="${item.revision}">回滚为新版本</button></div></td></tr>`).join('')}</tbody></table></div>` : empty('暂无发布历史', '发布后可在这里查看内容并回滚。')}</section>`;
+}
+async function publishRuntimeConfig(event) {
+  event.preventDefault();
+  const form = event.currentTarget, fields = new FormData(form), error = form.querySelector('.form-error');
+  const content = { texts: {}, defaults: {}, rules: {} };
+  for (const [key] of runtimeTexts) { const value = fields.get(`text:${key}`).trim(); if (value) content.texts[key] = value; }
+  for (const [key] of runtimeNumbers) { const value = fields.get(`number:${key}`).trim(); if (value) content.defaults[key] = Number(value); }
+  content.rules['filter.keywords'] = fields.get('keywords').split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+  const input = { content, min_version: fields.get('min_version').trim(), max_version: fields.get('max_version').trim(),
+    ttl_days: Number(fields.get('ttl_days')), expected_revision: state.runtimeConfig?.current?.revision ?? 0, note: fields.get('note').trim() };
+  const button = form.querySelector('[type=submit]'); button.disabled = true; error.textContent = '';
+  try { await api('runtime-config', input); toast('配置已签名并发布'); await load(); }
+  catch (failure) { error.textContent = failure.message; }
+  finally { button.disabled = false; }
 }
 function closeModal() { modalRoot.innerHTML = ''; document.body.style.overflow = ''; document.removeEventListener('keydown', modalKey); if (modalRoot.returnFocus?.isConnected) modalRoot.returnFocus.focus(); }
 function modalKey(event) {

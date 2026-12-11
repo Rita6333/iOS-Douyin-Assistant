@@ -10,6 +10,7 @@
 - 管理员可续期、启停、删除卡密，解绑单台设备、重置全部绑定，查看激活与操作日志。
 - 管理员密码使用 scrypt 哈希，登录使用 HttpOnly / SameSite 会话，管理写操作检查 Origin 与 CSRF 令牌。
 - 插件接收 RSA-2048 / SHA-256 签名的授权凭证，核对应用、设备码、请求随机数及卡密有效期。私钥仅保存在服务器。
+- 配置热更新可发布界面文字、限定范围的透明度参数及可选过滤关键词，保留不可变历史与回滚记录。
 
 ## 本地运行
 
@@ -54,6 +55,45 @@ IP 连接使用独立的 Network.framework TLS 传输，避免宿主应用的 AT
 `POST /api/v1/verify` 使用 `Authorization: Bearer <activation_token>`，正文为 `device` 和全新 `nonce`。授权失败也返回已签名的状态；客户端不会仅凭未签名的响应内容授予或撤销授权。
 
 `GET /api/health` 用于健康检查。`GET /api/v1/config` 提供公开接入信息；客户端内置公钥，不能自动信任网络返回的新公钥。
+
+## 配置热更新
+
+管理控制台侧栏的“配置热更新”提供文字输入、参数范围、逐行关键词、适用版本和 1–30 天有效期编辑。初始数据库没有发布版本，客户端收到 `manifest:null`；安装或升级服务不会自动发布配置。需要管理员明确点击发布。仅主动开启热更新的客户端使用已验证配置，关键词规则还需用户单独启用。
+
+每次发布必须基于页面读取到的当前版本序号，服务端在 SQLite 写事务内检查 `expected_revision`。发生并发修改时返回 `409`，刷新并核对后再发布。回滚复制历史内容为新的更高版本序号，以当前时间重新计算原有效期；历史记录不改写、不删除。历史、说明、发布人、来源版本和操作日志均可查看。过期版本不会自动续期，客户端按签名有效期回落内置配置。
+
+公开接口 `POST /api/v1/runtime-config` 请求仅为 `{"version":"0.8.18"}`，无需设备码、卡密或令牌，返回 `{"manifest":null}` 或当前签名凭证。配置凭证格式为 `DKC1.<base64url JSON>.<base64url RSA-SHA256 签名>`，签名覆盖前两段（含点），与 `DK1` 授权凭证隔离。客户端只信任内置公钥，自行验证版本范围、有效期及防回退状态。
+
+管理接口沿用登录会话、Origin 和 CSRF 检查：
+
+- `GET /api/admin/runtime-config`：返回 `{current,history}`。
+- `POST /api/admin/runtime-config`：发布 `{content,min_version,max_version,ttl_days,expected_revision,note}`，成功返回新 `{current,history}`。
+- `POST /api/admin/runtime-config/rollback`：提交 `{revision,expected_revision}`，将历史内容作为新版本发布。
+
+配置 `content` 必须恰含 `texts`、`defaults`、`rules` 三个对象。未填写项使用插件内置值，空对象或空关键词列表可清除附加覆盖。只允许以下字段；未知字段、类型转换或越界值会拒绝整个发布：
+
+| 字段 | 范围 |
+| --- | --- |
+| `texts.quick_menu.title`、`quick_menu.subtitle`、`quick_menu.unavailable` | 每项非空单行文字，去除首尾空白，最多 80 个 UTF-16 单元 |
+| `defaults.quick_menu.dimmer` | 0.40–0.75 |
+| `defaults.quick_menu.surface_dark`、`quick_menu.surface_light` | 0.85–1.0 |
+| `defaults.comment.surface_regular` | 0.65–0.95 |
+| `defaults.comment.surface_clear` | 0.45–0.85 |
+| `rules.filter.keywords` | 最多 50 项，每项非空单行、去除首尾空白，最多 40 个 UTF-16 单元 |
+
+内容 JSON 最多 6144 UTF-8 字节，签名凭证最多 12288 字符。版本号使用无前导零的三段数字，每段 0–9999，最低版本不得低于 `0.8.18`；最高版本可留空，填写时不得低于最低版本。发布说明最多 200 字。配置不能携带网址、代码、选择器、任意偏好或设备授权数据。
+
+### 已有服务升级清单
+
+本节仅说明升级步骤；代码实现不会自动连接或更新生产服务。
+
+1. 先在本地运行 `node --test test/*.test.mjs`，确认当前版本测试通过。备份现有服务代码及完整数据目录；SQLite 备份按下文要求执行。
+2. 同步 `server.mjs`、`store.mjs`、新增的 `runtime-config.mjs` 以及 `public/` 中更新的 `app.js`、`style.css`。保留其余服务依赖；不能只复制 `server.mjs` 而漏掉新增模块。
+3. 保留现有配置文件、SQLite 数据库、`hash-secret`、`signing-private.pem` 和 `signing-public.pem`，不要用开发数据覆盖生产数据或重新生成密钥。平台启动时仅创建缺少的配置历史表，已有卡密、绑定和管理员继续保留。
+4. 在维护窗口重启现有 `douyin-license.service`，检查服务日志、健康接口与管理员登录。检查“配置热更新”页：没有历史发布时应显示未发布，公开接口返回 `manifest:null`；已有历史须保留。
+5. 核对后再由管理员填写并发布实际配置。服务代码升级本身不发布配置；回退代码前保留数据库的新表和历史，勿删除或重用版本序号。
+
+此升级无需执行 `deploy/provision.sh`，无需重新申请证书、改动 Nginx 或重建数据目录。重新运行部署初始化和证书配置不是配置热更新升级步骤的一部分。
 
 ## 当前生产部署
 

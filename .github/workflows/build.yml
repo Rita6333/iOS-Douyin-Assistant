@@ -45,6 +45,15 @@ jobs:
           clang -fobjc-arc -fmodules -framework Foundation -Isrc/Shared -Isrc/Debug '-DDK_VERSION=@"test"' .github/tests/runtime-log-tests.m src/Shared/DKRuntimeLoadGuard.m -o "$RUNNER_TEMP/dykiller-log-tests"
           "$RUNNER_TEMP/dykiller-log-tests"
 
+      - name: Test automatic spark scheduling and delivery
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/DY778 .github/tests/auto-spark-policy-tests.c -o "$RUNNER_TEMP/auto-spark-policy-tests"
+          "$RUNNER_TEMP/auto-spark-policy-tests"
+          clang -fobjc-arc -fblocks -fmodules -framework Foundation -I.github/tests/auto-spark-fixtures -Isrc/Features/DY778 -Isrc/License .github/tests/auto-spark-engine-tests.m src/Features/DY778/DY778AutoSparkTemplate.m -o "$RUNNER_TEMP/auto-spark-engine-tests"
+          "$RUNNER_TEMP/auto-spark-engine-tests"
+          clang -fobjc-arc -fmodules -framework Foundation -Isrc/Features/DY778 .github/tests/auto-spark-template-tests.m src/Features/DY778/DY778AutoSparkTemplate.m -o "$RUNNER_TEMP/auto-spark-template-tests"
+          "$RUNNER_TEMP/auto-spark-template-tests"
+
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -57,6 +66,21 @@ jobs:
           "$RUNNER_TEMP/license-crypto-tests" "$RUNNER_TEMP/license-fixture"
           clang -fobjc-arc -fblocks -fmodules -framework Foundation -framework Security -framework Network -framework CFNetwork -Isrc/License .github/tests/license-transport-tests.m src/License/DKLicenseTransport.m -o "$RUNNER_TEMP/license-transport-tests"
           "$RUNNER_TEMP/license-transport-tests"
+
+      - name: Test signed runtime config and lifecycle
+        run: |
+          node .github/tests/runtime-config-fixture.mjs "$RUNNER_TEMP/runtime-config-fixture"
+          clang -fobjc-arc -fblocks -fmodules -framework Foundation -framework Security -Isrc/RuntimeConfig .github/tests/runtime-config-policy-tests.m src/RuntimeConfig/DKRuntimeConfigPolicy.m -o "$RUNNER_TEMP/runtime-config-policy-tests"
+          "$RUNNER_TEMP/runtime-config-policy-tests" "$RUNNER_TEMP/runtime-config-fixture"
+          clang -fobjc-arc -fblocks -fmodules -framework Foundation -framework Security -I.github/tests/auto-spark-fixtures -Isrc/RuntimeConfig -Isrc/License .github/tests/runtime-config-engine-tests.m src/RuntimeConfig/DKRuntimeConfigPolicy.m -o "$RUNNER_TEMP/runtime-config-engine-tests"
+          "$RUNNER_TEMP/runtime-config-engine-tests" "$RUNNER_TEMP/runtime-config-fixture"
+
+      - name: Test message studio calendar dates
+        run: |
+          clang -fobjc-arc -fmodules -framework Foundation -Isrc/Features/MessageStudio .github/tests/message-studio-date-tests.m src/Features/MessageStudio/DKMessageStudioDatePolicy.m -o "$RUNNER_TEMP/message-studio-date-tests"
+          "$RUNNER_TEMP/message-studio-date-tests"
+          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/MessageStudio .github/tests/message-studio-row-tests.c -o "$RUNNER_TEMP/message-studio-row-tests"
+          "$RUNNER_TEMP/message-studio-row-tests"
 
       - name: Check initializer guards
         run: |

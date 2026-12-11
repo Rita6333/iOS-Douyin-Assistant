@@ -5,8 +5,10 @@
 #import "DKGlassFlexView.h"
 #import "DKPrompt.h"
 #import "DKRuntimeLog.h"
+#import "DKRuntimeConfig.h"
 
 @interface DKQuickMenuTile : UIView
+@property(nonatomic, strong) UIView *surface;
 @property(nonatomic, strong) DKGlassFlexView *glass;
 @property(nonatomic, strong) UIButton *button;
 @end
@@ -14,6 +16,14 @@
 @implementation DKQuickMenuTile
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
+        // A stable surface keeps bright video details from competing with the tile labels.
+        _surface = [UIView new];
+        _surface.userInteractionEnabled = NO;
+        _surface.layer.cornerRadius = 22.0;
+        _surface.layer.cornerCurve = kCACornerCurveContinuous;
+        _surface.layer.borderWidth = 0.5;
+        _surface.alpha = 0.0;
+        [self addSubview:_surface];
         _glass = [[DKGlassFlexView alloc] initWithEffect:nil];
         _glass.userInteractionEnabled = NO;
         if (@available(iOS 26.0, *)) {
@@ -28,6 +38,7 @@
 }
 - (void)layoutSubviews {
     [super layoutSubviews];
+    self.surface.frame = self.bounds;
     self.glass.frame = self.bounds;
     self.button.frame = self.bounds;
 }
@@ -61,7 +72,7 @@ static __weak DKQuickActionsController *gQuickActionsMenu;
     self.view.backgroundColor = UIColor.clearColor;
     self.view.accessibilityViewIsModal = YES;
     self.dimmer = [UIView new];
-    self.dimmer.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.18];
+    self.dimmer.backgroundColor = [UIColor colorWithWhite:0.0 alpha:DKRuntimeConfigNumber(@"quick_menu.dimmer", 0.52)];
     self.dimmer.alpha = 0.0;
     [self.view addSubview:self.dimmer];
     [self.dimmer addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(closeMenu)]];
@@ -72,7 +83,7 @@ static __weak DKQuickActionsController *gQuickActionsMenu;
     [self.view addSubview:self.content];
 
     self.heading = [UILabel new];
-    self.heading.text = @"作品工具";
+    self.heading.text = DKRuntimeConfigText(@"quick_menu.title", @"作品工具");
     self.heading.textColor = UIColor.whiteColor;
     self.heading.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
     self.heading.adjustsFontForContentSizeCategory = YES;
@@ -83,7 +94,8 @@ static __weak DKQuickActionsController *gQuickActionsMenu;
     self.heading.layer.shadowOffset = CGSizeMake(0.0, 1.0);
     [self.content addSubview:self.heading];
     self.status = [UILabel new];
-    self.status.text = self.snapshot ? @"选择操作" : @"当前页面没有可操作的作品";
+    self.status.text = self.snapshot ? DKRuntimeConfigText(@"quick_menu.subtitle", @"选择操作") :
+        DKRuntimeConfigText(@"quick_menu.unavailable", @"当前页面没有可操作的作品");
     self.status.textColor = UIColor.whiteColor;
     self.status.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1];
     self.status.adjustsFontForContentSizeCategory = YES;
@@ -121,7 +133,7 @@ static __weak DKQuickActionsController *gQuickActionsMenu;
         tile.button.titleLabel.adjustsFontForContentSizeCategory = YES;
         tile.button.tag = index;
         tile.button.enabled = index >= 4 || DKQuickMediaActionAvailable(self.snapshot, (DKQuickMediaAction)index);
-        if (!tile.button.enabled) tile.button.alpha = 0.4;
+        if (!tile.button.enabled) tile.button.alpha = 0.58;
         if (index == 1) tile.button.accessibilityHint = @"下载后可存储到文件";
         [tile.button addTarget:self action:@selector(chooseAction:) forControlEvents:UIControlEventTouchUpInside];
         [self.content addSubview:tile];
@@ -133,6 +145,8 @@ static __weak DKQuickActionsController *gQuickActionsMenu;
     self.tiles = tiles;
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(sceneWillDeactivate:)
                                                name:UISceneWillDeactivateNotification object:self.scene];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(runtimeConfigChanged)
+                                               name:DKRuntimeConfigChangedNotification object:nil];
 }
 
 - (void)viewDidLayoutSubviews {
@@ -167,11 +181,35 @@ static __weak DKQuickActionsController *gQuickActionsMenu;
 }
 
 - (void)updateMaterials:(BOOL)visible {
+    BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    CGFloat opacity = DKRuntimeConfigNumber(dark ? @"quick_menu.surface_dark" : @"quick_menu.surface_light", dark ? 0.94 : 0.96);
+    self.dimmer.backgroundColor = [UIColor colorWithWhite:0.0 alpha:DKRuntimeConfigNumber(@"quick_menu.dimmer", 0.52)];
+    UIColor *surface = [UIColor colorWithWhite:dark ? 0.075 : 1.0 alpha:opacity];
+    UIColor *border = dark ? [UIColor colorWithWhite:1.0 alpha:0.18] : [UIColor colorWithWhite:0.0 alpha:0.12];
+    UIColor *foreground = dark ? UIColor.whiteColor : [UIColor colorWithWhite:0.08 alpha:1.0];
+    for (DKQuickMenuTile *tile in self.tiles) {
+        tile.surface.backgroundColor = surface;
+        tile.surface.layer.borderColor = border.CGColor;
+        tile.surface.alpha = visible ? 1.0 : 0.0;
+        UIButtonConfiguration *configuration = tile.button.configuration;
+        configuration.baseForegroundColor = foreground;
+        tile.button.configuration = configuration;
+        tile.button.tintColor = foreground;
+    }
     if (@available(iOS 26.0, *)) {
         for (DKQuickMenuTile *tile in self.tiles) {
             tile.glass.effect = visible ? DKGlassTabBarMakeEffect(self.traitCollection.userInterfaceStyle, YES) : nil;
         }
     }
+}
+
+- (void)runtimeConfigChanged {
+    if (self.closing) return;
+    self.heading.text = DKRuntimeConfigText(@"quick_menu.title", @"作品工具");
+    self.status.text = self.snapshot ? DKRuntimeConfigText(@"quick_menu.subtitle", @"选择操作") :
+        DKRuntimeConfigText(@"quick_menu.unavailable", @"当前页面没有可操作的作品");
+    if (self.didAnimateIn) [self updateMaterials:YES];
+    [self.view setNeedsLayout];
 }
 
 - (void)viewDidAppear:(BOOL)animated {

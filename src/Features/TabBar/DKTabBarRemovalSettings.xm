@@ -21,7 +21,7 @@ static NSString *DKBottomBarRowInfo(NSString *tabID, NSString *title) {
         return @"开启后从首页底栏移除「商城」，勾选后立即生效。仅部分账号的底栏有「商城」，没有时开启无影响。";
     }
     if ([tabID isEqualToString:@"homepage_profile"]) {
-        return @"开启后从首页底栏移除「我」，勾选后立即生效。抖音设置页（含 Douyin-Assistant 设置）通常经「我 → ≡ → 设置」进入，"
+        return @"开启后从首页底栏移除「我」，勾选后立即生效。抖音设置页（含抖音助手设置）通常经「我 → ≡ → 设置」进入，"
                @"移除前请确认还有其他入口。";
     }
     return [NSString stringWithFormat:@"开启后从首页底栏移除「%@」，勾选后立即生效。", title];

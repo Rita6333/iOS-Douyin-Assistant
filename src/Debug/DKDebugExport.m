@@ -139,9 +139,9 @@ static NSString *DKModeName(DKDebugExportMode mode) {
 
 static NSString *DKReadme(DKDebugExportContext *context, DKDebugExportMode mode) {
     NSMutableString *text = [NSMutableString string];
-    [text appendString:@"Douyin-Assistant Debug Export\n"];
+    [text appendString:@"抖音助手诊断导出\n"];
     [text appendFormat:@"Generated: %@\n", context.metadata[@"generatedAt"] ?: @""];
-    [text appendFormat:@"Douyin-Assistant: %@\n", DK_VERSION];
+    [text appendFormat:@"抖音助手：%@\n", DK_VERSION];
     [text appendFormat:@"Bundle: %@\n", context.metadata[@"bundleIdentifier"] ?: @""];
     [text appendFormat:@"App: %@ %@ (%@)\n",
      context.metadata[@"bundleName"] ?: @"", context.metadata[@"appVersion"] ?: @"",

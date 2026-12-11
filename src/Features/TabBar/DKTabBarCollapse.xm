@@ -162,7 +162,7 @@ void DKTabBarCollapseDetach(void) {
         DKSettingsOnChange(item, ^{ DKGlassTabBarRefresh(); });
         return DKSettingsWithInfo(item,
             @"上滑时底栏收缩为一颗液态玻璃圆键，可选左侧、右侧或屏幕水平中心。"
-            @"圆键显示当前页面的图标，略微下滑或点圆键展开。"
+            @"圆键显示当前页面的图标，略微下滑或点圆键展开，收起与展开均有形变过渡。"
             @"三段式底栏的闪电、飞机和头像随主胶囊一起收起。系统收缩入口不可用时自动使用独立圆键。"
             @"收缩后圆键以外的位置不拦截点击。需开启「悬浮玻璃底栏」，仅 iPhone 可用。");
     });

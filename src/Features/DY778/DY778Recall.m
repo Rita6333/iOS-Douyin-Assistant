@@ -2100,7 +2100,7 @@ static id DY778ChatSectionsHook(id provider, SEL selector) {
         void (^changed)(BOOL) = ^(BOOL on) {
             id activeProvider = weakProvider; if (![account isEqual:DY778CurrentAccountID()] || ![conversation isEqual:DY778ChatConversationID(activeProvider)]) return;
             UIViewController *source = DY778Read(DY778Read(activeProvider, @"context"), @"hostViewController");
-            if (!DY778Bool(@"recall.enabled")) { DY778Write(weakToggle, @"isOn", @NO); DY778ShowNotice(source ?: DY778TopController(), @"先开启防撤回", @"请到 Douyin-Assistant → 消息与聊天 → 消息防撤回与留存开启总开关。首次开启后，所有聊天默认生效，也可以在这里单独关闭。"); return; }
+            if (!DY778Bool(@"recall.enabled")) { DY778Write(weakToggle, @"isOn", @NO); DY778ShowNotice(source ?: DY778TopController(), @"先开启防撤回", @"请到抖音助手 → 消息与聊天 → 消息防撤回与留存开启总开关。首次开启后，所有聊天默认生效，也可以在这里单独关闭。"); return; }
             DY778SetConversationRecallEnabled(conversation, on); DY778Write(weakToggle, @"isOn", @(on)); DY778Toast(on ? @"此聊天已开启防撤回" : @"此聊天已关闭防撤回");
         };
         if (DY778Write(toggle, @"manualSwitchChanged", changed)) [items addObject:toggle];

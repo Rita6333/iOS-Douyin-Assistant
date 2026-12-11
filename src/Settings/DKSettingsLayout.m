@@ -347,27 +347,44 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeyRelatedBarOffset, @"ic_doublearrowup_outlined_20"),
         ]),
         DKSection(@"扩展页面", @[
-            DKLink(@"扩展主题与重置", @"ic_magic_outlined_20", DKSettingsLinkModuleAppearance),
+            DKLink(@"设置页主题与重置", @"ic_magic_outlined_20", DKSettingsLinkModuleAppearance),
         ]),
     ]);
 
-    DKSettingsPage *glass = [[DKSettingsPage alloc] initWithTitle:@"液态玻璃 (iOS26+)"
-                                                             icon:@"ic_rectangleonrectangleup_outlined_20"
-                                                       identifier:DKKeySettingsPageGlass
-                                                         sections:@[
-        DKSection(@"顶栏", @[
+    // Mixed-version features share one destination. Only individual glass rows carry the iOS 26 lock.
+    DKSettingsPage *appearanceActions = DKNotedPage(@"外观与快捷操作", @"ic_rectangleonrectangleup_outlined_20",
+        @"DYKillerPageAppearanceActions", @"液态玻璃与视频快捷交互统一在此设置，按使用位置分组。液态玻璃需要 iOS 26；帧率、唱片交互、互动圆底与进度条宠物按各自支持范围使用。", @[
+        DKSection(@"顶栏与帧率", @[
             DKRow(DKKeyTopBarGlass, @"ic_module_outlined_20"),
             DKRow(DKKeyTopBarGlassHeight, @"ic_zoomout_outlined_20"),
             DKRow(DKKeyTopBarGlassLength, @"ic_zoomoutrectangle_outlined"),
+            DKRow(DKKeyTopBarFPSBadge, @"ic_playertime_outlined_20"),
+            DKRow(DKKeyTopBarFPSColorMode, @"ic_magic_outlined_20"),
         ]),
-        DKSection(@"底栏", @[
+        DKSection(@"底栏与快捷按钮", @[
             DKRow(DKKeyGlassTabBar, @"ic_module_outlined_20"),
+            DKRow(DKKeyGlassTabBarTriPod, @"ic_module_outlined_20"),
             DKRow(DKKeyGlassTabBarCapsuleHeight, @"ic_zoomout_outlined_20"),
             DKRow(DKKeyGlassTabBarCapsuleLength, @"ic_zoomoutrectangle_outlined"),
             DKRow(DKKeyGlassTabBarPlusSize, @"ic_camera_outlined"),
             DKRow(DKKeyGlassTabBarCollapse, @"ic_squaresplit_outlined_20"),
             DKRow(DKKeyGlassTabBarCollapseHideDot, @"ic_bellslash_outlined"),
             DKRow(DKKeyGlassTabBarPadPosition, @"ic_squaresplit_outlined_20"),
+        ]),
+        DKSection(@"互动按钮圆底", @[
+            DKRow(DKKeyInteractionGlass, @"ic_collection_outlined_20"),
+        ]),
+        DKSection(@"音乐唱片与弧形菜单", @[
+            DKRow(DKKeyDiscRadialMenu, @"ic_quaver_outlined_20"),
+            DKRow(DKKeyDiscMenuStyle, @"ic_magic_outlined_20"),
+            DKRow(DKKeyDiscTapClean, @"ic_eyeslash_outlined_20"),
+            DKRow(DKKeyDiscDragTrailStyle, @"ic_pensketch_outlined_20"),
+            DKRow(DKKeyDiscParticles, @"ic_star_outlined_20"),
+        ]),
+        DKSection(@"进度条宠物", @[
+            DKRow(DKKeyProgressPet, @"ic_playertime_outlined_20"),
+            DKRow(DKKeyProgressPetStyle, @"ic_magic_outlined_20"),
+            DKRow(DKKeyProgressPetIcon, @"ic_image_outlined_20"),
         ]),
         DKSection(@"音频可视化", @[
             DKRow(DKKeyAudioVizPosition, @"ic_playbackquaver_outlined"),
@@ -408,7 +425,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeyTipsGlass, @"ic_msg_outlined_20"),
             DKRow(DKKeyMediaSaveGlass, @"ic_boxarrowdown_outlined"),
         ]),
-    ]];
+    ]);
 
     DKSettingsPage *enhance = DKPage(@"播放信息与手势", @"ic_squaresplit_outlined_20", @[
         DKSection(@"视频", @[
@@ -532,6 +549,9 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
     ]);
 
     DKSettingsPage *tools = DKPage(@"插件工具", @"ic_gearsimplify_outlined_20", @[
+        DKSection(@"配置更新", @[
+            DKRow(DKKeyRuntimeConfigSettings, @"ic_circlearrowin_outlined_20"),
+        ]),
         DKSection(@"快捷入口", @[
             DKRow(DKKeyProfileSettingsEntry, @"ic_gearsimplify_outlined_20"),
             DKRow(DKKeyProfileSettingsEntryPosition, @"ic_location_outlined_20"),
@@ -568,27 +588,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
         DKSectionWithFooter(@"重置", @"所有设置回到默认，自定义图标一起清除；重置前会自动快照，可以撤销。", @[
             DKRow(DKKeyBackupReset, @"ic_trash_outlined_20"),
-        ]),
-    ]);
-
-    DKSettingsPage *videoShowcase = DKPage(@"视频快捷交互", @"ic_magic_outlined_20", @[
-        DKSection(@"顶栏帧率、三段底栏与互动玻璃", @[
-            DKRow(DKKeyTopBarFPSBadge, @"ic_playertime_outlined_20"),
-            DKRow(DKKeyTopBarFPSColorMode, @"ic_magic_outlined_20"),
-            DKRow(DKKeyGlassTabBarTriPod, @"ic_module_outlined_20"),
-            DKRow(DKKeyInteractionGlass, @"ic_collection_outlined_20"),
-        ]),
-        DKSection(@"音乐唱片交互盘与弧形菜单", @[
-            DKRow(DKKeyDiscRadialMenu, @"ic_quaver_outlined_20"),
-            DKRow(DKKeyDiscMenuStyle, @"ic_magic_outlined_20"),
-            DKRow(DKKeyDiscTapClean, @"ic_eyeslash_outlined_20"),
-            DKRow(DKKeyDiscDragTrailStyle, @"ic_pensketch_outlined_20"),
-            DKRow(DKKeyDiscParticles, @"ic_star_outlined_20"),
-        ]),
-        DKSection(@"进度条奔跑小宠物", @[
-            DKRow(DKKeyProgressPet, @"ic_playertime_outlined_20"),
-            DKRow(DKKeyProgressPetStyle, @"ic_magic_outlined_20"),
-            DKRow(DKKeyProgressPetIcon, @"ic_image_outlined_20"),
         ]),
     ]);
 
@@ -638,6 +637,9 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
     ]);
 
     DKSettingsPage *messages = DKPage(@"消息与聊天", @"ic_msgheart_outlined_20", @[
+        DKSection(@"消息主页", @[
+            DKRow(DKKeyMessageStudioSettings, @"ic_magic_outlined_20"),
+        ]),
         DKSection(@"私信留存、雷达与火花", @[
             DKRow(DKKeyDY778Recall, @"ic_msg_outlined_20"),
             DKRow(DKKeyDY778EditHistory, @"ic_pensketch_outlined_20"),
@@ -660,7 +662,10 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
     ]);
 
-    DKSettingsPage *profileTools = DKPage(@"主页数字与列表整理", @"ic_user_outlined_20", @[
+    DKSettingsPage *profileTools = DKPage(@"个人主页与列表整理", @"ic_user_outlined_20", @[
+        DKSection(@"主页样式", @[
+            DKRow(DKKeyProfileStudioSettings, @"ic_magic_outlined_20"),
+        ]),
         DKSection(@"显示与整理", @[
             DKRow(DKKeyDY778DisplayStats, @"ic_user_outlined_20"),
             DKRow(DKKeyDY778ListClear, @"ic_trash_outlined_20"),
@@ -721,10 +726,10 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
 
     return @[
         DKSection(@"界面与外观", @[
-            glass, appearance, interface, floatAndBadge
+            appearanceActions, appearance, interface, floatAndBadge
         ]),
         DKSection(@"视频与播放", @[
-            videoShowcase, playbackUIExt, enhance
+            playbackUIExt, enhance
         ]),
         DKSection(@"媒体与复制", @[
             media, parseDownload
@@ -735,7 +740,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         DKSection(@"隐私与过滤", @[
             privacySecurity, filter
         ]),
-        [[DKSettingsSection alloc] initWithHeader:@"Douyin-Assistant" footer:kDKDisclaimer
+        [[DKSettingsSection alloc] initWithHeader:@"抖音助手" footer:kDKDisclaimer
                                              rows:@[ tools, backup, author ]],
     ];
 }
@@ -778,7 +783,7 @@ static NSArray<DKSettingsLayoutEntry *> *DKLayoutEntries(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         NSMutableArray<DKSettingsLayoutEntry *> *list = [NSMutableArray array];
-        DKCollectEntries(DKSettingsLayoutMain(), @"Douyin-Assistant", list);
+        DKCollectEntries(DKSettingsLayoutMain(), @"抖音助手", list);
         entries = [list copy];
     });
     return entries;

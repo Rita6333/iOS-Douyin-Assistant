@@ -2,6 +2,7 @@
 #import "DKLicenseCrypto.h"
 #import "DKLicenseConfig.h"
 #import "DKLicenseTransport.h"
+#import "DKRuntimeConfig.h"
 #import <UIKit/UIKit.h>
 #import <Security/Security.h>
 #import <CommonCrypto/CommonDigest.h>
@@ -60,6 +61,10 @@ static void DKLicenseLoad(void) {
     });
 }
 NSString *DKLicenseDeviceCode(void) { DKLicenseLoad(); @synchronized (gState) { return gState[@"device"] ?: @""; } }
+NSString *DKLicenseCurrentCard(void) {
+    DKLicenseLoad();
+    @synchronized (gState) { return [gState[@"card"] isKindOfClass:NSString.class] ? gState[@"card"] : @""; }
+}
 static NSTimeInterval DKLicenseEffectiveTime(void) {
     NSTimeInterval wall = NSDate.date.timeIntervalSince1970;
     return gAnchorServerTime ? MAX(wall, gAnchorServerTime + MAX(0, NSProcessInfo.processInfo.systemUptime - gAnchorUptime)) : wall;
@@ -97,7 +102,7 @@ static void DKLicenseRequest(NSString *card, void (^completion)(BOOL, NSString *
     if (!gPersistent || !DK_LICENSE_SERVER_URL.length || !DK_LICENSE_PUBLIC_KEY.length) { if (completion) completion(NO, DKLicenseStatusText()); return; }
     NSString *token;
     @synchronized (gState) { token = gState[@"token"]; }
-    if (!card && ![token isKindOfClass:NSString.class]) { if (completion) completion(NO, @"请先输入卡密激活"); return; }
+    if (!card && ![token isKindOfClass:NSString.class]) { if (completion) completion(NO, @"请先输入卡密"); return; }
     NSString *nonce = DKRandomHex(32);
     if (!nonce) { if (completion) completion(NO, @"暂时无法创建验证请求"); return; }
     NSURL *url = [NSURL URLWithString:[DK_LICENSE_SERVER_URL stringByAppendingString:card ? @"/api/v1/activate" : @"/api/v1/verify"]];
@@ -122,7 +127,11 @@ static void DKLicenseRequest(NSString *card, void (^completion)(BOOL, NSString *
                     } else {
                         gAnchorServerTime = [payload[@"issued_at"] doubleValue]; gAnchorUptime = NSProcessInfo.processInfo.systemUptime;
                         if (active) {
-                            if (card) gState[@"token"] = body[@"activation_token"];
+                            if (card) {
+                                gState[@"token"] = body[@"activation_token"];
+                                // Keep the successfully validated card in the existing device-only Keychain item.
+                                gState[@"card"] = [card stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+                            }
                             gState[@"receipt"] = body[@"receipt"]; gState[@"last_seen"] = @(DKLicenseEffectiveTime());
                             gPayload = payload;
                             success = DKLicenseSave() && DKLicenseIsAuthorized();
@@ -198,6 +207,7 @@ void DKLicenseStart(void) {
     dispatch_once(&once, ^{
         DKLicenseFeaturesEnabledAtLaunch();
         dispatch_async(dispatch_get_main_queue(), ^{
+            DKRuntimeConfigStart();
             [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
                 if (!gLaunchPromptPresented && !gLaunchPromptScheduled) {
                     gLaunchPromptScheduled = YES;

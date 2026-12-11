@@ -9,6 +9,7 @@
 #import "DKGlassGuard.h"
 #import "DKKeys.h"
 #import "DKRuntimeLog.h"
+#import "DKRuntimeConfig.h"
 #import "DKSettings.h"
 #import "DKUtils.h"
 #import "DKViewAdjust.h"
@@ -50,6 +51,7 @@ static char kCoverSweepKey;
 static char kCoverSweepOwnerKey;
 static char kGlassShapeKey;
 static char kGlassRadiusKey;
+static char kGlassReadabilitySurfaceKey;
 static char kPanelHostStateKey;
 static char kPanelBindingKey;
 static NSUInteger gCoverSweepGeneration = 1;
@@ -245,6 +247,10 @@ static UIColor *DKCommentGlassTint(BOOL clear, UIUserInterfaceStyle style) {
     return clear ? DKGlassTintForStyle(style) : nil;
 }
 
+// Keep text legible over bright video while retaining a lighter Clear material.
+// The surface belongs to our glass shell, so detaching it restores the host unchanged.
+static void DKSyncGlassReadability(UIVisualEffectView *glass, BOOL clear, UIUserInterfaceStyle style);
+
 static UIGlassEffect *DKMakeCommentGlassEffect(BOOL clear, UIUserInterfaceStyle style)
     API_AVAILABLE(ios(26.0)) {
     UIGlassEffect *effect = [UIGlassEffect effectWithStyle:
@@ -312,6 +318,7 @@ static void DKApplyGlassStyle(UIUserInterfaceStyle style, BOOL animated) API_AVA
 
     NSMutableArray<UIVisualEffectView *> *restyle = [NSMutableArray array];
     for (UIVisualEffectView *glass in carriers) {
+        DKSyncGlassReadability(glass, clear, style);
         if (glass.overrideUserInterfaceStyle != override) {
             glass.overrideUserInterfaceStyle = override;
         }
@@ -471,6 +478,23 @@ typedef NS_ENUM(NSUInteger, DKGlassShape) {
     DKGlassShapeBarRounded,
 };
 
+static void DKSyncGlassReadability(UIVisualEffectView *glass, BOOL clear, UIUserInterfaceStyle style) {
+    UIView *surface = objc_getAssociatedObject(glass, &kGlassReadabilitySurfaceKey);
+    if (!surface) return;
+    NSNumber *shape = objc_getAssociatedObject(glass, &kGlassShapeKey);
+    NSNumber *radius = objc_getAssociatedObject(glass, &kGlassRadiusKey);
+    BOOL field = shape.unsignedIntegerValue == DKGlassShapeField;
+    CGFloat alpha = field ? (clear ? 0.18 : 0.26) :
+        DKRuntimeConfigNumber(clear ? @"comment.surface_clear" : @"comment.surface_regular", clear ? 0.68 : 0.80);
+    UIColor *color = [UIColor colorWithWhite:style == UIUserInterfaceStyleDark ? 0.065 : 0.985 alpha:alpha];
+    if (!DKColorsEqual(surface.backgroundColor, color)) surface.backgroundColor = color;
+    CGFloat corner = radius.doubleValue;
+    if (field && corner <= 0.0) corner = MIN(CGRectGetWidth(glass.bounds), CGRectGetHeight(glass.bounds)) * 0.5;
+    surface.layer.cornerRadius = corner;
+    surface.layer.maskedCorners = field ? (kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner |
+        kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner) : (kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner);
+}
+
 static BOOL DKGlassShapeIsBar(DKGlassShape shape) {
     return shape == DKGlassShapeBarFlat || shape == DKGlassShapeBarRounded;
 }
@@ -513,6 +537,14 @@ static UIVisualEffectView *DKMakeGlassShell(DKGlassShape shape) API_AVAILABLE(io
     glass.userInteractionEnabled = NO;
     glass.alpha = 1.0;
     glass.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    UIView *surface = [[UIView alloc] initWithFrame:glass.contentView.bounds];
+    surface.userInteractionEnabled = NO;
+    surface.accessibilityElementsHidden = YES;
+    surface.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    surface.layer.cornerCurve = kCACornerCurveContinuous;
+    surface.clipsToBounds = YES;
+    [glass.contentView addSubview:surface];
+    objc_setAssociatedObject(glass, &kGlassReadabilitySurfaceKey, surface, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return glass;
 }
 
@@ -523,10 +555,12 @@ static void DKApplyGlassShape(UIVisualEffectView *glass, UIView *slot, DKGlassSh
     if (shape != DKGlassShapeField && shape != DKGlassShapeBarFlat && radius <= 0.0) radius = kDKTopRadiusFloor;
     NSNumber *installedShape = objc_getAssociatedObject(glass, &kGlassShapeKey);
     NSNumber *installedRadius = objc_getAssociatedObject(glass, &kGlassRadiusKey);
-    if (installedShape && installedShape.unsignedIntegerValue == shape
-        && installedRadius && fabs(installedRadius.doubleValue - radius) < 0.01) return;
+    BOOL unchanged = installedShape && installedShape.unsignedIntegerValue == shape
+        && installedRadius && fabs(installedRadius.doubleValue - radius) < 0.01;
     objc_setAssociatedObject(glass, &kGlassShapeKey, @(shape), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     objc_setAssociatedObject(glass, &kGlassRadiusKey, @(radius), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    DKSyncGlassReadability(glass, DKCommentGlassUsesClearMaterial(), DKGlassStyleForView(slot));
+    if (unchanged) return;
     // BarFlat 与 BarRounded 间切换必须显式写回 0 半径，不能留着上一次的圆角。
     if (shape == DKGlassShapeBarFlat) {
         glass.cornerConfiguration =
@@ -562,6 +596,7 @@ static void DKMaterializeGlass(UIVisualEffectView *glass, UIViewController *cont
         UIUserInterfaceStyle style = DKGlassStyleForView(glass);
         BOOL clear = DKCommentGlassUsesClearMaterial();
         glass.overrideUserInterfaceStyle = DKGlassOverrideStyle(clear, style);
+        DKSyncGlassReadability(glass, clear, style);
         DKInstallGlassEffect(glass, DKMakeCommentGlassEffect(clear, style), clear);
         objc_setAssociatedObject(glass, &kGlassMaterializingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         // effect 写入晚于布局，materialize 后补算主面板让位高度，避免双层玻璃重叠。
@@ -1079,6 +1114,7 @@ static void DKSyncSlotGlassAppearance(UIView *slot, UIUserInterfaceStyle style) 
     UIVisualEffectView *glass = objc_getAssociatedObject(slot, &kSlotGlassKey);
     if (!glass || !glass.effect) return;
     BOOL clear = DKCommentGlassUsesClearMaterial();
+    DKSyncGlassReadability(glass, clear, style);
     UIUserInterfaceStyle override = DKGlassOverrideStyle(clear, style);
     if (glass.overrideUserInterfaceStyle != override) glass.overrideUserInterfaceStyle = override;
     if (DKGlassNeedsAppearance(glass, clear, style)) DKInstallGlassEffect(glass, DKMakeCommentGlassEffect(clear, style), clear);
@@ -1499,6 +1535,10 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
 
     if (DKGlassOSAvailable()) {
         %init(DKCommentGlassHooks);
+        [NSNotificationCenter.defaultCenter addObserverForName:DKRuntimeConfigChangedNotification object:nil
+            queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
+                if (@available(iOS 26.0, *)) DKCommentGlassRefreshAll();
+            }];
 
         Class inner = NSClassFromString(kDKInnerControllerClass);
         if (inner && [inner isSubclassOfClass:UIViewController.class]) {

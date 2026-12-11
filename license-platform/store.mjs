@@ -3,6 +3,7 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { cardHash, normalizeCard, randomToken, sha256 } from './security.mjs';
+import { CONFIG_PRODUCT, RuntimeConfigError, configFields, configInteger, normalizeConfigPublication, signConfigManifest } from './runtime-config.mjs';
 
 export class Store {
   constructor(path, { secret, now = () => Math.floor(Date.now() / 1000) }) {
@@ -23,9 +24,53 @@ export class Store {
       CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, action TEXT NOT NULL, card_id TEXT,
         device TEXT, ip TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS logs_created ON logs(created_at);
-      PRAGMA user_version=1;`);
+      CREATE TABLE IF NOT EXISTS runtime_config_releases (revision INTEGER PRIMARY KEY, payload_json TEXT NOT NULL,
+        manifest TEXT NOT NULL, note TEXT NOT NULL, created_by TEXT NOT NULL, rollback_from INTEGER);
+      PRAGMA user_version=2;`);
   }
   close() { this.db.close(); }
+  runtimeConfigRelease(row) {
+    return row ? { ...JSON.parse(row.payload_json), manifest: row.manifest, note: row.note,
+      created_by: row.created_by, rollback_from: row.rollback_from } : null;
+  }
+  runtimeConfig() {
+    const history = this.db.prepare('SELECT * FROM runtime_config_releases ORDER BY revision DESC').all().map((row) => this.runtimeConfigRelease(row));
+    return { current: history[0] ?? null, history };
+  }
+  currentRuntimeConfig() {
+    return this.runtimeConfigRelease(this.db.prepare('SELECT * FROM runtime_config_releases ORDER BY revision DESC LIMIT 1').get());
+  }
+  publishRuntimeConfig(input, privateKey, { username = '', ip = '' } = {}) {
+    const publication = normalizeConfigPublication(input);
+    return this.tx(() => this.insertRuntimeConfig(publication, privateKey, { username, ip }));
+  }
+  insertRuntimeConfig(publication, privateKey, { username, ip }, rollbackFrom = null) {
+    const current = this.currentRuntimeConfig();
+    if ((current?.revision ?? 0) !== publication.expected_revision) throw new RuntimeConfigError('配置已有新版本，请刷新后核对再发布', 409);
+    const revision = configInteger((current?.revision ?? 0) + 1, 1, Number.MAX_SAFE_INTEGER, '版本序号');
+    const issued = this.now();
+    const payload = { v: 1, product: CONFIG_PRODUCT, revision, issued_at: issued, expires_at: issued + publication.ttl_days * 86400,
+      min_version: publication.min_version, max_version: publication.max_version, content: publication.content };
+    const manifest = signConfigManifest(payload, privateKey);
+    this.db.prepare('INSERT INTO runtime_config_releases(revision,payload_json,manifest,note,created_by,rollback_from) VALUES(?,?,?,?,?,?)')
+      .run(revision, JSON.stringify(payload), manifest, publication.note, username, rollbackFrom);
+    this.log('admin', rollbackFrom === null ? 'runtime_config_publish' : 'runtime_config_rollback',
+      { ip, detail: `版本 ${revision}${rollbackFrom === null ? '' : ` ← ${rollbackFrom}`} · ${username} · ${publication.note}` });
+    return this.runtimeConfig();
+  }
+  rollbackRuntimeConfig(input, privateKey, { username = '', ip = '' } = {}) {
+    configFields(input, ['revision', 'expected_revision'], '回滚请求');
+    configInteger(input.revision, 1, Number.MAX_SAFE_INTEGER, '历史版本序号');
+    configInteger(input.expected_revision, 0, Number.MAX_SAFE_INTEGER, '预期版本序号');
+    return this.tx(() => {
+      const previous = this.runtimeConfigRelease(this.db.prepare('SELECT * FROM runtime_config_releases WHERE revision=?').get(input.revision));
+      if (!previous) throw new RuntimeConfigError('历史配置不存在', 404);
+      const publication = normalizeConfigPublication({ content: previous.content, min_version: previous.min_version,
+        max_version: previous.max_version, ttl_days: (previous.expires_at - previous.issued_at) / 86400,
+        expected_revision: input.expected_revision, note: `回滚至版本 ${input.revision}` });
+      return this.insertRuntimeConfig(publication, privateKey, { username, ip }, input.revision);
+    });
+  }
   tx(callback) {
     this.db.exec('BEGIN IMMEDIATE');
     try { const result = callback(); this.db.exec('COMMIT'); return result; }

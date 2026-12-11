@@ -7,7 +7,10 @@
 #import "DY778LiveLikePolicy.h"
 #import "DY778DisplayStats.h"
 #import "DY778Spark.h"
+#import "DY778AutoSpark.h"
 #import "DY778ListClear.h"
+#import "DKMessageStudio.h"
+#import "DKProfileStudio.h"
 #import <math.h>
 
 NSString *const DY778Version = DK_VERSION;
@@ -66,7 +69,10 @@ void DY778ResetSettings(void) {
     DY778ResetEnhancementSettings();
     DY778ResetDisplayStats();
     DY778ResetSpark();
+    DY778ResetAutoSpark();
     DY778ResetListClear();
+    DKMessageStudioReset();
+    DKProfileStudioReset();
     dispatch_async(dispatch_get_main_queue(), ^{
         [NSNotificationCenter.defaultCenter postNotificationName:DY778PreferencesChangedNotification object:nil];
     });

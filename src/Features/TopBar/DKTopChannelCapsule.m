@@ -3,6 +3,7 @@
 #import "DKTopChannelCapsule.h"
 
 #import "DKGlassFlexView.h"
+#import "DKDySkinTheme.h"
 #import "DKUtils.h"
 #import "DKViewAdjust.h"
 #import "DouyinHeaders.h"
@@ -31,6 +32,10 @@ static BOOL gDKTopChannelDragging = NO;
 static char kDKGlassMaterialKey;
 static char kDKArrowCircleKey;
 
+static BOOL DKTopChannelIndexIsValid(NSInteger index, NSArray *items) {
+    return index >= 0 && (NSUInteger)index < items.count;
+}
+
 BOOL DKTopChannelArrowContainsPoint(UIView *arrow, CGPoint point, BOOL *handled) {
     UIView *circle = objc_getAssociatedObject(arrow, &kDKArrowCircleKey);
     *handled = circle != nil;
@@ -48,16 +53,19 @@ static UIGlassEffect *DKTopBarGlassMakeEffect(DKTopBarGlassMaterial material, UI
 
 void DKTopBarGlassApplyMaterial(UIVisualEffectView *glass, DKTopBarGlassMaterial material, UIColor *tint,
                                 BOOL interactive) {
-    NSInteger signature = (material.clear ? 1 : 0) | (material.lightContent ? 2 : 0);
+    BOOL themed = DKDySkinEnabled();
+    NSInteger signature = (material.clear ? 1 : 0) | (material.lightContent ? 2 : 0) | (themed ? 4 : 0);
     NSNumber *installed = objc_getAssociatedObject(glass, &kDKGlassMaterialKey);
     if (installed && installed.integerValue == signature) return;
     objc_setAssociatedObject(glass, &kDKGlassMaterialKey, @(signature), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     // Clear 对 overrideUserInterfaceStyle 不敏感，深色靠染色；Regular 靠外观。
-    UIColor *resolved = tint ?: (material.clear && !material.lightContent
-        ? DKGlassTintForStyle(UIUserInterfaceStyleDark) : nil);
+    UIColor *resolved = tint ?: (themed ? DKDySkinFill(!material.lightContent, material.clear) :
+        (material.clear && !material.lightContent ? DKGlassTintForStyle(UIUserInterfaceStyleDark) : nil));
     void (^changes)(void) = ^{
         glass.overrideUserInterfaceStyle = material.lightContent ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark;
+        glass.layer.borderWidth = themed ? (interactive ? .8 : .65) : 0;
+        glass.layer.borderColor = themed ? DKDySkinRim(!material.lightContent).CGColor : NULL;
         glass.effect = DKTopBarGlassMakeEffect(material, resolved, interactive);
     };
     if (installed) {
@@ -91,7 +99,8 @@ UIVisualEffectView *DKTopBarGlassMakeView(UIView *touchSource) {
     DKTopChannelTouchMode _mode;
     CGFloat _pillHeight;
     CGFloat _anchorX;
-    NSInteger _hoverIndex;
+    __weak UIView *_hoverItem;
+    BOOL _updatingAnchorFromLine;
     DKTopBarGlassMaterial _material;
     CGRect _capsuleBaseFrame;
     CGFloat _refreshTipProgress;
@@ -105,7 +114,6 @@ UIVisualEffectView *DKTopBarGlassMakeView(UIView *touchSource) {
 - (instancetype)initWithControl:(AWEFeedMultiTabSegmentedControl *)control {
     if ((self = [super init])) {
         _control = control;
-        _hoverIndex = NSNotFound;
         _capsule = DKTopBarGlassMakeView(nil);
         _pill = DKTopBarGlassMakeView(control.multiTabSegmentedControlScollWrapperView);
         [control insertSubview:_capsule atIndex:0];
@@ -151,6 +159,7 @@ UIVisualEffectView *DKTopBarGlassMakeView(UIView *touchSource) {
         gDKTopChannelDragging = NO;
     }
     _mode = DKTopChannelTouchIdle;
+    _hoverItem = nil;
     DKAdjustFade(control.selectedLineContainerView, 1.0, CGSizeZero);
 }
 
@@ -224,11 +233,13 @@ UIVisualEffectView *DKTopBarGlassMakeView(UIView *touchSource) {
     if (!_arrowCircle) return;
     // 不加深色染色：圆钮比胶囊略亮，与选中块区分。
     DKTopBarGlassApplyMaterial(_arrowCircle, _material, UIColor.clearColor, YES);
-    _arrowIcon.tintColor = _material.lightContent ? [UIColor colorWithWhite:kDKArrowIconInkWhite alpha:1.0] : UIColor.whiteColor;
+    _arrowIcon.tintColor = DKDySkinEnabled() ? DKDySkinInk(!_material.lightContent) :
+        (_material.lightContent ? [UIColor colorWithWhite:kDKArrowIconInkWhite alpha:1.0] : UIColor.whiteColor);
 }
 
 - (void)applyMaterial:(DKTopBarGlassMaterial)material {
-    UIColor *pillTint = [UIColor colorWithWhite:0.0 alpha:material.lightContent ? kDKPillTintOnLight : kDKPillTintOnDark];
+    UIColor *pillTint = DKDySkinEnabled() ? [UIColor colorWithWhite:1 alpha:material.lightContent ? .66 : .24] :
+        [UIColor colorWithWhite:0.0 alpha:material.lightContent ? kDKPillTintOnLight : kDKPillTintOnDark];
     _material = material;
     DKTopBarGlassApplyMaterial(_capsule, material, nil, NO);
     DKTopBarGlassApplyMaterial(_pill, material, pillTint, YES);
@@ -238,14 +249,18 @@ UIVisualEffectView *DKTopBarGlassMakeView(UIView *touchSource) {
 #pragma mark - 选中块
 
 - (NSArray<UIView *> *)items {
-    return _control.itemViews;
+    return _control.itemViews ?: @[];
 }
 
 - (void)updateAnchorFromLine {
+    // 落实约束时原生可能同步回调选中线或频道布局，由外层这一轮读取最终位置。
+    if (_updatingAnchorFromLine) return;
+    _updatingAnchorFromLine = YES;
     UIView *line = _control.selectedLineContainerView;
     // 分页滑动时原生只改约束，取值前先落实；没有待处理的布局时开销可忽略。
     [line.superview layoutIfNeeded];
     _anchorX = CGRectGetMidX(line.frame);
+    _updatingAnchorFromLine = NO;
 }
 
 // 锚点两侧频道的宽度按距离插值，频道宽度不同（如城市名）时选中块平滑过渡。
@@ -326,8 +341,7 @@ UIVisualEffectView *DKTopBarGlassMakeView(UIView *touchSource) {
 
 #pragma mark - 手势
 
-- (NSInteger)itemIndexAtContentX:(CGFloat)x {
-    NSArray<UIView *> *items = [self items];
+- (NSInteger)itemIndexAtContentX:(CGFloat)x items:(NSArray<UIView *> *)items {
     NSInteger nearest = NSNotFound;
     CGFloat distance = CGFLOAT_MAX;
     for (NSInteger index = 0; index < (NSInteger)items.count; index++) {
@@ -351,20 +365,24 @@ UIVisualEffectView *DKTopBarGlassMakeView(UIView *touchSource) {
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer {
     if (gestureRecognizer != _dragGesture) return YES;
     AWEFeedMultiTabSegmentedControl *control = _control;
-    UIView *content = [self items].firstObject.superview;
+    NSArray<UIView *> *items = [self items];
+    NSInteger selectedIndex = control.selectedIndex;
+    if (!DKTopChannelIndexIsValid(selectedIndex, items)) return NO;
+    UIView *content = items.firstObject.superview;
     if (!content || control.multiTabSegmentedControlScollWrapperView.isDragging) return NO;
     CGFloat x = [gestureRecognizer locationInView:content].x;
-    return [self itemIndexAtContentX:x] == control.selectedIndex;
+    return [self itemIndexAtContentX:x items:items] == selectedIndex;
 }
 
 - (void)handlePress:(UILongPressGestureRecognizer *)gesture {
     switch (gesture.state) {
         case UIGestureRecognizerStateBegan: {
-            UIView *content = [self items].firstObject.superview;
-            NSInteger index = content ? [self itemIndexAtContentX:[gesture locationInView:content].x] : NSNotFound;
-            if (index == NSNotFound) return;
+            NSArray<UIView *> *items = [self items];
+            UIView *content = items.firstObject.superview;
+            NSInteger index = content ? [self itemIndexAtContentX:[gesture locationInView:content].x items:items] : NSNotFound;
+            if (!DKTopChannelIndexIsValid(index, items)) return;
             _mode = DKTopChannelTouchPressing;
-            _anchorX = CGRectGetMidX([self items][index].frame);
+            _anchorX = CGRectGetMidX(items[index].frame);
             [self placePillAnimated:YES];
             break;
         }
@@ -391,19 +409,28 @@ UIVisualEffectView *DKTopBarGlassMakeView(UIView *touchSource) {
     AWEFeedMultiTabSegmentedControl *control = _control;
     NSArray<UIView *> *items = [self items];
     UIView *content = items.firstObject.superview;
-    if (!content) return;
+    if (!content) {
+        _hoverItem = nil;
+        return;
+    }
     CGFloat x = [_dragGesture locationInView:content].x;
     _anchorX = fmin(fmax(x, CGRectGetMidX(items.firstObject.frame)), CGRectGetMidX(items.lastObject.frame));
 
-    NSInteger index = [self itemIndexAtContentX:_anchorX];
-    if (index == NSNotFound || index == _hoverIndex) return;
-    _hoverIndex = index;
+    NSInteger index = [self itemIndexAtContentX:_anchorX items:items];
+    if (!DKTopChannelIndexIsValid(index, items)) return;
+    UIView *item = items[index];
+    if (item == _hoverItem) return;
+    _hoverItem = item;
     [[UISelectionFeedbackGenerator new] selectionChanged];
 
     UIScrollView *scrollView = control.multiTabSegmentedControlScollWrapperView;
     CGFloat inScroll = [_dragGesture locationInView:scrollView].x - scrollView.contentOffset.x;
     if (inScroll < kDKDragEdgeZone || inScroll > CGRectGetWidth(scrollView.bounds) - kDKDragEdgeZone) {
-        [control scrollSegmentedControlItemViewToIndex:(unsigned long long)index animated:YES];
+        NSArray<UIView *> *currentItems = [self items];
+        NSInteger currentIndex = [currentItems indexOfObjectIdenticalTo:item];
+        if (DKTopChannelIndexIsValid(currentIndex, currentItems)) {
+            [control scrollSegmentedControlItemViewToIndex:(unsigned long long)currentIndex animated:YES];
+        }
     }
 }
 
@@ -412,12 +439,15 @@ UIVisualEffectView *DKTopBarGlassMakeView(UIView *touchSource) {
     UIScrollView *scrollView = control.multiTabSegmentedControlScollWrapperView;
     switch (gesture.state) {
         case UIGestureRecognizerStateBegan: {
+            NSArray<UIView *> *items = [self items];
+            NSInteger selectedIndex = control.selectedIndex;
+            if (!scrollView || !DKTopChannelIndexIsValid(selectedIndex, items)) return;
             _mode = DKTopChannelTouchDragging;
             gDKTopChannelDragging = YES;
-            _hoverIndex = control.selectedIndex;
+            _hoverItem = items[selectedIndex];
             scrollView.panGestureRecognizer.enabled = NO;
             // 手指还压在选中频道上，撤掉它的点按，避免松手触发原生的重复点击刷新。
-            AWEHPTopTabItemView *selected = (AWEHPTopTabItemView *)[self items][control.selectedIndex];
+            AWEHPTopTabItemView *selected = (AWEHPTopTabItemView *)items[selectedIndex];
             selected.singleTap.enabled = NO;
             selected.singleTap.enabled = YES;
             [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
@@ -426,6 +456,7 @@ UIVisualEffectView *DKTopBarGlassMakeView(UIView *touchSource) {
             break;
         }
         case UIGestureRecognizerStateChanged:
+            if (_mode != DKTopChannelTouchDragging) return;
             [self updateDragTarget];
             [self placePillAnimated:NO];
             break;
@@ -435,9 +466,13 @@ UIVisualEffectView *DKTopBarGlassMakeView(UIView *touchSource) {
             if (_mode != DKTopChannelTouchDragging) return;
             _mode = DKTopChannelTouchIdle;
             scrollView.panGestureRecognizer.enabled = YES;
-            NSInteger target = _hoverIndex;
-            _hoverIndex = NSNotFound;
-            if (gesture.state == UIGestureRecognizerStateEnded && target != NSNotFound && target != control.selectedIndex) {
+            // 频道可在按住期间重建；按当前视图查索引，已移除的目标直接取消。
+            NSArray<UIView *> *items = [self items];
+            UIView *hoverItem = _hoverItem;
+            NSInteger target = hoverItem ? [items indexOfObjectIdenticalTo:hoverItem] : NSNotFound;
+            _hoverItem = nil;
+            if (gesture.state == UIGestureRecognizerStateEnded && DKTopChannelIndexIsValid(target, items)
+                && target != control.selectedIndex) {
                 [control segmentedControlTapped:target];
             } else {
                 [self updateAnchorFromLine];

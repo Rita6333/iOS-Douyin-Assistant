@@ -1,27 +1,10 @@
-// DKChatInput.m — 聊天输入区基础设施：宿主判定、ivar 读取、组件查找、布局登记与统一刷新。
+// 普通聊天功能共用工具；聊天外观由配套原版组件实现。
 
 #import "DKChatInput.h"
-#import "DKChatTopBar.h"
-#import "DKChatEmojiTabGlass.h"
-#import "DKChatFloatingGlass.h"
-#import "DKChatInputList.h"
-#import "DKChatInputPendant.h"
-#import "DKChatMessageMenuGlass.h"
-#import "DKGlassGuard.h"
-#import "DKKeys.h"
-#import "DKUtils.h"
 #import "DouyinHeaders.h"
 #import <objc/runtime.h>
 
 static NSHashTable *gDKChatLayouts;
-static char kDKChatLayoutKey;
-
-// 输入控制器上挂布局对象的弱引用容器，避免控制器反向持有布局组件。
-@interface DKChatLayoutReference : NSObject
-@property (nonatomic, weak) id layout;
-@end
-@implementation DKChatLayoutReference
-@end
 
 BOOL DKChatInputIsKind(id object, NSString *className) {
     Class cls = NSClassFromString(className);
@@ -59,11 +42,6 @@ UIViewController *DKChatInputControllerForPageView(UIView *view) {
     return nil;
 }
 
-BOOL DKChatInputGlassWanted(UIViewController *input) {
-    return input && DKGlassOSAvailable() && DKPrefBool(DKKeyChatInputGlass)
-        && input.isViewLoaded;
-}
-
 id DKChatInputComponent(id component, NSString *className) {
     for (id sibling in ((AWEIMComponentBase *)component).belongingManager.components) {
         if (DKChatInputIsKind(sibling, className)) return sibling;
@@ -76,28 +54,6 @@ void DKChatInputRegisterLayout(id layout) {
     if (!input) return;
     if (!gDKChatLayouts) gDKChatLayouts = [NSHashTable weakObjectsHashTable];
     [gDKChatLayouts addObject:layout];
-    DKChatLayoutReference *reference = objc_getAssociatedObject(input, &kDKChatLayoutKey);
-    if (!reference) {
-        reference = [DKChatLayoutReference new];
-        objc_setAssociatedObject(input, &kDKChatLayoutKey, reference, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
-    reference.layout = layout;
-}
-
-id DKChatInputLayoutForController(UIViewController *input) {
-    DKChatLayoutReference *reference = input ? objc_getAssociatedObject(input, &kDKChatLayoutKey) : nil;
-    return reference.layout;
-}
-
-id DKChatInputLayoutForView(UIView *view) {
-    for (UIResponder *node = view; node; node = node.nextResponder) {
-        if (DKChatInputIsKind(node, @"IESIMInputViewController")) return DKChatInputLayoutForController((id)node);
-    }
-    return nil;
-}
-
-NSArray *DKChatInputLayouts(void) {
-    return gDKChatLayouts.allObjects ?: @[];
 }
 
 void DKChatInputRefresh(void) {
@@ -105,11 +61,7 @@ void DKChatInputRefresh(void) {
         dispatch_async(dispatch_get_main_queue(), ^{ DKChatInputRefresh(); });
         return;
     }
-    for (id layout in DKChatInputLayouts()) [layout refreshLayout];
-    DKChatInputListRefresh();
-    DKChatFloatingGlassRefresh();
-    DKChatEmojiTabGlassRefresh();
-    DKChatInputPendantRefresh();
-    DKChatTopBarRefresh();
-    DKChatMessageMenuGlassRefresh();
+    for (id layout in gDKChatLayouts.allObjects) [layout refreshLayout];
+    DKChatInputCleanRefresh();
+    DKChatTopCleanRefresh();
 }

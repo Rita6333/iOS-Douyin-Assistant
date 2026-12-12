@@ -12,6 +12,7 @@
 #import "DKRuntimeConfig.h"
 #import "DKSettings.h"
 #import "DKUtils.h"
+#import "DKDySkinTheme.h"
 #import "DKViewAdjust.h"
 
 #import <QuartzCore/QuartzCore.h>
@@ -219,6 +220,7 @@ static UIUserInterfaceStyle gGlassStyle = UIUserInterfaceStyleUnspecified;
 static BOOL gAppliedGlassStyle = NO;
 static UIUserInterfaceStyle gAppliedGlassInterfaceStyle = UIUserInterfaceStyleUnspecified;
 static BOOL gAppliedGlassClear = NO;
+static BOOL gAppliedDySkin = NO;
 
 static BOOL DKColorsEqual(UIColor *lhs, UIColor *rhs) {
     return lhs == rhs || [lhs isEqual:rhs];
@@ -308,7 +310,9 @@ static BOOL DKGlassNeedsAppearance(UIVisualEffectView *glass, BOOL clear, UIUser
 static void DKApplyGlassStyle(UIUserInterfaceStyle style, BOOL animated) API_AVAILABLE(ios(26.0)) {
     if (style == UIUserInterfaceStyleUnspecified) return;
     BOOL clear = DKCommentGlassUsesClearMaterial();
-    if (gAppliedGlassStyle && gAppliedGlassInterfaceStyle == style && gAppliedGlassClear == clear) return;
+    BOOL dySkin = DKDySkinEnabled();
+    if (gAppliedGlassStyle && gAppliedGlassInterfaceStyle == style && gAppliedGlassClear == clear && gAppliedDySkin == dySkin) return;
+    gAppliedDySkin = dySkin;
     gGlassStyle = style;
     gAppliedGlassInterfaceStyle = style;
     gAppliedGlassStyle = YES;
@@ -486,11 +490,16 @@ static void DKSyncGlassReadability(UIVisualEffectView *glass, BOOL clear, UIUser
     BOOL field = shape.unsignedIntegerValue == DKGlassShapeField;
     CGFloat alpha = field ? (clear ? 0.18 : 0.26) :
         DKRuntimeConfigNumber(clear ? @"comment.surface_clear" : @"comment.surface_regular", clear ? 0.68 : 0.80);
-    UIColor *color = [UIColor colorWithWhite:style == UIUserInterfaceStyleDark ? 0.065 : 0.985 alpha:alpha];
+    // Keep the configured panel opacity and avoid adding a border across the
+    // seam where the keyboard/input bar meets the rest of the sheet.
+    BOOL dySkin = DKDySkinEnabled(), dark = style == UIUserInterfaceStyleDark;
+    UIColor *color = dySkin ? [DKDySkinFill(dark, clear) colorWithAlphaComponent:alpha]
+                            : [UIColor colorWithWhite:dark ? 0.065 : 0.985 alpha:alpha];
+    if (field) DKDySkinApplyRim(surface, dySkin, dark);
     if (!DKColorsEqual(surface.backgroundColor, color)) surface.backgroundColor = color;
     CGFloat corner = radius.doubleValue;
     if (field && corner <= 0.0) corner = MIN(CGRectGetWidth(glass.bounds), CGRectGetHeight(glass.bounds)) * 0.5;
-    surface.layer.cornerRadius = corner;
+    if (surface.layer.cornerRadius != corner) surface.layer.cornerRadius = corner;
     surface.layer.maskedCorners = field ? (kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner |
         kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner) : (kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner);
 }
@@ -553,6 +562,7 @@ static void DKApplyGlassShape(UIVisualEffectView *glass, UIView *slot, DKGlassSh
     API_AVAILABLE(ios(26.0)) {
     CGFloat radius = shape == DKGlassShapeBarFlat ? 0.0 : slot.layer.cornerRadius;
     if (shape != DKGlassShapeField && shape != DKGlassShapeBarFlat && radius <= 0.0) radius = kDKTopRadiusFloor;
+    if (shape == DKGlassShapeTopRounded && DKDySkinEnabled()) radius = MAX(radius, DKDySkinRadius(slot.bounds.size, NO));
     NSNumber *installedShape = objc_getAssociatedObject(glass, &kGlassShapeKey);
     NSNumber *installedRadius = objc_getAssociatedObject(glass, &kGlassRadiusKey);
     BOOL unchanged = installedShape && installedShape.unsignedIntegerValue == shape

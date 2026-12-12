@@ -1,0 +1,10 @@
+{
+  "version": "1.8.1",
+  "filename": "DySkin_v1.8.1.dylib",
+  "sha256": "1e52ef773566cb0697df5b2953a884fc20dc7df6967c1a74ad2993498a75500d",
+  "size": 2709104,
+  "architecture": "arm64",
+  "minimum_ios": "14.0",
+  "source": "User supplied local DySkin_v1.8.1 directory",
+  "integration": "Original unmodified runtime loaded beside Douyin-Assistant.dylib"
+}

@@ -11,8 +11,8 @@
 
 // 头像容器 → 所属头像元素（双弱引用），只在主线程读写。
 static NSMapTable<UIView *, AWEPlayInteractionUserAvatarOptElementElement *> *gDKAvatarRingElements;
-// 曾经淡出过外环：此后各布局点都按当前档位复核，切回其他档位时摘掉淡出。
-static BOOL gDKAvatarRingFaded;
+// 仅恢复实际淡出过的元素；恢复后其余布局点不再枚举控制器与视图成员。
+static NSHashTable<AWEPlayInteractionUserAvatarOptElementElement *> *gDKAvatarRingFadedElements;
 
 static DKDisplayMode DKAvatarRingMode(void) {
     return DKPrefDisplayMode(DKKeyAvatarRingDisplay);
@@ -74,14 +74,18 @@ static BOOL DKAvatarRingInsideOtherPart(UIView *part, NSArray<UIView *> *parts) 
 // mask 外扩一个自身尺寸，盖住画在边界外的环。
 static void DKAvatarRingApply(AWEPlayInteractionUserAvatarOptElementElement *element) {
     BOOL hide = DKAvatarRingMode() == DKDisplayModeHide;
-    if (!hide && !gDKAvatarRingFaded) return;
-    if (hide) gDKAvatarRingFaded = YES;
+    if (!hide && ![gDKAvatarRingFadedElements containsObject:element]) return;
+    if (hide) {
+        if (!gDKAvatarRingFadedElements) gDKAvatarRingFadedElements = [NSHashTable weakObjectsHashTable];
+        [gDKAvatarRingFadedElements addObject:element];
+    }
 
     NSArray<UIView *> *parts = DKAvatarRingParts(element);
     for (UIView *part in parts) {
         if (DKAvatarRingInsideOtherPart(part, parts)) continue;
         DKAdjustFade(part, hide ? 0.0 : 1.0, part.bounds.size);
     }
+    if (!hide) [gDKAvatarRingFadedElements removeObject:element];
 }
 
 // 外环部件在挂入头像容器、头像图或头像按钮后，接收方都会布局一次，在同一帧内补上淡出。

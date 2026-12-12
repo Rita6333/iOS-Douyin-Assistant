@@ -321,6 +321,7 @@ static NSString *const DKKeyBlockSideBarSwipe = @"DYKillerBlockSideBarSwipe";
 // 顶栏透明度：0–100，默认 100；作用于左侧栏入口、全部频道与搜索图标。
 static NSString *const DKKeyTopBarAlpha       = @"DYKillerTopBarAlpha";
 // 顶栏液态玻璃的材质单选（DKMakeGlassChoice）：总开关 + 清透档两个 BOOL，清透档关即系统 Regular。
+static NSString *const DKKeyDySkinTheme        = @"DYKillerDySkinTheme";
 static NSString *const DKKeyTopBarGlass        = @"DYKillerTopBarGlass";
 static NSString *const DKKeyTopBarGlassClear   = @"DYKillerTopBarGlassClear";
 // 顶栏液态玻璃尺寸：圆钮与胶囊的统一高度（百分比）、胶囊长度（百分比）。
@@ -369,10 +370,6 @@ static NSString *const DKKeyMessageInteractionMode  = @"DYKillerMessageInteracti
 static NSString *const DKKeyChatRemoveEmojiSuggestions = @"DYKillerChatRemoveEmojiSuggestions";
 static NSString *const DKKeyChatPlayEntryMode           = @"DYKillerChatPlayEntryMode";
 static NSString *const DKKeyChatRemovePlusPhotos        = @"DYKillerChatRemovePlusPhotos";
-static NSString *const DKKeyChatInputGlass              = @"DYKillerChatInputGlass";
-static NSString *const DKKeyChatInputGlassClear         = @"DYKillerChatInputGlassClear";
-// DYins message bubble material: 0 native / 1 clear / 2 regular, includes older-system faux material.
-static NSString *const DKKeyChatLiquidBubble            = @"DYKillerChatLiquidBubble";
 // 图文详情页液态玻璃的材质单选（DKMakeGlassChoice）：总开关 + 清透档两个 BOOL，清透档关即系统 Regular。
 static NSString *const DKKeyNoteDetailGlass      = @"DYKillerNoteDetailGlass";
 static NSString *const DKKeyNoteDetailGlassClear = @"DYKillerNoteDetailGlassClear";
@@ -385,12 +382,6 @@ static NSString *const DKKeyChatRemoveOnline            = @"DYKillerChatRemoveOn
 static NSString *const DKKeyChatRemoveCall              = @"DYKillerChatRemoveCall";
 static NSString *const DKKeyChatRemoveMenu              = @"DYKillerChatRemoveMenu";
 static NSString *const DKKeyChatGroupZoneNoAutoExpand   = @"DYKillerChatGroupZoneNoAutoExpand";
-// 聊天页顶栏自定义：子页面入口、顶部渐变模糊、居中头像（0 默认 / 1 居中）、火花与在线位置（0 居中 / 1 左侧 / 2 右侧）。
-static NSString *const DKKeyChatTopCustomPage           = @"DYKillerChatTopCustomPage";
-static NSString *const DKKeyChatTopBlur                 = @"DYKillerChatTopBlur";
-static NSString *const DKKeyChatTopCenter               = @"DYKillerChatTopCenter";
-static NSString *const DKKeyChatTopStreakPosition       = @"DYKillerChatTopStreakPosition";
-static NSString *const DKKeyChatTopOnlinePosition       = @"DYKillerChatTopOnlinePosition";
 
 #pragma mark - 功能组：长按菜单
 
@@ -611,6 +602,7 @@ static NSString *const DKKeyOriginalQualityAPI       = @"DYKillerOriginalQuality
 static NSString *const DKKeyQualitySelector          = @"DYKillerQualitySelector";
 static NSString *const DKKeyFakeFansClubLevel        = @"DYKillerFakeFansClubLevel";
 static NSString *const DKKeyVoiceCustomDuration      = @"DYKillerVoiceCustomDuration";
+static NSString *const DKKeyAudioForward             = @"DYKillerEnableAudioShare";
 static NSString *const DKKeyExchangeMediaUnlock      = @"DYKillerExchangeMediaUnlock";
 static NSString *const DKKeyHideIMSearch             = @"DYKillerHideIMSearch";
 
@@ -645,8 +637,9 @@ static NSString *const DKKeyDY778DisplayStats        = @"DYKillerDY778DisplaySta
 static NSString *const DKKeyDY778ListClear           = @"DYKillerDY778ListClear";
 static NSString *const DKKeyDY778SuspectedAds        = @"DYKillerDY778SuspectedAds";
 static NSString *const DKKeyDY778Cache               = @"DYKillerDY778Cache";
-// 本地消息主页装扮，账号配置由独立模块保存，此键只作设置入口标识。
+// 页面装扮由配套组件保存配置，这些键只作设置入口标识。
 static NSString *const DKKeyMessageStudioSettings     = @"DYKillerMessageStudioSettings";
+static NSString *const DKKeyChatAppearanceSettings    = @"DYKillerChatAppearanceSettings";
 static NSString *const DKKeyAIMessageSettings         = @"DYKillerAIMessageSettings";
 static NSString *const DKKeyProfileStudioSettings     = @"DYKillerProfileStudioSettings";
 

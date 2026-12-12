@@ -19,4 +19,7 @@ cat > "${notes_file}" <<NOTES
 - Rootless: \`Douyin-Assistant_${version}_arm64-rootless.deb\`
 - Roothide: \`Douyin-Assistant_${version}_arm64e-roothide.deb\`
 - Dylib: \`Douyin-Assistant.dylib\`
+- 配套运行库: \`DySkin_v1.8.1.dylib\`
+
+deb 已包含配套运行库。动态库注入时，将主动态库注入 App，并把配套运行库放在同一 Frameworks 目录，两者按同一签名流程签名。
 NOTES

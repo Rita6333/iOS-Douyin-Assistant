@@ -5,6 +5,7 @@
 #import "DKTopBarFPSBadge.h"
 #import "DKAdjustRange.h"
 #import "DKGlassGuard.h"
+#import "DKDySkinTheme.h"
 #import "DKKeys.h"
 #import "DKSettings.h"
 #import "DKTopBarAlpha.h"
@@ -43,6 +44,8 @@ static NSHashTable<AWEFeedTopBarContainer *> *gDKFPSContainers;
 @property (nonatomic) CGFloat rainbowHue;
 @property (nonatomic) BOOL lightTheme;
 @property (nonatomic) BOOL clearGlass;
+@property (nonatomic) BOOL themed;
+@property (nonatomic) BOOL pollingHiddenAncestor;
 - (void)applySize:(CGFloat)size lightTheme:(BOOL)lightTheme clearGlass:(BOOL)clearGlass;
 - (void)updateAppearance;
 @end
@@ -119,21 +122,47 @@ static NSHashTable<AWEFeedTopBarContainer *> *gDKFPSContainers;
 
 - (void)syncDisplayLink {
     BOOL active = self.window && !self.hidden && self.alpha > 0.01
-        && UIApplication.sharedApplication.applicationState != UIApplicationStateBackground;
+        && UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
     if (active) {
         if (!_displayLink) {
             _displayLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(onTick:)];
+            _pollingHiddenAncestor = NO;
             [_displayLink addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
         }
         _displayLink.paused = NO;
     } else {
-        _displayLink.paused = YES;
+        // A display link retains its target. Release detached badges instead
+        // of keeping one paused callback alive per recycled top bar.
+        if (!self.window) { [_displayLink invalidate]; _displayLink = nil; }
+        else _displayLink.paused = YES;
         _lastTick = 0;
         _frameCount = 0;
     }
 }
 
 - (void)onTick:(CADisplayLink *)link {
+    // Recycled top bars can stay in the window below a hidden parent. Keep a
+    // cheap visibility probe so they resume without observing every ancestor,
+    // but do not sample/update the badge at display rate while invisible.
+    BOOL visible = UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
+    for (UIView *view = self; visible && view; view = view.superview)
+        if (view.hidden || view.alpha <= .01) visible = NO;
+    if (!visible) {
+        if (!_pollingHiddenAncestor) {
+            link.preferredFramesPerSecond = 10;
+            _pollingHiddenAncestor = YES;
+        }
+        _lastTick = 0;
+        _frameCount = 0;
+        return;
+    }
+    if (_pollingHiddenAncestor) {
+        link.preferredFramesPerSecond = 0;
+        _pollingHiddenAncestor = NO;
+        _lastTick = 0;
+        _frameCount = 0;
+        return;
+    }
     CFTimeInterval now = link.timestamp;
     if (_lastTick <= 0) {
         _lastTick = now;
@@ -154,7 +183,8 @@ static NSHashTable<AWEFeedTopBarContainer *> *gDKFPSContainers;
     NSInteger displayHz = MAX(1, MIN(120, llround(_smoothedFPS)));
 
     _rainbowHue = fmod(_rainbowHue + 0.045, 1.0);
-    _hzLabel.text = [NSString stringWithFormat:@"%ld Hz", (long)displayHz];
+    NSString *text = [NSString stringWithFormat:@"%ld Hz", (long)displayHz];
+    if (![_hzLabel.text isEqualToString:text]) _hzLabel.text = text;
     [self updateAccentForHz:displayHz];
 }
 
@@ -177,15 +207,17 @@ static NSHashTable<AWEFeedTopBarContainer *> *gDKFPSContainers;
 
 - (void)updateAccentForHz:(NSInteger)hz {
     UIColor *accent = [self accentColorForHz:hz];
-    _dotView.backgroundColor = accent;
-    _dotView.layer.shadowColor = accent.CGColor;
-    _hzLabel.textColor = accent;
+    if (![_dotView.backgroundColor isEqual:accent]) _dotView.backgroundColor = accent;
+    if (!_dotView.layer.shadowColor || !CGColorEqualToColor(_dotView.layer.shadowColor, accent.CGColor))
+        _dotView.layer.shadowColor = accent.CGColor;
+    if (![_hzLabel.textColor isEqual:accent]) _hzLabel.textColor = accent;
 }
 
 - (void)updateAppearance {
     if (@available(iOS 26.0, *)) {
         UIGlassEffect *effect = [UIGlassEffect effectWithStyle:_clearGlass ? UIGlassEffectStyleClear : UIGlassEffectStyleRegular];
-        if (_clearGlass) effect.tintColor = DKGlassTintForStyle(_lightTheme ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark);
+        if (_themed) effect.tintColor = DKDySkinFill(!_lightTheme, _clearGlass);
+        else if (_clearGlass) effect.tintColor = DKGlassTintForStyle(_lightTheme ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark);
         effect.interactive = YES;
         _backdropView.effect = effect;
         _backdropView.layer.borderWidth = 0.0;
@@ -195,14 +227,21 @@ static NSHashTable<AWEFeedTopBarContainer *> *gDKFPSContainers;
         _backdropView.layer.borderWidth = 0.5;
         _backdropView.layer.borderColor = [UIColor colorWithWhite:(_lightTheme ? 0.0 : 1.0) alpha:(_lightTheme ? 0.12 : 0.20)].CGColor;
     }
+    if (_themed) {
+        _backdropView.layer.borderWidth = .8;
+        _backdropView.layer.borderColor = DKDySkinRim(!_lightTheme).CGColor;
+    }
     [self updateAccentForHz:MAX(1, MIN(120, llround(_smoothedFPS)))];
 }
 
 - (void)applySize:(CGFloat)size lightTheme:(BOOL)lightTheme clearGlass:(BOOL)clearGlass {
-    BOOL needStyle = (_lightTheme != lightTheme) || (_clearGlass != clearGlass) || !_backdropView.effect;
+    BOOL themed = DKDySkinEnabled();
+    BOOL needStyle = _themed != themed || (_lightTheme != lightTheme) || (_clearGlass != clearGlass) || !_backdropView.effect;
+    _themed = themed;
     _lightTheme = lightTheme;
     _clearGlass = clearGlass;
     if (needStyle) [self updateAppearance];
+    if (CGRectGetWidth(self.bounds) == size && CGRectGetHeight(self.bounds) == size) return;
 
     self.bounds = CGRectMake(0, 0, size, size);
     _backdropView.frame = self.bounds;

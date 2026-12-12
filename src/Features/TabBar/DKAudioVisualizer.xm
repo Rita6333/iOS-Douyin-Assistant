@@ -68,6 +68,7 @@ static DKAudioVisualizerDriver *gDriver = nil;
 static DKVizMode gMode = DKVizModeOff;
 static BOOL gFluid = NO;
 static BOOL gVisible = NO;
+static BOOL gLowRefresh = NO;
 static CFTimeInterval gLastTimestamp = 0;
 
 // 布局产物。gCount 为 0 表示还没建起来。
@@ -330,6 +331,20 @@ static void DKVizSetVisible(BOOL visible) {
 
 - (void)tick:(CADisplayLink *)link {
     if (gCount == 0 || !gHost) return;
+    // A hidden native tab bar retains the visualization and its display link.
+    // Skip audio sampling, smoothing and path construction until it is visible.
+    // The host itself fades to alpha zero when idle, so inspect its ancestors.
+    BOOL visible = gHost.window && UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
+    for (UIView *view = gHost.superview; visible && view; view = view.superview)
+        if (view.hidden || view.alpha <= .01) visible = NO;
+    if (!visible) {
+        if (!gLowRefresh) {
+            link.preferredFrameRateRange = CAFrameRateRangeMake(8, 15, 10);
+            gLowRefresh = YES;
+        }
+        gLastTimestamp = 0;
+        return;
+    }
     NSTimeInterval dt = gLastTimestamp > 0 ? link.timestamp - gLastTimestamp : 1.0 / 60.0;
     gLastTimestamp = link.timestamp;
     if (dt <= 0 || dt > 0.5) dt = 1.0 / 60.0;
@@ -356,8 +371,11 @@ static void DKVizSetVisible(BOOL visible) {
             if (gLevels[k] > 0.002f) { settled = NO; break; }
         }
     }
-    link.preferredFrameRateRange = settled ? CAFrameRateRangeMake(8, 15, 10)
-                                           : CAFrameRateRangeMake(30, 60, 60);
+    if (settled != gLowRefresh) {
+        link.preferredFrameRateRange = settled ? CAFrameRateRangeMake(8, 15, 10)
+                                               : CAFrameRateRangeMake(30, 60, 60);
+        gLowRefresh = settled;
+    }
     if (settled) return;
 
     if (gFluid) DKVizApplyFluid(gCapsuleFrame, gPlusFrame);
@@ -467,6 +485,7 @@ void DKAudioVisualizerLayout(UIView *douyinBar) {
         gDriver = [[DKAudioVisualizerDriver alloc] init];
         gLink = [CADisplayLink displayLinkWithTarget:gDriver selector:@selector(tick:)];
         gLink.preferredFrameRateRange = CAFrameRateRangeMake(30, 60, 60);
+        gLowRefresh = NO;
         gLastTimestamp = 0;
         [gLink addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
     }

@@ -5,6 +5,7 @@
 #import "DKGlassTabBar.h"
 #import "DKGlassGuard.h"
 #import "DKGlassFlexView.h"
+#import "DKDySkinTheme.h"
 #import "DKKeys.h"
 #import "DKUtils.h"
 #import <objc/runtime.h>
@@ -14,6 +15,7 @@
 @property (nonatomic, strong) DKGlassFlexView *glass;
 @property (nonatomic) BOOL originalClips;
 @property (nonatomic) BOOL clear;
+@property (nonatomic) BOOL themed;
 @property (nonatomic) UIUserInterfaceStyle style;
 @end
 @implementation DKPlaybackGlassState
@@ -65,13 +67,18 @@ static void DKPlaybackGlassSync(UIView *host, CGRect frame, BOOL enabled, BOOL i
     if (state.glass.superview != host) [host insertSubview:state.glass atIndex:0];
     host.clipsToBounds = NO;
     if (!CGRectEqualToRect(state.glass.frame, frame)) state.glass.frame = frame;
-    if (fresh || state.clear != clear || state.style != style) {
+    BOOL themed = DKDySkinEnabled();
+    if (fresh || state.clear != clear || state.style != style || state.themed != themed) {
         state.clear = clear;
+        state.themed = themed;
         state.style = style;
         state.glass.overrideUserInterfaceStyle = style;
         UIGlassEffect *effect = [UIGlassEffect effectWithStyle:
             clear ? UIGlassEffectStyleClear : UIGlassEffectStyleRegular];
-        if (clear) effect.tintColor = DKGlassTintForStyle(style);
+        BOOL dark = style == UIUserInterfaceStyleDark;
+        if (themed) effect.tintColor = DKDySkinFill(dark, clear);
+        else if (clear) effect.tintColor = DKGlassTintForStyle(style);
+        DKDySkinApplyRim(state.glass, themed, dark);
         effect.interactive = interactive;
         state.glass.effect = effect;
     }

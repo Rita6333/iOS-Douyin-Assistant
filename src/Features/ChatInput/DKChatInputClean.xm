@@ -80,13 +80,11 @@ void DKChatInputCleanRefresh(void) {
     %orig;
     DKChatInputRegisterLayout(self);
     DKChatPlayApply(self);
-    DKChatInputSync(self);
 }
 - (void)pp_layoutSubviewsWithAnimated:(BOOL)animated context:(id)context {
     %orig;
     DKChatInputRegisterLayout(self);
     DKChatPlayApply(self);
-    DKChatInputSync(self);
 }
 %end
 // 最近照片条只在切到加号面板时经分发询问展示，开关打开时答“不展示”，浮动容器按原生收起。

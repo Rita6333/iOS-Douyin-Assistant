@@ -11,6 +11,7 @@
 #import "DKLongPressMenu.h"
 #import "DKSettings.h"
 #import "DKUtils.h"
+#import "DKDySkinTheme.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 
@@ -20,7 +21,8 @@ static const CGFloat kDKFeedShellRadiusFloor = 20.0;
 static char kDKShellEffectKey;     // 外壳原 effect（NSNull 表示原本就是 nil）
 static char kDKShellGlassKey;      // 外壳上挂的玻璃
 static char kDKShellPlateKey;      // 外壳里被隐藏的面板底色视图
-static char kDKGlassStateKey;      // 玻璃当前材质「清透|外观」
+static char kDKGlassStateKey;      // 清透、外观和主题共同决定材质。
+static char kDKGlassRadiusKey;
 static char kDKGlassEffectKey;     // 玻璃当前 effect；其它写入换回它
 static char kDKThemeFollowKey;     // 该视图的深色主题偏好已改为跟随全局主题
 static char kDKContentBackgroundKey;
@@ -199,13 +201,19 @@ static void DKFeedApplyGlass(UIVisualEffectView *shell, UIView *anchor, BOOL fol
         glass = [[DKGlassFlexView alloc] initWithEffect:nil];
         glass.userInteractionEnabled = NO;
         glass.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-        CGFloat radius = MAX(shell.layer.cornerRadius, kDKFeedShellRadiusFloor);
+        glass.flexSourceView = host;
+        objc_setAssociatedObject(shell, &kDKShellGlassKey, glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    BOOL dySkin = DKDySkinEnabled();
+    CGFloat radius = MAX(shell.layer.cornerRadius, kDKFeedShellRadiusFloor);
+    if (dySkin) radius = MAX(radius, DKDySkinRadius(host.bounds.size, NO));
+    NSNumber *installedRadius = objc_getAssociatedObject(glass, &kDKGlassRadiusKey);
+    if (!installedRadius || installedRadius.doubleValue != radius) {
         UICornerRadius *top = [UICornerRadius containerConcentricRadiusWithMinimum:radius];
         glass.cornerConfiguration = [UICornerConfiguration configurationWithUniformTopRadius:top
                                                                             bottomLeftRadius:nil
                                                                            bottomRightRadius:nil];
-        glass.flexSourceView = host;
-        objc_setAssociatedObject(shell, &kDKShellGlassKey, glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(glass, &kDKGlassRadiusKey, @(radius), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     if (!CGRectEqualToRect(glass.frame, host.bounds)) glass.frame = host.bounds;
     if (host.subviews.firstObject != glass) [host insertSubview:glass atIndex:0];
@@ -225,10 +233,12 @@ static void DKFeedApplyGlass(UIVisualEffectView *shell, UIView *anchor, BOOL fol
     UIUserInterfaceStyle override = clear ? UIUserInterfaceStyleUnspecified : style;
     if (glass.overrideUserInterfaceStyle != override) glass.overrideUserInterfaceStyle = override;
     UIGlassEffect *current = [glass.effect isKindOfClass:UIGlassEffect.class] ? (UIGlassEffect *)glass.effect : nil;
-    NSString *want = [NSString stringWithFormat:@"%d|%ld", clear, (long)style];
-    if (!current || ![objc_getAssociatedObject(glass, &kDKGlassStateKey) isEqualToString:want]) {
+    NSNumber *want = @((NSInteger)style * 4 + (clear ? 2 : 0) + (dySkin ? 1 : 0));
+    if (!current || ![objc_getAssociatedObject(glass, &kDKGlassStateKey) isEqual:want]) {
         UIGlassEffect *effect = [UIGlassEffect effectWithStyle:clear ? UIGlassEffectStyleClear : UIGlassEffectStyleRegular];
-        effect.tintColor = clear ? DKGlassTintForStyle(style) : nil;
+        effect.tintColor = dySkin ? DKDySkinFill(style == UIUserInterfaceStyleDark, clear)
+                                  : (clear ? DKGlassTintForStyle(style) : nil);
+        DKDySkinApplyRim(glass, dySkin, style == UIUserInterfaceStyleDark);
         effect.interactive = YES;
         void (^install)(void) = ^{
             objc_setAssociatedObject(glass, &kDKGlassEffectKey, effect, OBJC_ASSOCIATION_RETAIN_NONATOMIC);

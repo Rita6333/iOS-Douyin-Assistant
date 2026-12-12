@@ -6,12 +6,14 @@
 #import "DKColorScheme.h"
 #import "DKContentFilter.h"
 #import "DKKeys.h"
+#import "DKRuntimeLog.h"
 #import "DKSettings.h"
 #import "DKUtils.h"
 #import "DouyinHeaders.h"
 
 #import <objc/message.h>
 #import <objc/runtime.h>
+#include <string.h>
 
 static BOOL DKHShouldSuppressJailbreak(void) {
     return [NSUserDefaults.standardUserDefaults boolForKey:DKKeyJailbreakBypass];
@@ -130,6 +132,8 @@ static BOOL DKHIsInCommentViewHierarchy(UIView *view) {
 
 %end
 
+%group DKHelperReadReceipt
+
 %hook TIMXMessageMarkAsReadOperator
 
 - (void)markConversationAsRead:(id)conv
@@ -139,6 +143,12 @@ static BOOL DKHIsInCommentViewHierarchy(UIView *view) {
                   sendToServer:(BOOL)sendToServer
                     completion:(id)completion {
     if ([NSUserDefaults.standardUserDefaults boolForKey:DKKeyDisableReadReceipt]) {
+        // Keep the native local unread-count update and its completion. Only
+        // suppress the upload; conversation ext dictionaries are also consumed
+        // by the local database and must remain intact.
+        if (sendToServer) {
+            DKRuntimeLogEventThrottled(@"read_receipt", @"upload_suppressed", @{}, 30);
+        }
         %orig(conv, pullIndex, badgeCount, infos, NO, completion);
         return;
     }
@@ -146,19 +156,6 @@ static BOOL DKHIsInCommentViewHierarchy(UIView *view) {
 }
 
 %end
-
-%hook TIMXOConversation
-
-- (id)syncedExt {
-    id ext = %orig;
-    if (![NSUserDefaults.standardUserDefaults boolForKey:DKKeyDisableReadReceipt] ||
-        ![ext isKindOfClass:NSDictionary.class]) {
-        return ext;
-    }
-    NSMutableDictionary *copy = [ext mutableCopy];
-    [copy removeObjectsForKeys:@[@"read_badge_count", @"readBadgeCount", @"till_badge_count"]];
-    return [copy copy];
-}
 
 %end
 
@@ -470,25 +467,25 @@ static NSInteger DKHCustomFansLevel(id self, SEL _cmd) {
     return gOrigFansLevel ? gOrigFansLevel(self, _cmd) : 0;
 }
 
-static void (*gOrigVoiceSetDurationLL)(id, SEL, long long);
-static void DKHCustomVoiceDurationLL(id self, SEL _cmd, long long duration) {
-    NSInteger sec = [NSUserDefaults.standardUserDefaults integerForKey:DKKeyVoiceCustomDuration];
-    if (sec > 0 && gOrigVoiceSetDurationLL) {
-        gOrigVoiceSetDurationLL(self, _cmd, (long long)sec);
-        return;
+// A float setter receives s0, while a double setter receives d0. Likewise,
+// preserve each integer width instead of calling every setter as long long.
+#define DKH_DEFINE_VOICE_DURATION_HOOK(Suffix, Type) \
+    static void (*gOrigVoiceSetDuration##Suffix)(id, SEL, Type); \
+    static void DKHCustomVoiceDuration##Suffix(id self, SEL _cmd, Type duration) { \
+        NSInteger sec = [NSUserDefaults.standardUserDefaults integerForKey:DKKeyVoiceCustomDuration]; \
+        if (gOrigVoiceSetDuration##Suffix) \
+            gOrigVoiceSetDuration##Suffix(self, _cmd, sec > 0 ? (Type)MIN(sec, 600) : duration); \
     }
-    if (gOrigVoiceSetDurationLL) gOrigVoiceSetDurationLL(self, _cmd, duration);
-}
 
-static void (*gOrigVoiceSetDurationD)(id, SEL, double);
-static void DKHCustomVoiceDurationD(id self, SEL _cmd, double duration) {
-    NSInteger sec = [NSUserDefaults.standardUserDefaults integerForKey:DKKeyVoiceCustomDuration];
-    if (sec > 0 && gOrigVoiceSetDurationD) {
-        gOrigVoiceSetDurationD(self, _cmd, (double)sec);
-        return;
-    }
-    if (gOrigVoiceSetDurationD) gOrigVoiceSetDurationD(self, _cmd, duration);
-}
+DKH_DEFINE_VOICE_DURATION_HOOK(LL, long long)
+DKH_DEFINE_VOICE_DURATION_HOOK(ULL, unsigned long long)
+DKH_DEFINE_VOICE_DURATION_HOOK(I, int)
+DKH_DEFINE_VOICE_DURATION_HOOK(UI, unsigned int)
+DKH_DEFINE_VOICE_DURATION_HOOK(L, long)
+DKH_DEFINE_VOICE_DURATION_HOOK(UL, unsigned long)
+DKH_DEFINE_VOICE_DURATION_HOOK(D, double)
+DKH_DEFINE_VOICE_DURATION_HOOK(F, float)
+#undef DKH_DEFINE_VOICE_DURATION_HOOK
 
 static IMP DKHReplaceMethod(Class cls, Method m, SEL sel, IMP replacement) {
     IMP existing = method_getImplementation(m);
@@ -522,10 +519,21 @@ static void DKHInstallTypedRuntimeHooks(void) {
                 NSMethodSignature *sig = [NSMethodSignature signatureWithObjCTypes:enc];
                 if (sig.numberOfArguments == 3 && sig.methodReturnType[0] == 'v') {
                     const char arg = [sig getArgumentTypeAtIndex:2][0];
-                    if (arg == 'q' || arg == 'Q' || arg == 'i' || arg == 'l') {
-                        gOrigVoiceSetDurationLL = (void (*)(id, SEL, long long))DKHReplaceMethod(voiceCls, m, @selector(setDuration:), (IMP)DKHCustomVoiceDurationLL);
-                    } else if (arg == 'd' || arg == 'f') {
-                        gOrigVoiceSetDurationD = (void (*)(id, SEL, double))DKHReplaceMethod(voiceCls, m, @selector(setDuration:), (IMP)DKHCustomVoiceDurationD);
+                    switch (arg) {
+#define DKH_INSTALL_VOICE_DURATION_CASE(Encoding, Suffix, Type) \
+                        case Encoding: \
+                            gOrigVoiceSetDuration##Suffix = (void (*)(id, SEL, Type))DKHReplaceMethod(voiceCls, m, @selector(setDuration:), (IMP)DKHCustomVoiceDuration##Suffix); \
+                            break;
+                        DKH_INSTALL_VOICE_DURATION_CASE('q', LL, long long)
+                        DKH_INSTALL_VOICE_DURATION_CASE('Q', ULL, unsigned long long)
+                        DKH_INSTALL_VOICE_DURATION_CASE('i', I, int)
+                        DKH_INSTALL_VOICE_DURATION_CASE('I', UI, unsigned int)
+                        DKH_INSTALL_VOICE_DURATION_CASE('l', L, long)
+                        DKH_INSTALL_VOICE_DURATION_CASE('L', UL, unsigned long)
+                        DKH_INSTALL_VOICE_DURATION_CASE('d', D, double)
+                        DKH_INSTALL_VOICE_DURATION_CASE('f', F, float)
+#undef DKH_INSTALL_VOICE_DURATION_CASE
+                        default: break;
                     }
                 }
             }
@@ -553,7 +561,7 @@ static DKColorSample *DKHelperCommentColorSample(void) {
     });
     DKSettingsRegister(DKKeyDisableReadReceipt, ^AWESettingItemModel * {
         return DKMakeSwitch(DKKeyDisableReadReceipt, @"屏蔽私信已读回执",
-            @"阻断 TIMX 已读标记上传并隐藏未读同步角标字段");
+            @"关闭已读标记上传，保留本地未读数和原生消息状态");
     });
     DKSettingsRegister(DKKeyDisableTypingIndicator, ^AWESettingItemModel * {
         return DKMakeSwitch(DKKeyDisableTypingIndicator, @"隐藏正在输入状态",
@@ -604,5 +612,29 @@ static DKColorSample *DKHelperCommentColorSample(void) {
     });
 
     DKHInstallTypedRuntimeHooks();
+    // This private selector is version dependent. Do not install a replacement
+    // with an incompatible ABI when the host app changes its signature.
+    Class readClass = objc_getClass("TIMXMessageMarkAsReadOperator");
+    SEL readSelector = NSSelectorFromString(@"markConversationAsRead:tillPullIndex:tillBadgeCount:tillMuteReadBadgeCountInfos:sendToServer:completion:");
+    Method readMethod = readClass ? class_getInstanceMethod(readClass, readSelector) : NULL;
+    const char *readEncoding = readMethod ? method_getTypeEncoding(readMethod) : NULL;
+    NSMethodSignature *readSignature = readEncoding ? [NSMethodSignature signatureWithObjCTypes:readEncoding] : nil;
+    BOOL readCompatible = readSignature.numberOfArguments == 8 &&
+        strcmp(readSignature.methodReturnType, @encode(void)) == 0 &&
+        [readSignature getArgumentTypeAtIndex:2][0] == '@' &&
+        strcmp([readSignature getArgumentTypeAtIndex:3], @encode(long long)) == 0 &&
+        strcmp([readSignature getArgumentTypeAtIndex:4], @encode(long long)) == 0 &&
+        [readSignature getArgumentTypeAtIndex:5][0] == '@' &&
+        strcmp([readSignature getArgumentTypeAtIndex:6], @encode(BOOL)) == 0 &&
+        [readSignature getArgumentTypeAtIndex:7][0] == '@';
+    if (readCompatible) {
+        %init(DKHelperReadReceipt);
+    }
+    DKRuntimeLogEvent(@"read_receipt", @"hook_status", @{
+        @"installed": @(readCompatible),
+        @"class_present": @(readClass != Nil),
+        @"method_present": @(readMethod != NULL),
+        @"encoding": readEncoding ? [NSString stringWithUTF8String:readEncoding] : @""
+    });
     %init;
 }

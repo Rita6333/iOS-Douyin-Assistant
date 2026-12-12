@@ -203,7 +203,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                     DKRow(DKKeyChatRemoveCall, @"ic_phoneup_outlined"),
                     DKRow(DKKeyChatRemoveMenu, @"ic_hamburgernut_outlined_20"),
                     DKRow(DKKeyChatGroupZoneNoAutoExpand, @"ic_hamburgeruparrow_outlined_20"),
-                    DKRow(DKKeyChatLiquidBubble, @"ic_msg_outlined_20"),
                 ]),
             ]),
         ]),
@@ -355,6 +354,9 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
     // Mixed-version features share one destination. Only individual glass rows carry the iOS 26 lock.
     DKSettingsPage *appearanceActions = DKNotedPage(@"外观与快捷操作", @"ic_rectangleonrectangleup_outlined_20",
         @"DYKillerPageAppearanceActions", @"液态玻璃与视频快捷交互统一在此设置，按使用位置分组。液态玻璃需要 iOS 26；帧率、唱片交互、互动圆底与进度条宠物按各自支持范围使用。", @[
+        DKSection(@"界面风格", @[
+            DKRow(DKKeyDySkinTheme, @"ic_magic_outlined_20"),
+        ]),
         DKSection(@"顶栏与帧率", @[
             DKRow(DKKeyTopBarGlass, @"ic_module_outlined_20"),
             DKRow(DKKeyTopBarGlassHeight, @"ic_zoomout_outlined_20"),
@@ -396,20 +398,6 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
         DKSection(@"分享面板", @[
             DKRow(DKKeySharePanelGlass, @"ic_share_outlined"),
-        ]),
-        DKSection(@"聊天页", @[
-            DKRow(DKKeyChatInputGlass, @"ic_msg_outlined_20"),
-            DKNotedPage(@"聊天页顶栏自定义", @"ic_rectangleportraitmagic_outlined_20", DKKeyChatTopCustomPage,
-                        @"调整聊天页顶栏的模糊效果与头像信息排列，需先开启「聊天页液态玻璃」。", @[
-                DKSection(@"模糊", @[
-                    DKRow(DKKeyChatTopBlur, @"ic_rectangleportraitwater_outlined_20"),
-                ]),
-                DKSection(@"头像与信息", @[
-                    DKRow(DKKeyChatTopCenter, @"ic_personcircle_outlined"),
-                    DKRow(DKKeyChatTopStreakPosition, @"ic_fire_outlined_20"),
-                    DKRow(DKKeyChatTopOnlinePosition, @"ic_user_outlined_20"),
-                ]),
-            ]),
         ]),
         DKSection(@"图文详情页", @[
             DKRow(DKKeyNoteDetailGlass, @"ic_image_outlined_20"),
@@ -641,6 +629,9 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         DKSection(@"消息主页", @[
             DKRow(DKKeyMessageStudioSettings, @"ic_magic_outlined_20"),
         ]),
+        DKSection(@"私信聊天外观", @[
+            DKRow(DKKeyChatAppearanceSettings, @"ic_msg_outlined_20"),
+        ]),
         DKSection(@"AI私信", @[
             DKRow(DKKeyAIMessageSettings, @"ic_magic_outlined_20"),
         ]),
@@ -651,6 +642,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
             DKRow(DKKeyDY778Spark, @"ic_fire_outlined_20"),
             DKRow(DKKeyDY778TimeLabel, @"ic_clock_outlined_20"),
             DKRow(DKKeyVoiceCustomDuration, @"ic_playbackquaver_outlined"),
+            DKRow(DKKeyAudioForward, @"ic_share_outlined"),
         ]),
     ]);
 
@@ -842,11 +834,6 @@ NSArray<NSString *> *DKSettingsLayoutRequires(NSString *key) {
             DKKeyGlassTabBarTriPod:      @[ DKKeyGlassTabBar ],
             DKKeyAudioVizStyle:          @[ DKKeyAudioVizPosition ],
             DKKeyInnerNotiCorner:        @[ DKKeyInnerNotiGlass ],
-            DKKeyChatTopCustomPage:      @[ DKKeyChatInputGlass ],
-            DKKeyChatTopBlur:            @[ DKKeyChatInputGlass ],
-            DKKeyChatTopCenter:          @[ DKKeyChatInputGlass ],
-            DKKeyChatTopStreakPosition:  @[ DKKeyChatTopCenter ],
-            DKKeyChatTopOnlinePosition:  @[ DKKeyChatTopCenter ],
             DKKeyMinimumLikes:           @[ DKKeyFilterLowLikes ],
             DKKeyProfileSettingsEntryPosition: @[ DKKeyProfileSettingsEntry ],
             DKKeyProfileSettingsEntryName: @[ DKKeyProfileSettingsEntry ],
@@ -972,7 +959,6 @@ NSArray<DKSettingsBlocker *> *DKSettingsLayoutBlockers(NSString *key) {
             DKKeyTabTitleNotification: DKTitleBlockers([DKKeyBottomBarHidePrefix stringByAppendingString:@"homepage_notification"]),
             DKKeyTabTitleProfile: DKTitleBlockers([DKKeyBottomBarHidePrefix stringByAppendingString:@"homepage_profile"]),
             DKKeyAvatarRingDisplay: @[ DKBlockEqual(DKKeyAvatarDisplay, 2, @"头像已移除") ],
-            DKKeyChatTopOnlinePosition: @[ DKBlockOn(DKKeyChatRemoveOnline, @"在线状态已在「消息页精简」中移除") ],
             DKKeyChatGroupZoneNoAutoExpand: @[ DKBlockOn(DKKeyChatRemoveMenu, @"群功能栏已在「移除菜单按钮」中移除") ],
             DKKeyDanmakuFixedColor: @[ DKBlockNotEqual(DKKeyDanmakuColorMode, 0, @"当前颜色模式不是「固定颜色」") ],
             DKKeyDanmakuHexColor: @[ DKBlockNotEqual(DKKeyDanmakuColorMode, 0, @"当前颜色模式不是「固定颜色」") ],

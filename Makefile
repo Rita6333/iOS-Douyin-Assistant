@@ -87,4 +87,5 @@ after-package::
 		DYLIB="$(THEOS_OBJ_DIR)/DYKiller.dylib"; \
 		if [ -n "$$DYLIB" ]; then cp -f "$$DYLIB" packages/Douyin-Assistant.dylib; fi; \
 	fi
+	@cp -f layout/Library/MobileSubstrate/DynamicLibraries/Douyin-Assistant/DySkin_v1.8.1.dylib packages/DySkin_v1.8.1.dylib
 	@echo "==> 成品: packages/Douyin-Assistant_$(DK_VERSION)_$(DYKILLER_PACKAGE_SUFFIX).deb"

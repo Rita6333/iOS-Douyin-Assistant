@@ -1,6 +1,6 @@
 #import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
-// DKTopChannelFilter.xm — 首页顶栏频道过滤：重建频道时移除已勾选频道，保留主频道与不可删频道。
+// DKTopChannelFilter.xm — 首页顶栏频道过滤：重建频道时移除已勾选频道，保留主频道。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
@@ -41,10 +41,14 @@ static void DKTopChannelSave(NSArray *catalog, NSArray *old) {
 
 #pragma mark - 频道模型
 
+static NSString *DKTopChannelIdentifier(id value) {
+    if ([value isKindOfClass:NSString.class]) return [value length] ? value : nil;
+    return [value isKindOfClass:NSNumber.class] ? [value stringValue] : nil;
+}
+
 static NSString *DKModelChannelID(id object) {
     if (![object respondsToSelector:@selector(channelID)]) return nil;
-    id channelID = ((AWEHPTabNodeModel *)object).channelID;
-    return [channelID isKindOfClass:NSString.class] && [channelID length] ? channelID : nil;
+    return DKTopChannelIdentifier(((AWEHPTabNodeModel *)object).channelID);
 }
 
 static BOOL DKModelIsMain(id object) {
@@ -52,8 +56,9 @@ static BOOL DKModelIsMain(id object) {
 }
 
 static BOOL DKModelLocked(id object) {
-    BOOL deletable = ![object respondsToSelector:@selector(deletable)] || ((AWEHPTabNodeModel *)object).deletable;
-    return !deletable || DKModelIsMain(object);
+    // deletable controls Douyin's own channel editor. It does not describe
+    // whether this plugin can hide a tab: many ordinary tabs are non-deletable.
+    return DKModelIsMain(object);
 }
 
 // 按本次顶栏顺序重写目录；目录中未出现在本次列表的频道追加在后并标记 present=NO。
@@ -70,8 +75,9 @@ static void DKTopChannelRecord(NSArray *models, NSArray *channelIDs) {
 
     NSMutableArray *catalog = [NSMutableArray array];
     NSMutableSet<NSString *> *seen = [NSMutableSet set];
-    for (id channelID in channelIDs) {
-        if (![channelID isKindOfClass:NSString.class] || [seen containsObject:channelID]) continue;
+    for (id rawID in channelIDs) {
+        NSString *channelID = DKTopChannelIdentifier(rawID);
+        if (!channelID || [seen containsObject:channelID]) continue;
         id model = modelByID[channelID];
         if (!model) continue;
         [seen addObject:channelID];
@@ -131,18 +137,11 @@ static void DKTopChannelRecordTitles(AWEFeedChannelManager *manager) {
     DKTopChannelSave(catalog, old);
 }
 
-#pragma mark - 钩子
-
-%hook AWEFeedChannelManager
-
-- (void)reloadChannelWithChannelModels:(id)models currentChannelIDList:(id)channelIDs
-                            reloadType:(id)reloadType selectedChannelID:(id)selectedChannelID {
-    if (![models isKindOfClass:NSArray.class] || ![channelIDs isKindOfClass:NSArray.class]) {
-        %orig;
-        return;
-    }
-    DKTopChannelRecord(models, channelIDs);
-
+// Keep the models, displayed IDs and selection consistent. A partial channel
+// response may omit the main tab; hiding its last optional tab must not bring
+// every hidden tab back, so preserve one native tab in that case.
+static BOOL DKTopChannelFilterModels(NSArray *models, NSArray *channelIDs, id selectedChannelID,
+                                    NSArray **outModels, NSArray **outIDs, id *outSelected) {
     NSMutableSet<NSString *> *hidden = [NSMutableSet set];
     NSMutableArray *keptModels = [NSMutableArray array];
     NSString *mainID = nil;
@@ -156,24 +155,67 @@ static void DKTopChannelRecordTitles(AWEFeedChannelManager *manager) {
         [keptModels addObject:model];
     }
 
+    if (!hidden.count) return NO;
+
     NSMutableArray *keptIDs = [NSMutableArray array];
-    for (id channelID in channelIDs) {
-        if (![hidden containsObject:channelID]) [keptIDs addObject:channelID];
+    for (id rawID in channelIDs) {
+        NSString *channelID = DKTopChannelIdentifier(rawID);
+        if (!channelID || ![hidden containsObject:channelID]) [keptIDs addObject:rawID];
     }
 
-    // 没有要移除的，或移除后顶栏为空：按原参数走。
-    if (hidden.count == 0 || keptModels.count == 0 || keptIDs.count == 0) {
-        %orig;
-        DKTopChannelRecordTitles(self);
-        return;
+    if (!keptIDs.count && channelIDs.count) {
+        NSString *fallbackID = nil;
+        for (id rawID in channelIDs) {
+            NSString *channelID = DKTopChannelIdentifier(rawID);
+            if (!channelID) continue;
+            fallbackID = channelID;
+            [keptIDs addObject:rawID];
+            [hidden removeObject:channelID];
+            break;
+        }
+        if (fallbackID) {
+            [keptModels removeAllObjects];
+            for (id model in models) {
+                NSString *channelID = DKModelChannelID(model);
+                if (!channelID || ![hidden containsObject:channelID]) [keptModels addObject:model];
+            }
+        }
     }
+    if (!keptModels.count || !keptIDs.count) return NO;
 
     // 抖音选中失败时不会自行改选，被移除的选中频道换成主频道。
     id selected = selectedChannelID;
-    if ([selected isKindOfClass:NSString.class] && [hidden containsObject:selected]) {
-        selected = mainID && [keptIDs containsObject:mainID] ? mainID : keptIDs.firstObject;
+    NSString *selectedID = DKTopChannelIdentifier(selected);
+    if (selectedID && [hidden containsObject:selectedID]) {
+        selected = keptIDs.firstObject;
+        for (id rawID in keptIDs) {
+            if ([DKTopChannelIdentifier(rawID) isEqualToString:mainID]) { selected = rawID; break; }
+        }
     }
-    %orig(keptModels, keptIDs, reloadType, selected);
+    *outModels = keptModels;
+    *outIDs = keptIDs;
+    *outSelected = selected;
+    return YES;
+}
+
+#pragma mark - 钩子
+
+%hook AWEFeedChannelManager
+
+- (void)reloadChannelWithChannelModels:(id)models currentChannelIDList:(id)channelIDs
+                            reloadType:(id)reloadType selectedChannelID:(id)selectedChannelID {
+    if (![models isKindOfClass:NSArray.class] || ![channelIDs isKindOfClass:NSArray.class]) {
+        %orig;
+        return;
+    }
+    DKTopChannelRecord(models, channelIDs);
+    NSArray *keptModels = nil, *keptIDs = nil;
+    id selected = selectedChannelID;
+    if (DKTopChannelFilterModels(models, channelIDs, selectedChannelID, &keptModels, &keptIDs, &selected)) {
+        %orig(keptModels, keptIDs, reloadType, selected);
+    } else {
+        %orig;
+    }
     DKTopChannelRecordTitles(self);
 }
 

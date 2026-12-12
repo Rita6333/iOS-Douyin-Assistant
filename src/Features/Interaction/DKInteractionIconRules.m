@@ -9,8 +9,12 @@ static BOOL DKIconNameInFamily(NSString *name, NSString *family) {
 
 DKInteractionIconSlot DKInteractionIconSlotForName(NSString *name) {
     if (![name isKindOfClass:NSString.class]) return DKInteractionIconUnknown;
-    NSArray *families = @[ @"icon_home_like_before", @"icon_home_like_after", @"icon_home_comment",
-        @"icon_home_unfavorite_v2", @"icon_home_favorite_v2", @"iconHomeShareRight" ];
+    static NSArray<NSString *> *families;
+    static dispatch_once_t familiesOnce;
+    dispatch_once(&familiesOnce, ^{
+        families = @[ @"icon_home_like_before", @"icon_home_like_after", @"icon_home_comment",
+            @"icon_home_unfavorite_v2", @"icon_home_favorite_v2", @"iconHomeShareRight" ];
+    });
     for (NSInteger slot = 0; slot < (NSInteger)families.count; slot++) {
         if (DKIconNameInFamily(name, families[slot])) return (DKInteractionIconSlot)slot;
     }

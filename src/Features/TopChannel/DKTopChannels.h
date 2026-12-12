@@ -9,7 +9,7 @@
 static NSString *const DKTopChannelFieldID      = @"id";       // channelID
 static NSString *const DKTopChannelFieldName    = @"name";     // 频道模型的 title，如「同城」
 static NSString *const DKTopChannelFieldTitle   = @"title";    // 顶栏实际文案，如「郑州」
-static NSString *const DKTopChannelFieldLocked  = @"locked";   // 抖音标记为不可删除或主频道
+static NSString *const DKTopChannelFieldLocked  = @"locked";   // 首页主频道；原生 deletable 不限制插件隐藏
 static NSString *const DKTopChannelFieldPresent = @"present";  // 最近一次频道重建里出现过
 
 #ifdef __cplusplus

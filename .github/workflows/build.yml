@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - 'src/**'
+      - 'layout/**'
+      - 'vendor/**'
       - 'Makefile'
       - 'control'
       - 'DYKiller.plist'
@@ -74,26 +76,17 @@ jobs:
           clang -fobjc-arc -fblocks -fmodules -framework Foundation -framework Security -I.github/tests/auto-spark-fixtures -Isrc/RuntimeConfig -Isrc/License .github/tests/runtime-config-engine-tests.m src/RuntimeConfig/DKRuntimeConfigPolicy.m -o "$RUNNER_TEMP/runtime-config-engine-tests"
           "$RUNNER_TEMP/runtime-config-engine-tests" "$RUNNER_TEMP/runtime-config-fixture"
 
-      - name: Test message studio calendar dates
+      - name: Test appearance runtime package and AI message policy
         run: |
-          clang -fobjc-arc -fmodules -framework Foundation -Isrc/Features/MessageStudio .github/tests/message-studio-date-tests.m src/Features/MessageStudio/DKMessageStudioDatePolicy.m -o "$RUNNER_TEMP/message-studio-date-tests"
-          "$RUNNER_TEMP/message-studio-date-tests"
-          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/MessageStudio .github/tests/message-studio-row-tests.c -o "$RUNNER_TEMP/message-studio-row-tests"
-          "$RUNNER_TEMP/message-studio-row-tests"
-          python3 .github/tests/message-studio-reentrancy-tests.py
-          python3 .github/tests/profile-studio-layout-tests.py
+          python3 .github/tests/dyskin-package-tests.py
+          python3 .github/tests/dyskin-runtime-tests.py
           clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/DY778 .github/tests/profile-studio-ai-message-tests.c -o "$RUNNER_TEMP/profile-studio-ai-message-tests"
           "$RUNNER_TEMP/profile-studio-ai-message-tests"
-          python3 .github/tests/profile-studio-chrome-tests.py
-          python3 .github/tests/profile-studio-visual-tests.py
-          python3 .github/tests/profile-studio-scope-tests.py
-          python3 .github/tests/profile-studio-header-height-tests.py
-          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/ProfileStudio .github/tests/profile-studio-stack-geometry-tests.c -lm -o "$RUNNER_TEMP/profile-studio-stack-geometry-tests"
-          "$RUNNER_TEMP/profile-studio-stack-geometry-tests"
-          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/ProfileStudio .github/tests/profile-studio-row-geometry-tests.c -lm -o "$RUNNER_TEMP/profile-studio-row-geometry-tests"
-          "$RUNNER_TEMP/profile-studio-row-geometry-tests"
-          python3 .github/tests/profile-studio-stack-layout-tests.py
-          python3 .github/tests/profile-studio-placement-tests.py
+
+      - name: Test top channel filtering and audio message forwarding
+        run: |
+          python3 .github/tests/top-channel-filter-tests.py
+          python3 .github/tests/audio-forward-tests.py
 
       - name: Check initializer guards
         run: |
@@ -103,10 +96,12 @@ jobs:
       - name: Test duplicate image initialization
         run: python3 .github/tests/runtime-load-guard-tests.py
 
-      - name: Test disc menu geometry
+      - name: Test interaction and disc menu geometry
         run: |
           clang -std=c11 -Wall -Wextra -Werror -framework CoreGraphics -Isrc/Features/Interaction .github/tests/disc-menu-geometry-tests.c -o "$RUNNER_TEMP/dykiller-disc-menu-tests"
           "$RUNNER_TEMP/dykiller-disc-menu-tests"
+          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/Interaction .github/tests/interaction-glass-geometry-tests.c -lm -o "$RUNNER_TEMP/interaction-glass-tests"
+          "$RUNNER_TEMP/interaction-glass-tests"
 
       - name: Test share runtime metadata
         run: |

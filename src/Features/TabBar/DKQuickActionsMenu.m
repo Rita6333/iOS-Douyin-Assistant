@@ -1,8 +1,8 @@
 #import "DKQuickActionsMenu.h"
 #import "DKQuickMenuGeometry.h"
 #import "DKQuickMediaActions.h"
-#import "DKGlassTabBar.h"
 #import "DKGlassFlexView.h"
+#import "DKDySkinTheme.h"
 #import "DKPrompt.h"
 #import "DKRuntimeLog.h"
 #import "DKRuntimeConfig.h"
@@ -16,20 +16,23 @@
 @implementation DKQuickMenuTile
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
-        // A stable surface keeps bright video details from competing with the tile labels.
-        _surface = [UIView new];
-        _surface.userInteractionEnabled = NO;
-        _surface.layer.cornerRadius = 22.0;
-        _surface.layer.cornerCurve = kCACornerCurveContinuous;
-        _surface.layer.borderWidth = 0.5;
-        _surface.alpha = 0.0;
-        [self addSubview:_surface];
+        self.clipsToBounds = YES;
+        self.layer.cornerRadius = 22.0;
+        self.layer.cornerCurve = kCACornerCurveContinuous;
         _glass = [[DKGlassFlexView alloc] initWithEffect:nil];
         _glass.userInteractionEnabled = NO;
         if (@available(iOS 26.0, *)) {
             _glass.cornerConfiguration = [UICornerConfiguration configurationWithUniformRadius:[UICornerRadius fixedRadius:22.0]];
         }
         [self addSubview:_glass];
+        // The tint sits over the material. A solid plate underneath would
+        // prevent the live video from reaching the glass at all.
+        _surface = [UIView new];
+        _surface.userInteractionEnabled = NO;
+        _surface.layer.cornerRadius = 22.0;
+        _surface.layer.cornerCurve = kCACornerCurveContinuous;
+        _surface.alpha = 0.0;
+        [self addSubview:_surface];
         _button = [UIButton buttonWithType:UIButtonTypeSystem];
         _glass.flexSourceView = _button;
         [self addSubview:_button];
@@ -59,6 +62,7 @@
 @property(nonatomic, strong) NSArray<DKQuickMenuTile *> *tiles;
 @property(nonatomic) BOOL closing;
 @property(nonatomic) BOOL didAnimateIn;
+@property(nonatomic) BOOL materialVisible, materialDark, materialSolid, materialThemed;
 @property(nonatomic) BOOL completingDismiss;
 @property(nonatomic, copy) dispatch_block_t pendingAction;
 - (void)closeWithAction:(dispatch_block_t)action;
@@ -147,6 +151,8 @@ static __weak DKQuickActionsController *gQuickActionsMenu;
                                                name:UISceneWillDeactivateNotification object:self.scene];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(runtimeConfigChanged)
                                                name:DKRuntimeConfigChangedNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(runtimeConfigChanged)
+                                               name:UIAccessibilityReduceTransparencyStatusDidChangeNotification object:nil];
 }
 
 - (void)viewDidLayoutSubviews {
@@ -182,23 +188,35 @@ static __weak DKQuickActionsController *gQuickActionsMenu;
 
 - (void)updateMaterials:(BOOL)visible {
     BOOL dark = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
-    CGFloat opacity = DKRuntimeConfigNumber(dark ? @"quick_menu.surface_dark" : @"quick_menu.surface_light", dark ? 0.94 : 0.96);
-    self.dimmer.backgroundColor = [UIColor colorWithWhite:0.0 alpha:DKRuntimeConfigNumber(@"quick_menu.dimmer", 0.52)];
-    UIColor *surface = [UIColor colorWithWhite:dark ? 0.075 : 1.0 alpha:opacity];
-    UIColor *border = dark ? [UIColor colorWithWhite:1.0 alpha:0.18] : [UIColor colorWithWhite:0.0 alpha:0.12];
-    UIColor *foreground = dark ? UIColor.whiteColor : [UIColor colorWithWhite:0.08 alpha:1.0];
+    BOOL solid = UIAccessibilityIsReduceTransparencyEnabled(), themed = DKDySkinEnabled();
+    BOOL changed = self.materialVisible != visible || self.materialDark != dark ||
+        self.materialSolid != solid || self.materialThemed != themed;
+    self.materialVisible = visible; self.materialDark = dark; self.materialSolid = solid; self.materialThemed = themed;
+    CGFloat strength = DKRuntimeConfigNumber(dark ? @"quick_menu.surface_dark" : @"quick_menu.surface_light", dark ? .94 : .96);
+    CGFloat dim = DKRuntimeConfigNumber(@"quick_menu.dimmer", .52);
+    self.dimmer.backgroundColor = [UIColor colorWithWhite:0 alpha:solid ? dim : dim * .68];
+    UIColor *surface = solid ? [UIColor colorWithWhite:dark ? .08 : 1 alpha:1] :
+        [UIColor colorWithWhite:dark ? .06 : 1 alpha:strength * (dark ? .16 : .34)];
+    UIColor *foreground = themed ? DKDySkinInk(dark) : (dark ? UIColor.whiteColor : UIColor.blackColor);
     for (DKQuickMenuTile *tile in self.tiles) {
         tile.surface.backgroundColor = surface;
-        tile.surface.layer.borderColor = border.CGColor;
+        DKDySkinApplyRim(tile.surface, themed && !solid, dark);
         tile.surface.alpha = visible ? 1.0 : 0.0;
+        if (!changed) continue;
         UIButtonConfiguration *configuration = tile.button.configuration;
         configuration.baseForegroundColor = foreground;
         tile.button.configuration = configuration;
         tile.button.tintColor = foreground;
-    }
-    if (@available(iOS 26.0, *)) {
-        for (DKQuickMenuTile *tile in self.tiles) {
-            tile.glass.effect = visible ? DKGlassTabBarMakeEffect(self.traitCollection.userInterfaceStyle, YES) : nil;
+        if (!visible || solid) {
+            tile.glass.effect = nil;
+        } else if (@available(iOS 26.0, *)) {
+            UIGlassEffect *effect = [UIGlassEffect effectWithStyle:UIGlassEffectStyleClear];
+            effect.interactive = YES;
+            effect.tintColor = themed ? DKDySkinFill(dark, YES) : nil;
+            tile.glass.effect = effect;
+        } else {
+            tile.glass.effect = [UIBlurEffect effectWithStyle:dark ? UIBlurEffectStyleSystemThinMaterialDark :
+                UIBlurEffectStyleSystemThinMaterialLight];
         }
     }
 }

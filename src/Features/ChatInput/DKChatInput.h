@@ -1,4 +1,4 @@
-// DKChatInput.h — 聊天输入区的基础设施：宿主判定、组件查找、布局登记与玻璃同步入口。
+// 普通聊天功能共用的宿主判定、组件查找与原生刷新入口。
 
 #ifndef DKChatInput_h
 #define DKChatInput_h
@@ -21,30 +21,20 @@ UIViewController *DKChatInputController(id component);
 /// 聊天页内任意视图（浮动容器、消息列表等输入页之外的兄弟层）所属的普通聊天输入控制器，规则同上。
 UIViewController *DKChatInputControllerForPageView(UIView *view);
 
-/// 悬浮玻璃对该输入页是否生效：系统支持、开关打开、输入页已加载，可在进入窗口前准备。
-BOOL DKChatInputGlassWanted(UIViewController *input);
-
 /// 同一组件管理器内的语义组件（按类名），找不到返回 nil。
 id DKChatInputComponent(id component, NSString *className);
 
-/// 输入行布局对象：布局回调里登记、按输入页内视图或输入控制器反查、取全部在场对象。
+/// 登记输入行布局对象，设置变化时请求原生重排。
 void DKChatInputRegisterLayout(id layout);
-id DKChatInputLayoutForView(UIView *view);
-id DKChatInputLayoutForController(UIViewController *input);
-NSArray *DKChatInputLayouts(void);
 
-/// 设置变化后的立即刷新（主线程）：输入行重排，消息列表、浮动层、表情页签与小火人重新同步。
+/// 设置变化后刷新原生输入区和顶栏，不接管聊天外观或几何。
 void DKChatInputRefresh(void);
 
 /// 表情提示条的即时刷新（设置变化时调用）。
 void DKChatInputCleanRefresh(void);
 
-/// 单一同步入口：输入行几何 → 原生背景模糊层 → 输入行与面板玻璃。
-void DKChatInputSync(id layout);
-
-/// 关闭功能或离场时还原：玻璃、原生 effect 与接管过的底色。
-/// 行内 frame 与文字区 inset 不存原值——原生下一次布局会自己算回去。
-void DKChatInputRestore(id layout);
+/// 顶栏精简设置的原生刷新入口。
+void DKChatTopCleanRefresh(void);
 
 #ifdef __cplusplus
 }

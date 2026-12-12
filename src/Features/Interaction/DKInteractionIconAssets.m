@@ -22,10 +22,14 @@ static NSMutableDictionary<NSNumber *, id> *DKIconDataCache(void) {
     return cache;
 }
 
-static NSCache<NSString *, UIImage *> *DKIconImages(void) {
+static NSCache<NSString *, id> *DKIconImages(void) {
     static NSCache *cache;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ cache = [[NSCache alloc] init]; cache.totalCostLimit = 8 * 1024 * 1024; });
+    dispatch_once(&once, ^{
+        cache = [[NSCache alloc] init];
+        cache.totalCostLimit = 8 * 1024 * 1024;
+        cache.countLimit = 128;
+    });
     return cache;
 }
 
@@ -77,8 +81,9 @@ UIImage *DKInteractionIconImage(DKInteractionIconSlot slot, NSInteger style, CGS
     if (style < 1 || style > 3 || !isfinite(size.width) || !isfinite(size.height) || !isfinite(scale)
         || size.width <= 0 || size.height <= 0 || scale <= 0 || MAX(size.width, size.height) * scale > 2048) return nil;
     NSString *key = [NSString stringWithFormat:@"%ld/%ld/%g/%g/%g/%d", (long)slot, (long)style, size.width, size.height, scale, light];
-    UIImage *image = [DKIconImages() objectForKey:key];
-    if (image) return image;
+    id cached = [DKIconImages() objectForKey:key];
+    if (cached) return cached == NSNull.null ? nil : cached;
+    UIImage *image = nil;
     if (style == 3) {
         NSData *data = DKInteractionIconData(slot);
         if (data) image = DKIconRenderData(data, size, scale);
@@ -99,7 +104,10 @@ UIImage *DKInteractionIconImage(DKInteractionIconSlot slot, NSInteger style, CGS
         }];
     }
     image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
-    if (image) [DKIconImages() setObject:image forKey:key cost:(NSUInteger)(size.width * scale * size.height * scale * 4)];
+    // A missing asset or unsupported SVG must not trigger decoding on every
+    // native layout. Import/settings changes already invalidate this cache.
+    [DKIconImages() setObject:image ?: NSNull.null forKey:key
+                        cost:image ? (NSUInteger)(size.width * scale * size.height * scale * 4) : 0];
     return image;
 }
 

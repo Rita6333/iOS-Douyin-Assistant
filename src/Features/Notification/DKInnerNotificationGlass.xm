@@ -9,6 +9,7 @@
 #import "DKKeys.h"
 #import "DKSettings.h"
 #import "DKUtils.h"
+#import "DKDySkinTheme.h"
 
 #import <objc/runtime.h>
 
@@ -79,6 +80,7 @@ static UIUserInterfaceStyle DKNotiOverrideStyle(BOOL clear, UIUserInterfaceStyle
 }
 
 static UIColor *DKNotiTint(BOOL clear, UIUserInterfaceStyle style) {
+    if (DKDySkinEnabled()) return DKDySkinFill(style == UIUserInterfaceStyleDark, clear);
     return clear ? DKGlassTintForStyle(style) : nil;
 }
 
@@ -109,6 +111,7 @@ static void DKNotiRunAnimation(BOOL animated, void (^changes)(void)) {
 static void DKNotiInstallEffect(UIVisualEffectView *glass, BOOL clear, UIUserInterfaceStyle style)
     API_AVAILABLE(ios(26.0)) {
     glass.effect = DKNotiMakeEffect(clear, style);
+    DKDySkinApplyRim(glass, DKDySkinEnabled(), style == UIUserInterfaceStyleDark);
     objc_setAssociatedObject(glass, &kGlassClearKey, @(clear), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     objc_setAssociatedObject(glass, &kGlassStyleKey, @(style), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }

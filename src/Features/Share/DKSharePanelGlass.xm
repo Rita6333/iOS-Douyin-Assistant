@@ -11,6 +11,7 @@
 #import "DKShareSelectionHooks.h"
 #import "DKShareImagePlate.h"
 #import "DKUtils.h"
+#import "DKDySkinTheme.h"
 
 #import <QuartzCore/QuartzCore.h>
 #import <math.h>
@@ -36,6 +37,7 @@ static char kGlassClearKey;
 static char kGlassStyleKey;
 static char kGlassMaterializingKey;
 static char kGlassFixedTintKey;
+static char kGlassPanelRadiusKey;
 static char kCloseOriginalConfigKey;
 static char kCloseOriginalImageKey;
 static char kCloseOriginalStyleKey;
@@ -151,6 +153,7 @@ static void DKShareApplyCloseStyle(UIButton *button, BOOL clear, UIUserInterface
 }
 
 static UIColor *DKShareTint(BOOL clear, UIUserInterfaceStyle style) {
+    if (DKDySkinEnabled()) return DKDySkinFill(style == UIUserInterfaceStyleDark, clear);
     return clear ? DKGlassTintForStyle(style) : nil;
 }
 
@@ -197,6 +200,9 @@ static void DKShareRunAnimation(UIViewController *controller, BOOL animated, voi
 static void DKShareInstallEffect(UIVisualEffectView *glass, BOOL clear, UIUserInterfaceStyle style)
     API_AVAILABLE(ios(26.0)) {
     glass.effect = DKShareMakeEffect(glass, clear, style);
+    // The send button retains its own fixed tint and shape.
+    if (!objc_getAssociatedObject(glass, &kGlassFixedTintKey))
+        DKDySkinApplyRim(glass, DKDySkinEnabled(), style == UIUserInterfaceStyleDark);
     objc_setAssociatedObject(glass, &kGlassClearKey, @(clear), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     objc_setAssociatedObject(glass, &kGlassStyleKey, @(style), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
@@ -432,6 +438,13 @@ static BOOL DKShareClearSlot(UIView *slot) {
     return objc_getAssociatedObject(slot, &kSlotColorKey) != nil;
 }
 
+static CGFloat DKSharePanelRadius(UIView *slot, UIView *shell) {
+    CGFloat radius = shell ? shell.layer.cornerRadius : 0.0;
+    if (radius <= 0.0) radius = kDKShareRadiusFloor;
+    if (DKDySkinEnabled()) radius = MAX(radius, DKDySkinRadius(slot.bounds.size, NO));
+    return radius;
+}
+
 static UIVisualEffectView *DKShareAttachPanel(UIView *slot, UIView *shell)
     API_AVAILABLE(ios(26.0)) {
     if (!DKShareClearSlot(slot)) return nil;
@@ -439,17 +452,20 @@ static UIVisualEffectView *DKShareAttachPanel(UIView *slot, UIView *shell)
     if (!glass) {
         if ([slot.subviews.firstObject isKindOfClass:UIVisualEffectView.class]) return nil;
         glass = DKShareMakeShell();
-        CGFloat radius = shell.layer.cornerRadius;
-        if (radius <= 0.0) radius = kDKShareRadiusFloor;
+        ((DKGlassFlexView *)glass).flexSourceView = slot;
+        objc_setAssociatedObject(slot, &kSlotGlassKey, glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [gGlassCarriers addObject:glass];
+        gEverAttached = YES;
+    }
+    CGFloat radius = DKSharePanelRadius(slot, shell);
+    NSNumber *installedRadius = objc_getAssociatedObject(glass, &kGlassPanelRadiusKey);
+    if (!installedRadius || installedRadius.doubleValue != radius) {
         UICornerRadius *top = [UICornerRadius containerConcentricRadiusWithMinimum:radius];
         glass.cornerConfiguration =
             [UICornerConfiguration configurationWithUniformTopRadius:top
                                                     bottomLeftRadius:nil
                                                    bottomRightRadius:nil];
-        ((DKGlassFlexView *)glass).flexSourceView = slot;
-        objc_setAssociatedObject(slot, &kSlotGlassKey, glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [gGlassCarriers addObject:glass];
-        gEverAttached = YES;
+        objc_setAssociatedObject(glass, &kGlassPanelRadiusKey, @(radius), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     if (!CGRectEqualToRect(glass.frame, slot.bounds)) glass.frame = slot.bounds;
     DKShareEnsureBackmost(slot, glass);
@@ -1250,8 +1266,7 @@ static void DKShareCommentSync(UIViewController *sheet) API_AVAILABLE(ios(26.0))
     [CATransaction setDisableActions:YES];
     UIVisualEffectView *panel = nil;
     if (slot) {
-        CGFloat radius = shell ? shell.layer.cornerRadius : 0.0;
-        if (radius <= 0.0) radius = kDKShareRadiusFloor;
+        CGFloat radius = DKSharePanelRadius(slot, shell);
         UICornerRadius *top = [UICornerRadius containerConcentricRadiusWithMinimum:radius];
         UICornerConfiguration *corners =
             [UICornerConfiguration configurationWithUniformTopRadius:top
@@ -1313,10 +1328,14 @@ BOOL DKShareSendButtonDidLayout(UIView *button) {
     return fresh;
 }
 
+@protocol DKShareSectionOwner <NSObject>
+- (UIViewController *)viewController;
+@end
+
 BOOL DKShareCommentSelectionChanged(id section, UIView *overlay) {
     if (!NSThread.isMainThread) return NO;
     UIViewController *controller = [section respondsToSelector:@selector(viewController)]
-        ? [section viewController] : nil;
+        ? [(id<DKShareSectionOwner>)section viewController] : nil;
     if (!overlay) {
         UIView *unusedPlate = nil;
         UIView *unusedToolbar = nil;

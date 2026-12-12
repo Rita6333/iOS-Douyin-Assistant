@@ -72,7 +72,9 @@ all-packages::
 	@$(MAKE) package-rootless FINALPACKAGE=1
 	@$(MAKE) package-roothide FINALPACKAGE=1
 
-after-stage::
+# The wrapper targets recurse into Theos. Its top-level after-stage hook is
+# skipped in that invocation, while before-package runs before deb creation.
+before-package::
 	@mkdir -p "$(THEOS_STAGING_DIR)/$(DK_COMPANION_PATH)"
 	@cp -f "$(DK_DYINS_SOURCE)" "$(THEOS_STAGING_DIR)/$(DK_COMPANION_PATH)/DYins.dylib"
 	@ldid -S "$(THEOS_STAGING_DIR)/$(DK_COMPANION_PATH)/DYins.dylib"
@@ -80,8 +82,6 @@ after-stage::
 	@if [ "$(DYKILLER_PACKAGE_SCHEME)" = "rootful" ]; then \
 		mkdir -p packages && cp -f "$(THEOS_STAGING_DIR)/$(DK_COMPANION_PATH)/DYins.dylib" packages/DYins.dylib; \
 	fi
-
-before-package::
 ifneq ($(THEOS_PACKAGE_INSTALL_PREFIX),)
 	@mkdir -p "$(_THEOS_SCHEME_STAGE)"
 endif

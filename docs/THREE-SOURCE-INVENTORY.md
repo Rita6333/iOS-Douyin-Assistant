@@ -2,7 +2,7 @@
 
 ## 来源与安装约定
 
-DYins 的原始 `prebuilt/DYins.dylib` 仅作为证据和暂存输入。其既有 CodeDirectory 第 0 页哈希校验失败。Makefile 的 `after-stage` 先复制到 Theos stage，再对副本运行 `ldid -S`，最后用 `dyskin-package-tests.py --dyins-image` 核对固定有效载荷和每个签名页。验证失败立即停止打包，原档保持原字节。
+DYins 的原始 `prebuilt/DYins.dylib` 仅作为证据和暂存输入。其既有 CodeDirectory 第 0 页哈希校验失败。Makefile 的 `before-package` 先复制到 Theos stage，再对副本运行 `ldid -S`，最后用 `dyskin-package-tests.py --dyins-image` 核对固定有效载荷和每个签名页。验证失败立即停止打包，原档保持原字节。
 
 | 来源 | 编译和打包决定 | 证据与限制 |
 | --- | --- | --- |

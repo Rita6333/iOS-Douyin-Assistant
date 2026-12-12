@@ -19,9 +19,8 @@ permissions:
 
 jobs:
   build:
-    # Pinned on purpose: the glass tab bar needs an iOS 26 SDK, and the macos-latest label
-    # migrates gradually — falling back to macOS 15 breaks the build on undeclared symbols.
-    runs-on: macos-26-intel
+    # Pin the iOS 26 SDK and use Apple Silicon for prebuilt Homebrew dependencies.
+    runs-on: macos-26
     env:
       THEOS_LOGOS_REV: a62370066a97e36d59b200a9fa10c5091f5e8972
       HOMEBREW_NO_AUTO_UPDATE: '1'
@@ -29,8 +28,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Resolve Douyin-Assistant version
         id: package
@@ -132,10 +129,10 @@ jobs:
           "$RUNNER_TEMP/douyin-assistant-media-snapshot-tests"
 
       - name: Resolve Theos cache key
+        shell: bash
         run: |
-          theos_head=$(git ls-remote https://github.com/roothide/theos HEAD | cut -f 1)
-          sdks_head=$(git ls-remote https://github.com/theos/sdks HEAD | cut -f 1)
-          echo "THEOS_CACHE_KEY=${{ runner.os }}-${{ runner.arch }}-${theos_head}-${sdks_head}-logos-${THEOS_LOGOS_REV}" >> "$GITHUB_ENV"
+          theos_head=$(git ls-remote --exit-code https://github.com/roothide/theos HEAD | cut -f 1)
+          echo "THEOS_CACHE_KEY=theos-${{ runner.os }}-${{ runner.arch }}-${theos_head}-logos-${THEOS_LOGOS_REV}" >> "$GITHUB_ENV"
 
       - name: Cache Theos toolchain
         uses: actions/cache@v4

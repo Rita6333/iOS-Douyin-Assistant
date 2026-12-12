@@ -4,17 +4,13 @@ set -euo pipefail
 
 theos_dir=${THEOS_DIR:-"${GITHUB_WORKSPACE}/theos"}
 theos_src=${THEOS_SRC:-"https://github.com/roothide/theos"}
-theos_sdks=${THEOS_SDKS:-"https://github.com/theos/sdks"}
-theos_sdks_branch=${THEOS_SDKS_BRANCH:-"master"}
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
     echo "Douyin-Assistant CI builds require a macOS runner." >&2
     exit 1
 fi
 
-# Theos resolves `latest` to the newest SDK across Xcode and ${THEOS}/sdks, and the theos/sdks
-# repo tops out at iPhoneOS16.5.sdk — so the effective SDK is whatever Xcode the runner ships.
-# Fail here with one clear line instead of a wall of `use of undeclared identifier` later.
+# Theos resolves 'latest' from Xcode on macOS. No additional SDK archive is needed.
 min_ios_sdk=${DYKILLER_MIN_IOS_SDK:-26}
 sdk_version=$(xcrun --sdk iphoneos --show-sdk-version)
 if [[ "${sdk_version%%.*}" -lt "${min_ios_sdk}" ]]; then
@@ -23,7 +19,7 @@ if [[ "${sdk_version%%.*}" -lt "${min_ios_sdk}" ]]; then
     exit 1
 fi
 
-brew install ldid make p7zip
+brew install ldid make
 
 gnu_make_path="$(brew --prefix make)/libexec/gnubin"
 if [[ -n "${GITHUB_PATH:-}" ]]; then
@@ -37,26 +33,16 @@ export PATH="${gnu_make_path}:${PATH}"
 
 if [[ ! -d "${theos_dir}/.git" ]]; then
     rm -rf "${theos_dir}"
-    git clone "${theos_src}" "${theos_dir}" --recursive
+    git clone --recursive --jobs 4 "${theos_src}" "${theos_dir}"
 else
     git -C "${theos_dir}" submodule update --init --recursive
 fi
 
 # Use the Logos revision selected by the build workflow.
-git -C "${theos_dir}/vendor/logos" fetch origin "${THEOS_LOGOS_REV:?THEOS_LOGOS_REV must be set}"
+if ! git -C "${theos_dir}/vendor/logos" cat-file -e "${THEOS_LOGOS_REV:?THEOS_LOGOS_REV must be set}^{commit}" 2>/dev/null; then
+    git -C "${theos_dir}/vendor/logos" fetch origin "${THEOS_LOGOS_REV}"
+fi
 git -C "${theos_dir}/vendor/logos" checkout --detach "${THEOS_LOGOS_REV}"
 echo "Douyin-Assistant Logos revision: $(git -C "${theos_dir}/vendor/logos" rev-parse HEAD)"
-
-mkdir -p "${theos_dir}/sdks"
-if ! find "${theos_dir}/sdks" -maxdepth 1 -type d -name '*.sdk' | grep -q .; then
-    work_dir=$(mktemp -d)
-    trap 'rm -rf "${work_dir}"' EXIT
-
-    archive="${work_dir}/sdks.zip"
-    curl -L "${theos_sdks}/archive/${theos_sdks_branch}.zip" -o "${archive}"
-    7z x "${archive}" "-o${work_dir}/sdks"
-
-    find "${work_dir}/sdks" -maxdepth 2 -type d -name '*.sdk' -exec cp -R {} "${theos_dir}/sdks/" \;
-fi
 
 echo "Douyin-Assistant Theos environment is ready at ${theos_dir}."

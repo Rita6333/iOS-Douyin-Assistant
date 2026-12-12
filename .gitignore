@@ -2,7 +2,13 @@
 /debug/
 /packages/
 AGENTS.md
-/docs/
+/docs/*
+!/docs/DIAGNOSIS.md
+!/docs/REMOVED.md
+!/docs/CHANGES.md
+!/docs/HOOKS.md
+!/docs/THREE-SOURCE-INVENTORY.md
+!/docs/DYtcS_v1.0.1_static_reverse_analysis_zh.md
 .DS_Store
 .agents/
 TODO.md

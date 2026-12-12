@@ -1,20 +1,69 @@
 #import "DKLicense.h"
 #import "DKRuntimeLoadGuard.h"
 #import "DKRuntimeLog.h"
-#import "DKSettings.h"
-#import "DKKeys.h"
-#import "DKPrompt.h"
+#import "DKRuntimeLogSettings.h"
+#import "DKHookCoverage.h"
+#import "DKDySkinRuntime.h"
+#import "DKDYinsRuntime.h"
+#import "DKDYtcSRuntime.h"
+#import <CommonCrypto/CommonDigest.h>
 
-static void DKLogShowResult(UIViewController *presenter, NSString *title, BOOL success) {
-    DKPromptContent *content = [DKPromptContent new];
-    content.title = title;
-    content.tone = success ? DKPromptToneSuccess : DKPromptToneFailure;
-    DKPromptPostResult(content, DKPromptSceneForResponder(presenter), @"runtime_log");
+static NSString *DKLogImageFileHash(NSString *path) {
+    NSInputStream *stream = [NSInputStream inputStreamWithFileAtPath:path];
+    if (!stream) return @"unavailable";
+    CC_SHA256_CTX hash;
+    CC_SHA256_Init(&hash);
+    uint8_t buffer[16 * 1024];
+    NSInteger length;
+    [stream open];
+    while ((length = [stream read:buffer maxLength:sizeof(buffer)]) > 0) {
+        CC_SHA256_Update(&hash, buffer, (CC_LONG)length);
+    }
+    [stream close];
+    if (length < 0) return @"unavailable";
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256_Final(digest, &hash);
+    NSMutableString *text = [NSMutableString stringWithCapacity:sizeof(digest) * 2];
+    for (NSUInteger index = 0; index < sizeof(digest); index++) [text appendFormat:@"%02x", (unsigned int)digest[index]];
+    return text;
+}
+
+static void DKReadLogWithHookStatus(void (^completion)(NSString *)) {
+    DKRuntimeLogRead(^(NSString *logText) {
+        NSString *dySkinStatus = DKDySkinStatus();
+        NSString *dyInsStatus = DKDYinsStatus();
+        NSString *dyTcSStatus = DKDYtcSStatus();
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+            NSDictionary *license = DKLicenseDiagnostics();
+            NSMutableString *text = [NSMutableString stringWithFormat:
+                @"当前授权与 Hook 状态\nlaunch_valid=%@ authorized=%@ features_enabled=%@ receipt=%@ keychain_read_status=%@ verification=%@\nDySkin %@\nDYins %@\nDYtcS %@\n\n%@\n\n当前相关映像\n",
+                license[@"launch_valid"], license[@"authorized"], license[@"features_enabled"], license[@"receipt"],
+                license[@"keychain_read_status"], license[@"verification"], dySkinStatus, dyInsStatus, dyTcSStatus, DKHookCoverageReport()];
+            for (NSDictionary *image in DKRuntimeLoadGuardLoadedImages()) {
+                NSMutableString *path = [NSMutableString string];
+                for (NSUInteger index = 0; index < [image[@"path_parts"] unsignedIntegerValue]; index++) {
+                    [path appendString:image[[NSString stringWithFormat:@"path_%lu", (unsigned long)index]] ?: @""];
+                }
+                NSString *sha = image[@"file_size"] && ![image[@"path_truncated"] boolValue] ? DKLogImageFileHash(path) : @"unavailable";
+                [text appendFormat:@"%@ %@ uuid=%@ on_disk_size=%@ on_disk_sha256=%@\n", image[@"kind"], image[@"name"],
+                    image[@"uuid"], image[@"file_size"] ?: @"unavailable", sha];
+            }
+            [text appendFormat:@"\n%@", logText];
+            dispatch_async(dispatch_get_main_queue(), ^{ completion(text); });
+        });
+    });
+}
+
+static void DKLogShowError(UIViewController *presenter, NSString *title) {
+    if (!presenter.viewIfLoaded.window || presenter.presentedViewController) return;
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:nil preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"知道了" style:UIAlertActionStyleDefault handler:nil]];
+    [presenter presentViewController:alert animated:YES completion:nil];
 }
 
 static void DKLogShare(UIViewController *presenter) {
     __weak UIViewController *weakPresenter = presenter;
-    DKRuntimeLogRead(^(NSString *text) {
+    DKReadLogWithHookStatus(^(NSString *text) {
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
             NSURL *directory = [[NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES]
                 URLByAppendingPathComponent:[@"DYKillerLog-" stringByAppendingString:NSUUID.UUID.UUIDString] isDirectory:YES];
@@ -26,7 +75,7 @@ static void DKLogShare(UIViewController *presenter) {
                 UIViewController *owner = weakPresenter;
                 if (!saved || !owner.viewIfLoaded.window || owner.presentedViewController) {
                     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ [NSFileManager.defaultManager removeItemAtURL:directory error:NULL]; });
-                    if (!saved && owner) DKLogShowResult(owner, @"日志导出失败", NO);
+                    if (!saved) DKLogShowError(owner, @"日志导出失败");
                     if (error) DKRuntimeLogEvent(@"runtime_log", @"export_failed", @{@"domain": error.domain, @"code": @(error.code)});
                     return;
                 }
@@ -47,7 +96,7 @@ static void DKLogConfirmClear(UIViewController *presenter, dispatch_block_t comp
     [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
     [alert addAction:[UIAlertAction actionWithTitle:@"清空" style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *action) {
         DKRuntimeLogClear(^(NSError *error) {
-            DKLogShowResult(presenter, error ? @"清空日志失败" : @"日志已清空", !error);
+            if (error) DKLogShowError(presenter, @"清空日志失败");
             if (completion) completion();
         });
     }]];
@@ -81,7 +130,7 @@ static void DKLogConfirmClear(UIViewController *presenter, dispatch_block_t comp
 }
 - (void)refreshLog {
     __weak typeof(self) weakSelf = self;
-    DKRuntimeLogRead(^(NSString *text) { weakSelf.textView.text = text; });
+    DKReadLogWithHookStatus(^(NSString *text) { weakSelf.textView.text = text; });
 }
 - (void)closeLog { [self dismissViewControllerAnimated:YES completion:nil]; }
 - (void)shareLog { DKLogShare(self); }
@@ -90,6 +139,14 @@ static void DKLogConfirmClear(UIViewController *presenter, dispatch_block_t comp
     DKLogConfirmClear(self, ^{ [weakSelf refreshLog]; });
 }
 @end
+
+void DKRuntimeLogOpen(UIViewController *presenter) {
+    if (!presenter.viewIfLoaded.window || presenter.presentedViewController || !DKLicenseFeaturesEnabledAtLaunch()) return;
+    DKRuntimeLogViewController *viewer = [DKRuntimeLogViewController new];
+    UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:viewer];
+    navigation.modalPresentationStyle = UIModalPresentationPageSheet;
+    [presenter presentViewController:navigation animated:YES completion:nil];
+}
 
 %ctor {
     if (!DKRuntimeLoadGuardShouldInitialize()) return;
@@ -102,24 +159,4 @@ static void DKLogConfirmClear(UIViewController *presenter, dispatch_block_t comp
             DKRuntimeLogEvent(@"runtime", event, @{});
         }];
     }
-    DKSettingsRegister(DKKeyRuntimeLogEnabled, ^AWESettingItemModel *{
-        AWESettingItemModel *item = DKMakeSwitch(DKKeyRuntimeLogEnabled, @"记录诊断日志", @"默认开启，后台写入并自动轮转。关闭后停止新增日志，已有记录仍可查看和导出。");
-        return DKSettingsWithoutBackup(DKSettingsOnChange(item, ^{
-            DKRuntimeLogSetEnabled([NSUserDefaults.standardUserDefaults boolForKey:DKKeyRuntimeLogEnabled]);
-        }));
-    });
-    DKSettingsRegister(DKKeyRuntimeLogView, ^AWESettingItemModel *{
-        return DKSettingsWithoutBackup(DKMakeAction(DKKeyRuntimeLogView, @"查看日志", @"版本、关键操作和界面状态", ^(__unused AWESettingItemModel *item, UIViewController *presenter) {
-            DKRuntimeLogViewController *viewer = [DKRuntimeLogViewController new];
-            UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:viewer];
-            navigation.modalPresentationStyle = UIModalPresentationPageSheet;
-            [presenter presentViewController:navigation animated:YES completion:nil];
-        }));
-    });
-    DKSettingsRegister(DKKeyRuntimeLogExport, ^AWESettingItemModel *{
-        return DKSettingsWithoutBackup(DKMakeAction(DKKeyRuntimeLogExport, @"导出日志", @"通过系统分享保存 .log 文件", ^(__unused AWESettingItemModel *item, UIViewController *presenter) { DKLogShare(presenter); }));
-    });
-    DKSettingsRegister(DKKeyRuntimeLogClear, ^AWESettingItemModel *{
-        return DKSettingsMarkDestructive(DKSettingsWithoutBackup(DKMakeAction(DKKeyRuntimeLogClear, @"清空日志", @"删除本地记录", ^(__unused AWESettingItemModel *item, UIViewController *presenter) { DKLogConfirmClear(presenter, nil); })));
-    });
 }

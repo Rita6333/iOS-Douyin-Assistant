@@ -36,7 +36,8 @@ void DKLicensePresentActivationPrompt(UIViewController *presenter) {
     if (!presenter || DKLicenseIsAuthorized()) return;
     UIViewController *host = DKLicensePromptTopController(presenter);
     if (!host || [host isKindOfClass:UIAlertController.class] || host.presentedViewController) return;
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"卡密验证" message:@"请输入卡密" preferredStyle:UIAlertControllerStyleAlert];
+    NSString *message = [NSString stringWithFormat:@"%@\n请输入卡密。", DKLicenseStatusText()];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"卡密验证" message:message preferredStyle:UIAlertControllerStyleAlert];
     [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
         field.placeholder = @"请输入卡密";
         field.autocapitalizationType = UITextAutocapitalizationTypeAllCharacters;

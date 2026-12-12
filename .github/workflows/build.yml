@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - 'src/**'
+      - 'layout/**'
+      - 'vendor/**'
+      - 'DYins-reversed/**'
       - 'Makefile'
       - 'control'
       - 'DYKiller.plist'
@@ -44,15 +47,6 @@ jobs:
           clang -fobjc-arc -fmodules -framework Foundation -Isrc/Shared -Isrc/Debug '-DDK_VERSION=@"test"' .github/tests/runtime-log-tests.m src/Shared/DKRuntimeLoadGuard.m -o "$RUNNER_TEMP/dykiller-log-tests"
           "$RUNNER_TEMP/dykiller-log-tests"
 
-      - name: Test automatic spark scheduling and delivery
-        run: |
-          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/DY778 .github/tests/auto-spark-policy-tests.c -o "$RUNNER_TEMP/auto-spark-policy-tests"
-          "$RUNNER_TEMP/auto-spark-policy-tests"
-          clang -fobjc-arc -fblocks -fmodules -framework Foundation -I.github/tests/auto-spark-fixtures -Isrc/Features/DY778 -Isrc/License .github/tests/auto-spark-engine-tests.m src/Features/DY778/DY778AutoSparkTemplate.m -o "$RUNNER_TEMP/auto-spark-engine-tests"
-          "$RUNNER_TEMP/auto-spark-engine-tests"
-          clang -fobjc-arc -fmodules -framework Foundation -Isrc/Features/DY778 .github/tests/auto-spark-template-tests.m src/Features/DY778/DY778AutoSparkTemplate.m -o "$RUNNER_TEMP/auto-spark-template-tests"
-          "$RUNNER_TEMP/auto-spark-template-tests"
-
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -66,34 +60,10 @@ jobs:
           clang -fobjc-arc -fblocks -fmodules -framework Foundation -framework Security -framework Network -framework CFNetwork -Isrc/License .github/tests/license-transport-tests.m src/License/DKLicenseTransport.m -o "$RUNNER_TEMP/license-transport-tests"
           "$RUNNER_TEMP/license-transport-tests"
 
-      - name: Test signed runtime config and lifecycle
+      - name: Test companion package metadata and original settings bridge
         run: |
-          node .github/tests/runtime-config-fixture.mjs "$RUNNER_TEMP/runtime-config-fixture"
-          clang -fobjc-arc -fblocks -fmodules -framework Foundation -framework Security -Isrc/RuntimeConfig .github/tests/runtime-config-policy-tests.m src/RuntimeConfig/DKRuntimeConfigPolicy.m -o "$RUNNER_TEMP/runtime-config-policy-tests"
-          "$RUNNER_TEMP/runtime-config-policy-tests" "$RUNNER_TEMP/runtime-config-fixture"
-          clang -fobjc-arc -fblocks -fmodules -framework Foundation -framework Security -I.github/tests/auto-spark-fixtures -Isrc/RuntimeConfig -Isrc/License .github/tests/runtime-config-engine-tests.m src/RuntimeConfig/DKRuntimeConfigPolicy.m -o "$RUNNER_TEMP/runtime-config-engine-tests"
-          "$RUNNER_TEMP/runtime-config-engine-tests" "$RUNNER_TEMP/runtime-config-fixture"
-
-      - name: Test message studio calendar dates
-        run: |
-          clang -fobjc-arc -fmodules -framework Foundation -Isrc/Features/MessageStudio .github/tests/message-studio-date-tests.m src/Features/MessageStudio/DKMessageStudioDatePolicy.m -o "$RUNNER_TEMP/message-studio-date-tests"
-          "$RUNNER_TEMP/message-studio-date-tests"
-          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/MessageStudio .github/tests/message-studio-row-tests.c -o "$RUNNER_TEMP/message-studio-row-tests"
-          "$RUNNER_TEMP/message-studio-row-tests"
-          python3 .github/tests/message-studio-reentrancy-tests.py
-          python3 .github/tests/profile-studio-layout-tests.py
-          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/DY778 .github/tests/profile-studio-ai-message-tests.c -o "$RUNNER_TEMP/profile-studio-ai-message-tests"
-          "$RUNNER_TEMP/profile-studio-ai-message-tests"
-          python3 .github/tests/profile-studio-chrome-tests.py
-          python3 .github/tests/profile-studio-visual-tests.py
-          python3 .github/tests/profile-studio-scope-tests.py
-          python3 .github/tests/profile-studio-header-height-tests.py
-          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/ProfileStudio .github/tests/profile-studio-stack-geometry-tests.c -lm -o "$RUNNER_TEMP/profile-studio-stack-geometry-tests"
-          "$RUNNER_TEMP/profile-studio-stack-geometry-tests"
-          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/ProfileStudio .github/tests/profile-studio-row-geometry-tests.c -lm -o "$RUNNER_TEMP/profile-studio-row-geometry-tests"
-          "$RUNNER_TEMP/profile-studio-row-geometry-tests"
-          python3 .github/tests/profile-studio-stack-layout-tests.py
-          python3 .github/tests/profile-studio-placement-tests.py
+          python3 .github/tests/dyskin-package-tests.py
+          python3 .github/tests/dyskin-runtime-tests.py
 
       - name: Check initializer guards
         run: |
@@ -102,31 +72,6 @@ jobs:
 
       - name: Test duplicate image initialization
         run: python3 .github/tests/runtime-load-guard-tests.py
-
-      - name: Test disc menu geometry
-        run: |
-          clang -std=c11 -Wall -Wextra -Werror -framework CoreGraphics -Isrc/Features/Interaction .github/tests/disc-menu-geometry-tests.c -o "$RUNNER_TEMP/dykiller-disc-menu-tests"
-          "$RUNNER_TEMP/dykiller-disc-menu-tests"
-
-      - name: Test share runtime metadata
-        run: |
-          clang -fobjc-arc -fblocks -fmodules -framework Foundation -Isrc/Debug .github/tests/share-runtime-metadata-tests.m src/Debug/DKShareRuntimeMetadata.m -o "$RUNNER_TEMP/dykiller-share-metadata-tests"
-          "$RUNNER_TEMP/dykiller-share-metadata-tests"
-
-      - name: Test quick menu geometry
-        run: |
-          clang -std=c11 -Wall -Wextra -Werror -framework CoreGraphics -Isrc/Features/TabBar .github/tests/quick-menu-geometry-tests.c -o "$RUNNER_TEMP/douyin-assistant-quick-menu-tests"
-          "$RUNNER_TEMP/douyin-assistant-quick-menu-tests"
-
-      - name: Test collapsing tab bar geometry
-        run: |
-          clang -std=c11 -Wall -Wextra -Werror -framework CoreGraphics -Isrc/Features/TabBar .github/tests/tabbar-collapse-geometry-tests.c -o "$RUNNER_TEMP/collapse-geometry-tests"
-          "$RUNNER_TEMP/collapse-geometry-tests"
-
-      - name: Test quick media snapshot
-        run: |
-          clang -fobjc-arc -fmodules -framework Foundation -Isrc/Features/TabBar -Isrc/Features/MediaSave .github/tests/quick-media-snapshot-tests.m src/Features/TabBar/DKQuickMediaSnapshot.m src/Features/MediaSave/DKMediaSelect.m src/Features/MediaSave/DKMediaSaveItem.m -o "$RUNNER_TEMP/douyin-assistant-media-snapshot-tests"
-          "$RUNNER_TEMP/douyin-assistant-media-snapshot-tests"
 
       - name: Resolve Theos cache key
         shell: bash
@@ -141,10 +86,31 @@ jobs:
           key: ${{ env.THEOS_CACHE_KEY }}
 
       - name: Setup Theos toolchain
+        id: toolchain
         run: bash .github/scripts/setup-theos.sh
 
       - name: Check generated hook initializer guards
         run: python3 .github/scripts/guard-constructors.py --check --verify-logos theos/vendor/logos/bin/logos.pl
+
+      - name: Check retired sources and packaging inputs
+        run: bash .github/scripts/verify-three-source-inputs.sh
+
+      - name: Build rootful deb
+        id: rootful
+        run: make package-rootful FINALPACKAGE=1
+
+      - name: Build rootless deb
+        id: rootless
+        if: ${{ !cancelled() && steps.rootful.outcome != 'skipped' }}
+        run: make package-rootless FINALPACKAGE=1
+
+      - name: Build roothide deb
+        id: roothide
+        if: ${{ !cancelled() && steps.rootless.outcome != 'skipped' }}
+        run: make package-roothide FINALPACKAGE=1
+
+      - name: Verify the all-packages target
+        run: make all-packages
 
       - name: Build Douyin-Assistant release assets
         run: bash .github/scripts/build-packages.sh
@@ -152,10 +118,21 @@ jobs:
       - name: Verify Douyin-Assistant release assets
         run: bash .github/scripts/verify-assets.sh
 
+      - name: Record deb SHA-256
+        run: |
+          shasum -a 256 packages/*.deb | tee packages/SHA256SUMS.txt
+          {
+            printf '### Debian package SHA-256\n\n```text\n'
+            cat packages/SHA256SUMS.txt
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload Douyin-Assistant artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Douyin-Assistant-${{ steps.package.outputs.version }}-${{ github.run_number }}
+          if-no-files-found: error
           path: |
             packages/*.deb
             packages/*.dylib
+            packages/SHA256SUMS.txt

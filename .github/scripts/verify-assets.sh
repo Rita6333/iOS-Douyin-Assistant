@@ -13,6 +13,8 @@ expected_assets=(
     "packages/Douyin-Assistant_${version}_arm64-rootless.deb"
     "packages/Douyin-Assistant_${version}_arm64e-roothide.deb"
     "packages/Douyin-Assistant.dylib"
+    "packages/DySkin_v1.8.1.dylib"
+    "packages/DYins.dylib"
 )
 
 for asset in "${expected_assets[@]}"; do
@@ -25,10 +27,12 @@ done
 
 deb_count=$(find packages -maxdepth 1 -type f -name '*.deb' | wc -l | tr -d ' ')
 dylib_count=$(find packages -maxdepth 1 -type f -name '*.dylib' | wc -l | tr -d ' ')
-if [[ "${deb_count}" != "3" || "${dylib_count}" != "1" ]]; then
-    echo "Expected 3 deb files and 1 dylib, found ${deb_count} deb and ${dylib_count} dylib." >&2
+if [[ "${deb_count}" != "3" || "${dylib_count}" != "3" ]]; then
+    echo "Expected 3 deb files and 3 dylibs, found ${deb_count} deb and ${dylib_count} dylib." >&2
     find packages -maxdepth 1 -type f -print | sort >&2
     exit 1
 fi
 
 printf 'Verified asset: %s\n' "${expected_assets[@]}"
+
+python3 .github/tests/dyskin-package-tests.py --packages packages

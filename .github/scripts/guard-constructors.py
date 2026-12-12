@@ -128,7 +128,10 @@ def main():
         raw = path.read_bytes()
         bom = raw.startswith(b'\xef\xbb\xbf')
         source = raw.decode('utf-8-sig')
-        license_required = path.relative_to(args.root / 'src').parts[0] in {'Features', 'Debug'}
+        source_path = path.relative_to(args.root / 'src')
+        # The single host settings entry can open the license UI before activation.
+        license_required = source_path.parts[0] in {'Features', 'Debug', 'Integration'} and \
+            source_path.as_posix() != 'Integration/DKThreeSourceSettings.xm'
         try:
             updated, count = transform(source, path.suffix)
             if license_required:

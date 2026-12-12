@@ -14,7 +14,7 @@ fi
 min_ios_sdk=${DYKILLER_MIN_IOS_SDK:-26}
 sdk_version=$(xcrun --sdk iphoneos --show-sdk-version)
 if [[ "${sdk_version%%.*}" -lt "${min_ios_sdk}" ]]; then
-    echo "Douyin-Assistant requires an iOS ${min_ios_sdk}+ SDK (UIGlassEffect / UICornerConfiguration); Xcode provides ${sdk_version}." >&2
+    echo "Douyin-Assistant CI expects iOS SDK ${min_ios_sdk} or later; Xcode provides ${sdk_version}." >&2
     echo "  runner: $(sw_vers -productVersion), xcode: $(xcodebuild -version | head -1)" >&2
     exit 1
 fi
@@ -44,5 +44,11 @@ if ! git -C "${theos_dir}/vendor/logos" cat-file -e "${THEOS_LOGOS_REV:?THEOS_LO
 fi
 git -C "${theos_dir}/vendor/logos" checkout --detach "${THEOS_LOGOS_REV}"
 echo "Douyin-Assistant Logos revision: $(git -C "${theos_dir}/vendor/logos" rev-parse HEAD)"
+
+if [[ -d "${theos_dir}/vendor/mod/roothide" || -d "${theos_dir}/mod/roothide" ]]; then
+    echo "Theos roothide module is present."
+else
+    echo "::warning::Theos roothide module is missing. Rootful/rootless builds will still run. The roothide target will report a failure."
+fi
 
 echo "Douyin-Assistant Theos environment is ready at ${theos_dir}."

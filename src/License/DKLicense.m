@@ -2,7 +2,6 @@
 #import "DKLicenseCrypto.h"
 #import "DKLicenseConfig.h"
 #import "DKLicenseTransport.h"
-#import "DKRuntimeConfig.h"
 #import <UIKit/UIKit.h>
 #import <Security/Security.h>
 #import <CommonCrypto/CommonDigest.h>
@@ -13,6 +12,8 @@ static NSMutableDictionary *gState;
 static NSDictionary *gPayload;
 static BOOL gBusy;
 static NSString *gStatus;
+static NSString *gLastVerificationResult;
+static OSStatus gKeychainReadResult;
 static BOOL gPersistent;
 static BOOL gLaunchPromptScheduled, gLaunchPromptPresented;
 static NSTimeInterval gAnchorServerTime, gAnchorUptime;
@@ -47,16 +48,19 @@ static void DKLicenseLoad(void) {
         NSMutableDictionary *query = [DKKeychainQuery() mutableCopy];
         query[(__bridge id)kSecReturnData] = @YES;
         CFTypeRef value = NULL;
-        OSStatus result = SecItemCopyMatching((__bridge CFDictionaryRef)query, &value);
-        NSData *data = result == errSecSuccess ? CFBridgingRelease(value) : nil;
+        gKeychainReadResult = SecItemCopyMatching((__bridge CFDictionaryRef)query, &value);
+        NSData *data = gKeychainReadResult == errSecSuccess ? CFBridgingRelease(value) : nil;
         id saved = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
         gState = [saved isKindOfClass:NSDictionary.class] ? [saved mutableCopy] : [NSMutableDictionary dictionary];
-        if (![gState[@"device"] isKindOfClass:NSString.class] || [gState[@"device"] length] != 64) {
+        if (gKeychainReadResult != errSecSuccess && gKeychainReadResult != errSecItemNotFound) return;
+        if ([gState[@"device"] isKindOfClass:NSString.class] && [gState[@"device"] length] == 64) {
+            gPersistent = YES;
+        } else {
             [gState removeAllObjects];
             NSString *random = DKRandomHex(32);
             if (random) gState[@"device"] = random;
+            gPersistent = random && DKLicenseSave();
         }
-        gPersistent = [gState[@"device"] length] == 64 && DKLicenseSave();
         if (gPersistent) gPayload = DKLicenseVerifyReceipt(gState[@"receipt"], DK_LICENSE_PUBLIC_KEY, gState[@"device"], nil, nil);
     });
 }
@@ -79,19 +83,40 @@ BOOL DKLicenseIsAuthorized(void) {
         return DKLicenseReceiptAllowsFeatures(gPayload, now);
     }
 }
-bool DKLicenseFeaturesEnabledAtLaunch(void) {
+static BOOL DKLicenseHadValidLaunchReceipt(void) {
     static dispatch_once_t once; static BOOL enabled;
     dispatch_once(&once, ^{ enabled = DKLicenseIsAuthorized(); });
-    return enabled && DKLicenseIsAuthorized();
+    return enabled;
+}
+bool DKLicenseFeaturesEnabledAtLaunch(void) {
+    return DKLicenseHadValidLaunchReceipt() && DKLicenseIsAuthorized();
+}
+NSDictionary *DKLicenseDiagnostics(void) {
+    BOOL launch = DKLicenseHadValidLaunchReceipt();
+    @synchronized (gState) {
+        BOOL authorized = DKLicenseIsAuthorized();
+        NSString *receipt = @"missing";
+        if (!gPersistent) receipt = @"keychain_unavailable";
+        else if (gState[@"receipt"] && !gPayload) receipt = @"signature_or_format_invalid";
+        else if (gPayload) {
+            if (authorized) receipt = @"authorized";
+            else if ([gState[@"last_seen"] doubleValue] > DKLicenseEffectiveTime() + 120) receipt = @"clock_rollback";
+            else receipt = @"receipt_inactive_or_outside_term";
+        }
+        return @{@"launch_valid": @(launch), @"authorized": @(authorized),
+            @"features_enabled": @(launch && authorized), @"receipt": receipt,
+            @"keychain_read_status": @(gKeychainReadResult), @"verification": gLastVerificationResult ?: @"not_requested"};
+    }
 }
 NSDictionary *DKLicenseCurrentPayload(void) { DKLicenseLoad(); @synchronized (gState) { return gPayload ?: @{}; } }
 NSString *DKLicenseStatusText(void) {
     DKLicenseLoad();
     if (DKLicenseIsAuthorized()) return DKLicenseFeaturesEnabledAtLaunch() ? @"已激活" : @"激活成功 · 请重启抖音";
     @synchronized (gState) {
-        if (!gPersistent) return @"无法保存设备凭证";
+        if (!gPersistent) return (gKeychainReadResult == errSecSuccess || gKeychainReadResult == errSecItemNotFound)
+            ? @"无法保存设备凭证" : @"无法读取设备凭证 · 请解锁设备后重启抖音";
         if (!DK_LICENSE_SERVER_URL.length || !DK_LICENSE_PUBLIC_KEY.length) return @"尚未配置验证服务";
-        return gStatus ?: (gPayload ? @"授权需联网复验" : @"未激活");
+        return gStatus ?: (gPayload || gState[@"receipt"] ? @"授权需联网复验" : @"未激活");
     }
 }
 static void DKLicenseNotify(void) { [NSNotificationCenter.defaultCenter postNotificationName:DKLicenseChangedNotification object:nil]; }
@@ -115,7 +140,7 @@ static void DKLicenseRequest(NSString *card, void (^completion)(BOOL, NSString *
             gBusy = NO;
             NSDictionary *body = data.length <= 32768 && data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
             if (![body isKindOfClass:NSDictionary.class]) body = nil;
-            NSError *error;
+            NSError *error = nil;
             NSDictionary *payload = !networkError && status == 200 ? DKLicenseVerifyReceipt(body[@"receipt"], DK_LICENSE_PUBLIC_KEY, DKLicenseDeviceCode(), nonce, &error) : nil;
             BOOL success = NO;
             NSString *message;
@@ -123,6 +148,7 @@ static void DKLicenseRequest(NSString *card, void (^completion)(BOOL, NSString *
                 if (payload) {
                     BOOL active = [payload[@"status"] isEqual:@"active"];
                     if (active && card && (![body[@"activation_token"] isKindOfClass:NSString.class] || [body[@"activation_token"] length] != 43)) {
+                        gLastVerificationResult = @"invalid_response";
                         message = @"激活凭证格式有误，请稍后重试";
                     } else {
                         gAnchorServerTime = [payload[@"issued_at"] doubleValue]; gAnchorUptime = NSProcessInfo.processInfo.systemUptime;
@@ -135,14 +161,17 @@ static void DKLicenseRequest(NSString *card, void (^completion)(BOOL, NSString *
                             gState[@"receipt"] = body[@"receipt"]; gState[@"last_seen"] = @(DKLicenseEffectiveTime());
                             gPayload = payload;
                             success = DKLicenseSave() && DKLicenseIsAuthorized();
+                            gLastVerificationResult = success ? @"verified" : @"verification_or_persistence_failed";
                             message = success ? (DKLicenseFeaturesEnabledAtLaunch() ? @"验证成功" : @"激活成功，请完全退出后重新打开抖音") : @"设备凭证保存失败或系统时间不正确，请重试";
                         } else {
                             // A failed replacement card must not destroy an existing valid license.
                             if (!card) { [gState removeObjectForKey:@"receipt"]; gPayload = nil; DKLicenseSave(); }
                             message = payload[@"message"];
+                            gLastVerificationResult = @"not_active";
                         }
                     }
                 } else {
+                    gLastVerificationResult = networkError ? @"network_error" : status == 429 ? @"rate_limited" : @"invalid_response";
                     message = error.localizedDescription ?: (status == 429 ? @"验证过于频繁，请稍后重试" : @"无法连接验证服务，请检查网络后重试");
                 }
                 gStatus = message;
@@ -205,9 +234,10 @@ static void DKLicenseTryPresentLaunchPrompt(NSUInteger remainingAttempts) {
 void DKLicenseStart(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        DKLicenseFeaturesEnabledAtLaunch();
+        NSDictionary *diagnostics = DKLicenseDiagnostics();
+        NSLog(@"[DYKiller] license launch_valid=%@ authorized=%@ receipt=%@ keychain_read_status=%@",
+            diagnostics[@"launch_valid"], diagnostics[@"authorized"], diagnostics[@"receipt"], diagnostics[@"keychain_read_status"]);
         dispatch_async(dispatch_get_main_queue(), ^{
-            DKRuntimeConfigStart();
             [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
                 if (!gLaunchPromptPresented && !gLaunchPromptScheduled) {
                     gLaunchPromptScheduled = YES;

@@ -159,7 +159,7 @@ jobs:
           fi
 
           if [[ "$SOURCE_HEAD_SHA" != "$branch_head" ]] &&
-             git diff --name-only "$SOURCE_HEAD_SHA" "$branch_head" -- src Makefile control DYKiller.plist .github | grep -q .; then
+             git diff --name-only "$SOURCE_HEAD_SHA" "$branch_head" -- src layout vendor DYins-reversed Makefile control DYKiller.plist .github | grep -q .; then
             echo "fresh=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi

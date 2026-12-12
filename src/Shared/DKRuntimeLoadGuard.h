@@ -13,6 +13,8 @@ extern "C" {
 __attribute__((visibility("hidden"))) bool DKRuntimeLoadGuardShouldInitialize(void);
 #ifdef __OBJC__
 // 有界类型/路径诊断；不读取联系人、媒体或设置内容。
+struct mach_header;
+__attribute__((visibility("hidden"))) NSString *DKRuntimeLoadGuardImageUUID(const struct mach_header *header);
 __attribute__((visibility("hidden"))) NSDictionary *DKRuntimeLoadGuardDiagnostics(void);
 __attribute__((visibility("hidden"))) NSArray<NSDictionary *> *DKRuntimeLoadGuardLoadedImages(void);
 #endif

@@ -14,6 +14,7 @@ BOOL DKLicenseIsAuthorized(void);
 NSString *DKLicenseDeviceCode(void);
 NSString *DKLicenseCurrentCard(void);
 NSString *DKLicenseStatusText(void);
+NSDictionary *DKLicenseDiagnostics(void);
 NSDictionary *DKLicenseCurrentPayload(void);
 void DKLicenseActivate(NSString *card, void (^completion)(BOOL success, NSString *message));
 void DKLicenseRefresh(void (^completion)(BOOL success, NSString *message));

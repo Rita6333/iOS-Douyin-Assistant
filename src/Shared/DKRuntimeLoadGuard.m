@@ -1,9 +1,12 @@
 #import "DKRuntimeLoadGuard.h"
 #import <dlfcn.h>
 #import <mach-o/dyld.h>
+#import <mach-o/loader.h>
 #import <objc/message.h>
 #import <objc/runtime.h>
 #import <unistd.h>
+#import <sys/stat.h>
+#import <uuid/uuid.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -40,7 +43,7 @@ static const void *DKLoadGuardAnchorBase(const void *ownBase) {
             if (matches >= 2) break;
         }
         free(names);
-        if (matches >= 2) return _dyld_get_image_header(image);
+        if (matches >= 2 || _dyld_get_image_header(image) == ownBase) return _dyld_get_image_header(image);
     }
     return ownBase;
 }
@@ -111,6 +114,24 @@ static NSDictionary *DKLoadGuardPathFields(NSString *path) {
     return fields;
 }
 
+NSString *DKRuntimeLoadGuardImageUUID(const struct mach_header *header) {
+    if (!header || header->magic != MH_MAGIC_64) return nil;
+    const uint8_t *cursor = (const uint8_t *)header + sizeof(struct mach_header_64);
+    uint32_t remaining = header->sizeofcmds;
+    for (uint32_t index = 0; index < header->ncmds && remaining >= sizeof(struct load_command); index++) {
+        const struct load_command *command = (const struct load_command *)cursor;
+        if (command->cmdsize < sizeof(*command) || command->cmdsize > remaining) break;
+        if (command->cmd == LC_UUID && command->cmdsize >= sizeof(struct uuid_command)) {
+            uuid_string_t uuid;
+            uuid_unparse_lower(((const struct uuid_command *)command)->uuid, uuid);
+            return DKLoadGuardString(uuid);
+        }
+        remaining -= command->cmdsize;
+        cursor += command->cmdsize;
+    }
+    return nil;
+}
+
 NSArray<NSDictionary *> *DKRuntimeLoadGuardLoadedImages(void) {
     NSMutableSet<NSString *> *anchorPaths = [NSMutableSet set];
     const char *anchors[] = {"DKGlassTabBarProxy", "DKPromptContent", "DKSettingsRow"};
@@ -119,17 +140,33 @@ NSArray<NSDictionary *> *DKRuntimeLoadGuardLoadedImages(void) {
         NSString *path = cls ? DKLoadGuardString(class_getImageName(cls)) : nil;
         if (path.length) [anchorPaths addObject:path];
     }
+    Class settings = objc_getClass("DKThreeSourceSettingsController");
+    NSString *settingsPath = settings ? DKLoadGuardString(class_getImageName(settings)) : nil;
+    if (settingsPath.length) [anchorPaths addObject:settingsPath];
     NSMutableArray *images = [NSMutableArray array];
     Dl_info own = DKLoadGuardImageInfo();
+    Class dySkinConfiguration = objc_getClass("_C7d3b1001");
+    NSString *dySkinPath = dySkinConfiguration ? DKLoadGuardString(class_getImageName(dySkinConfiguration)) : nil;
     for (uint32_t index = 0; index < _dyld_image_count() && images.count < 8; index++) {
         NSString *path = DKLoadGuardString(_dyld_get_image_name(index));
         NSString *name = path.lastPathComponent.lowercaseString;
         BOOL named = [@[@"dykiller.dylib", @"douyin-assistant.dylib", @"douyinassistant.dylib"] containsObject:name];
-        BOOL current = _dyld_get_image_header(index) == own.dli_fbase;
-        if (!named && !current && ![anchorPaths containsObject:path]) continue;
+        BOOL dySkin = [name hasPrefix:@"dyskin"] && [name hasSuffix:@".dylib"];
+        if (!dySkin && dySkinPath.length) dySkin = [path isEqualToString:dySkinPath];
+        const struct mach_header *header = _dyld_get_image_header(index);
+        NSString *uuid = DKRuntimeLoadGuardImageUUID(header);
+        BOOL dyIns = ([name hasPrefix:@"dyins"] && [name hasSuffix:@".dylib"]) ||
+            [uuid isEqualToString:@"0c44a2b4-8331-325b-b848-6fac9f1eb528"];
+        BOOL dyTcS = [name hasPrefix:@"dytcs"] && [name hasSuffix:@".dylib"];
+        BOOL current = header == own.dli_fbase;
+        if (!named && !current && !dySkin && !dyIns && !dyTcS && ![anchorPaths containsObject:path]) continue;
         NSMutableDictionary *fields = [DKLoadGuardPathFields(path) mutableCopy];
         fields[@"index"] = @(images.count);
         fields[@"current_image"] = @(current);
+        fields[@"kind"] = current ? @"DYKiller" : dySkin ? @"DySkin" : dyIns ? @"DYins" : dyTcS ? @"DYtcS" : @"DYKiller";
+        fields[@"uuid"] = uuid ?: @"unavailable";
+        struct stat file = {0};
+        if (path.length && stat(path.fileSystemRepresentation, &file) == 0 && S_ISREG(file.st_mode)) fields[@"file_size"] = @(file.st_size);
         [images addObject:fields];
     }
     return images;
@@ -140,6 +177,10 @@ NSDictionary *DKRuntimeLoadGuardDiagnostics(void) {
     NSMutableDictionary *fields = [DKLoadGuardPathFields(DKLoadGuardString(image.dli_fname)) mutableCopy];
     fields[@"pid"] = @(getpid());
     fields[@"primary_image"] = @(DKRuntimeLoadGuardShouldInitialize());
-    fields[@"plugin_image_count"] = @(DKRuntimeLoadGuardLoadedImages().count);
+    NSUInteger pluginImages = 0;
+    for (NSDictionary *entry in DKRuntimeLoadGuardLoadedImages()) {
+        if ([entry[@"kind"] isEqual:@"DYKiller"]) pluginImages++;
+    }
+    fields[@"plugin_image_count"] = @(pluginImages);
     return fields;
 }

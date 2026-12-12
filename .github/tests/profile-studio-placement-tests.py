@@ -16,6 +16,7 @@ ROW_GEOMETRY = ROOT / 'src/Features/ProfileStudio/DKProfileStudioRowGeometry.h'
 
 PREAMBLE = r'''
 #import <Foundation/Foundation.h>
+#import <objc/runtime.h>
 #import <CoreGraphics/CoreGraphics.h>
 #include <math.h>
 #include <stdio.h>

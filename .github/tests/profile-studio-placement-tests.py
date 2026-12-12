@@ -6,6 +6,7 @@ same source for iOS SDK syntax validation on other hosts.
 """
 import argparse
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -291,7 +292,10 @@ def generated_source():
     for signature in ['static BOOL DKPSLFiniteRect(', 'static NSArray<UIView *> *DKPSLSubtree(',
                       'static UIView *DKPSLIndependentBranch(', 'static CGRect DKPSLInkRect(', 'static BOOL DKPSLPlace(',
                       'static NSArray<UIView *> *DKPSLDetailBranchesAtDepth(', 'static BOOL DKPSLCenterDetailRows(']:
-        start = source.index(signature)
+        definition = re.search(re.escape(signature) + r'[^;{}]*[{]', source)
+        if definition is None:
+            raise ValueError(f'Production function definition not found: {signature}')
+        start = definition.start()
         end = source.index('\n}', start) + len('\n}')
         pieces.append(source[start:end])
     return PREAMBLE + ROW_GEOMETRY.read_text(encoding='utf-8') + '\n'.join(pieces) + RUNNER

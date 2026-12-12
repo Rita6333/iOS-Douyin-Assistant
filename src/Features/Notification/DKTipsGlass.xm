@@ -7,6 +7,7 @@
 #import "DKKeys.h"
 #import "DKSettings.h"
 #import "DKUtils.h"
+#import "DKDySkinTheme.h"
 #import <objc/runtime.h>
 
 @interface DKTipsGlassState : NSObject
@@ -19,6 +20,7 @@
 @property (nonatomic) CGFloat borderWidth;
 @property (nonatomic) CGFloat radius;
 @property (nonatomic) BOOL clear;
+@property (nonatomic) BOOL dySkin;
 @property (nonatomic) UIUserInterfaceStyle style;
 @end
 @implementation DKTipsGlassState
@@ -125,19 +127,24 @@ static void DKTipsGlassSync(UIView *host) API_AVAILABLE(ios(26.0)) {
     plate.layer.borderWidth = 0.0;
     if (plate.subviews.firstObject != state.glass) [plate insertSubview:state.glass atIndex:0];
     if (!CGRectEqualToRect(state.glass.frame, plate.bounds)) state.glass.frame = plate.bounds;
+    BOOL dySkin = DKDySkinEnabled();
     CGFloat radius = plate.layer.cornerRadius;
+    if (dySkin) radius = MAX(radius, DKDySkinRadius(plate.bounds.size, NO));
     if (fresh || state.radius != radius) {
         state.radius = radius;
         state.glass.cornerConfiguration = [UICornerConfiguration configurationWithUniformRadius:
             [UICornerRadius fixedRadius:radius]];
     }
-    if (fresh || state.clear != clear || state.style != style) {
+    if (fresh || state.clear != clear || state.style != style || state.dySkin != dySkin) {
+        state.dySkin = dySkin;
         state.clear = clear;
         state.style = style;
         state.glass.overrideUserInterfaceStyle = clear ? UIUserInterfaceStyleUnspecified : style;
         UIGlassEffect *effect = [UIGlassEffect effectWithStyle:
             clear ? UIGlassEffectStyleClear : UIGlassEffectStyleRegular];
-        if (clear) effect.tintColor = DKGlassTintForStyle(style);
+        if (dySkin) effect.tintColor = DKDySkinFill(style == UIUserInterfaceStyleDark, clear);
+        else if (clear) effect.tintColor = DKGlassTintForStyle(style);
+        DKDySkinApplyRim(state.glass, dySkin, style == UIUserInterfaceStyleDark);
         effect.interactive = YES;
         state.glass.effect = effect;
     }

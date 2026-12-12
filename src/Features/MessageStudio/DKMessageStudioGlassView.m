@@ -2,6 +2,7 @@
 #import "DKGlassFlexView.h"
 #import "DKInsGlassView.h"
 #import "DKUtils.h"
+#import "DKDySkinTheme.h"
 #import <QuartzCore/QuartzCore.h>
 #include <math.h>
 
@@ -10,6 +11,7 @@
 @property(nonatomic, strong) DKInsGlassView *fallback;
 @property(nonatomic, strong) UIView *readability;
 @property(nonatomic) BOOL configured, dark, clear, highlight;
+@property(nonatomic) BOOL dySkin;
 @property(nonatomic) CGFloat radius;
 @property(nonatomic) BOOL shapeConfigured, shapeCapsule;
 @property(nonatomic) CGFloat shapeRadius;
@@ -48,7 +50,9 @@
 }
 - (void)configureDark:(BOOL)dark clearStyle:(BOOL)clear cornerRadius:(CGFloat)radius highlight:(BOOL)highlight {
     radius = isfinite(radius) ? MAX(0, radius) : 0;
-    BOOL appearanceChanged = !self.configured || self.dark != dark || self.clear != clear;
+    BOOL theme = DKDySkinEnabled();
+    BOOL appearanceChanged = !self.configured || self.dark != dark || self.clear != clear || theme != self.dySkin;
+    self.dySkin = theme;
     BOOL materialChanged = !self.configured || self.clear != clear || (clear && self.dark != dark);
     BOOL shapeChanged = !self.configured || self.radius != radius;
     BOOL fallbackChanged = appearanceChanged || shapeChanged || self.highlight != highlight;
@@ -68,12 +72,17 @@
         if (appearanceChanged) {
             // Shade only our backing surface. Keep the effect and its content
             // fully opaque so text and selected-pill tints retain their opacity.
-            self.readability.backgroundColor = [UIColor colorWithWhite:dark ? .065 : .985 alpha:clear ? .18 : .26];
-            self.glass.layer.borderWidth = .5;
-            self.glass.layer.borderColor = [UIColor colorWithWhite:1 alpha:clear ? .24 : .16].CGColor;
+            self.readability.backgroundColor = theme ? DKDySkinFill(dark, clear) :
+                [UIColor colorWithWhite:dark ? .065 : .985 alpha:clear ? .18 : .26];
+            if (theme) DKDySkinApplyRim(self.glass, YES, dark);
+            else {
+                self.glass.layer.borderWidth = .5;
+                self.glass.layer.borderColor = [UIColor colorWithWhite:1 alpha:clear ? .24 : .16].CGColor;
+            }
         }
     } else if (fallbackChanged) {
         [self.fallback configureDark:dark clearStyle:clear cornerRadius:radius highlight:highlight];
+        DKDySkinApplyRim(self.fallback.effectView, theme, dark);
     }
     self.configured = YES;
     if (appearanceChanged || shapeChanged) [self setNeedsLayout];

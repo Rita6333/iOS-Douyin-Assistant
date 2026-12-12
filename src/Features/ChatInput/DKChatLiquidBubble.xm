@@ -1,5 +1,7 @@
 // DYins 1.1.1: bubble hooks at 0x209414, material/geometry at 0x20848c.
 #import "DKChatLiquidBubble.h"
+#import "DKChatDySkinCanvas.h"
+#import "DKDySkinTheme.h"
 #import "DKInsGlassView.h"
 #import "DKKeys.h"
 #import "DKLicense.h"
@@ -24,12 +26,17 @@
 @property (nonatomic, strong) UIColor *background;
 @property (nonatomic, strong) NSMapTable<UIView *, NSNumber *> *hiddenViews;
 @property (nonatomic) BOOL syncing;
+@property (nonatomic, weak) UITableViewCell *cell;
+@property (nonatomic, weak) UIView *avatar;
+@property (nonatomic) BOOL styled, dark, outgoing, clear, themed;
+@property (nonatomic) CGFloat radius;
 @end
 @implementation DKChatLiquidBubbleState
 @end
 
 static char kDKChatLiquidBubbleState;
 static char kDKChatLiquidBubbleHiddenByHost;
+static char kDKChatCellBubbles;
 static NSHashTable<UIView *> *gDKChatLiquidBubbles;
 
 static NSInteger DKChatLiquidBubbleMode(void) {
@@ -56,19 +63,26 @@ static UITableViewCell *DKChatLiquidBubbleCell(UIView *bubble) {
     return nil;
 }
 
-static BOOL DKChatLiquidBubbleOutgoing(UIView *bubble, UITableViewCell *cell) {
+static BOOL DKChatLiquidBubbleOutgoing(UIView *bubble, UITableViewCell *cell, DKChatLiquidBubbleState *state) {
     UIView *content = cell.contentView;
     CGFloat width = CGRectGetWidth(content.bounds);
     if (width < 80) width = CGRectGetWidth(bubble.window.bounds);
+    UIView *avatar = state.avatar;
+    if (avatar && !avatar.hidden && [avatar isDescendantOfView:content])
+        return [avatar.superview convertPoint:avatar.center toView:content].x > width * .5;
+    CGRect frame = [bubble convertRect:bubble.bounds toView:content];
+    if (CGRectGetMaxX(frame) < width * .5 || CGRectGetMinX(frame) > width * .5)
+        return CGRectGetMidX(frame) > width * .5;
     NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:content];
     for (NSUInteger index = 0; index < queue.count && index < 256; index++) {
         UIView *view = queue[index];
         if ([NSStringFromClass(view.class) isEqualToString:@"AWEIMMessageAvatarView"] && !view.hidden) {
+            state.avatar = view;
             return [view.superview convertPoint:view.center toView:content].x > width * .5;
         }
-        if (queue.count < 256) [queue addObjectsFromArray:view.subviews];
+        if (view == bubble || [view isKindOfClass:UIVisualEffectView.class] || [view isKindOfClass:UIImageView.class]) continue;
+        for (UIView *child in view.subviews) { if (queue.count >= 256) break; [queue addObject:child]; }
     }
-    CGRect frame = [bubble convertRect:bubble.bounds toView:content];
     return width - CGRectGetMaxX(frame) < CGRectGetMinX(frame);
 }
 
@@ -90,10 +104,10 @@ static NSArray<UIView *> *DKChatLiquidBubbleNativeViews(UIView *bubble) {
 static void DKChatLiquidBubbleHideNative(DKChatLiquidBubbleState *state, UIView *bubble) {
     for (UIView *view in DKChatLiquidBubbleNativeViews(bubble)) {
         if (![state.hiddenViews objectForKey:view] || !view.hidden) [state.hiddenViews setObject:@(view.hidden) forKey:view];
-        view.hidden = YES;
+        if (!view.hidden) view.hidden = YES;
     }
     if (bubble.backgroundColor && ![bubble.backgroundColor isEqual:UIColor.clearColor]) state.background = bubble.backgroundColor;
-    bubble.backgroundColor = UIColor.clearColor;
+    if (![bubble.backgroundColor isEqual:UIColor.clearColor]) bubble.backgroundColor = UIColor.clearColor;
 }
 
 static void DKChatLiquidBubbleSync(UIView *bubble) {
@@ -104,6 +118,14 @@ static void DKChatLiquidBubbleSync(UIView *bubble) {
     if (state.syncing) return;
     NSInteger mode = DKChatLiquidBubbleMode();
     UITableViewCell *cell = DKChatLiquidBubbleCell(bubble);
+    if (mode && cell && state.cell != cell) {
+        NSHashTable *bubbles = objc_getAssociatedObject(cell,&kDKChatCellBubbles);
+        if (!bubbles) {
+            bubbles = [NSHashTable weakObjectsHashTable];
+            objc_setAssociatedObject(cell,&kDKChatCellBubbles,bubbles,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        [bubbles addObject:bubble];
+    }
     // The original also styles unattached bubbles as incoming. Integration stays inside message cells.
     if (!mode || !bubble.window || !cell) { DKChatLiquidBubbleRestore(bubble); return; }
     BOOL hiddenByHost = [objc_getAssociatedObject(bubble, &kDKChatLiquidBubbleHiddenByHost) boolValue];
@@ -123,17 +145,28 @@ static void DKChatLiquidBubbleSync(UIView *bubble) {
     }
     state.syncing = YES;
     @try {
+        if (state.cell != cell) { state.avatar = nil; state.cell = cell; }
         DKChatLiquidBubbleHideNative(state, bubble);
         DKInsGlassView *glass = state.glass;
-        if (glass.superview != bubble) [bubble insertSubview:glass atIndex:0];
-        else [bubble sendSubviewToBack:glass];
-        glass.hidden = NO;
-        glass.frame = bubble.bounds;
-        BOOL dark = bubble.window.windowScene.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
-        BOOL outgoing = DKChatLiquidBubbleOutgoing(bubble, cell), clear = mode == 1;
-        CGFloat radius = MIN(18.0, MIN(CGRectGetWidth(bubble.bounds), CGRectGetHeight(bubble.bounds)) * .5);
+        if (bubble.subviews.firstObject != glass) [bubble insertSubview:glass atIndex:0];
+        if (glass.hidden) glass.hidden = NO;
+        if (!CGRectEqualToRect(glass.frame,bubble.bounds)) glass.frame = bubble.bounds;
+        BOOL dark = DKChatDySkinStyle(bubble.window.windowScene.traitCollection.userInterfaceStyle) == UIUserInterfaceStyleDark;
+        BOOL outgoing = DKChatLiquidBubbleOutgoing(bubble, cell, state), clear = mode == 1, themed = DKDySkinEnabled();
+        CGFloat radius = themed ? DKDySkinRadius(bubble.bounds.size,NO)
+            : MIN(18.0, MIN(CGRectGetWidth(bubble.bounds), CGRectGetHeight(bubble.bounds)) * .5);
+        if (state.styled && state.dark == dark && state.clear == clear && state.outgoing == outgoing &&
+            state.themed == themed && state.radius == radius) return;
+        state.styled = YES; state.dark = dark; state.clear = clear; state.outgoing = outgoing;
+        state.radius = radius; state.themed = themed;
         [glass configureDark:dark clearStyle:clear cornerRadius:radius highlight:YES];
         glass.effectView.layer.borderWidth = outgoing ? .85 : .55;
+        if (themed) {
+            glass.effectView.layer.borderColor = DKDySkinRim(dark).CGColor;
+            glass.contentView.backgroundColor = outgoing ?
+                [UIColor colorWithRed:.23 green:.46 blue:.86 alpha:clear ? .16 : .26] : DKDySkinFill(dark,clear);
+            return;
+        }
         glass.effectView.layer.borderColor = [UIColor colorWithWhite:dark ? 1 : 0
             alpha:dark ? (outgoing ? .30 : .16) : (outgoing ? .14 : .08)].CGColor;
         CGFloat alpha = dark ? (clear ? (outgoing ? .06 : .04) : (outgoing ? .11 : .07))
@@ -192,14 +225,15 @@ void DKChatLiquidBubbleRefresh(void) {
 %end
 %hook AWEIMReusableCommonCell
 - (void)prepareForReuse {
-    for (UIView *bubble in gDKChatLiquidBubbles.allObjects) {
+    NSHashTable *bubbles = objc_getAssociatedObject(self,&kDKChatCellBubbles);
+    for (UIView *bubble in bubbles.allObjects) {
         if ([bubble isDescendantOfView:self]) {
             DKChatLiquidBubbleRestore(bubble);
             objc_setAssociatedObject(bubble, &kDKChatLiquidBubbleHiddenByHost, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
     }
     %orig;
-    for (UIView *bubble in gDKChatLiquidBubbles.allObjects) {
+    for (UIView *bubble in bubbles.allObjects) {
         if ([bubble isDescendantOfView:self]) DKChatLiquidBubbleRestore(bubble);
     }
 }
@@ -211,7 +245,7 @@ void DKChatLiquidBubbleRefresh(void) {
     if (!DKLicenseFeaturesEnabledAtLaunch()) return;
     DKSettingsRegister(DKKeyChatLiquidBubble, ^AWESettingItemModel *{
         return DKSettingsWithInfo(DKSettingsOnChange(DKMakeChoice(DKKeyChatLiquidBubble, @"聊天消息液态气泡",
-            @[@"关闭", @"清透玻璃", @"模糊玻璃"]), ^{ DKChatLiquidBubbleRefresh(); }),
+            @[@"关闭", @"清透玻璃", @"模糊玻璃"]), ^{ DKChatLiquidBubbleRefresh(); DKChatDySkinCanvasRefresh(); }),
             @"私聊与群聊的原生消息气泡使用液态玻璃，左右气泡保留不同的边框与底色；旧系统使用仿液态玻璃。关闭恢复原生气泡。");
     });
     Class bubble = NSClassFromString(@"AWEIMMessageBubbleGradientView");

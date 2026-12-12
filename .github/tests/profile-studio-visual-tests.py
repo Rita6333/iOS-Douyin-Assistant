@@ -160,6 +160,13 @@ static void TestPageRoot(void) {
 int main(void) {
     @autoreleasepool {
         TestPageRoot();
+        CGRect page = CGRectMake(0, 0, 393, 852), header = CGRectMake(0, 0, 393, 498);
+        CHECK(DKProfileStudioCoverFrame(CGRectMake(0, 0, 393, 220),page,header), "native top photo blocks the wallpaper");
+        CHECK(DKProfileStudioCoverFrame(CGRectMake(-10, -20, 413, 246),page,header), "overscrolled cover must remain transparent");
+        CHECK(!DKProfileStudioCoverFrame(CGRectMake(12, 108, 114, 114),page,header), "preserve avatar");
+        CHECK(!DKProfileStudioCoverFrame(CGRectMake(0, 598, 393, 246),page,header), "preserve work images");
+        CHECK(!DKProfileStudioCoverFrame(page,page,header), "do not select full-screen overlays");
+        CHECK(!DKProfileStudioCoverFrame(CGRectMake(0, 0, NAN, 220),page,header), "invalid cover dimensions");
         UIView *target = View(CGRectMake(0, 0, 270, 32));
         UILabel *number = Label(target, CGRectMake(6, -3, 60, 21), @"3994");
         UILabel *caption = Label(target, CGRectMake(9, 20, 54, 24), @"获赞");
@@ -217,7 +224,8 @@ int main(void) {
 def generated_source():
     source = SOURCE.read_text(encoding='utf-8')
     pieces = []
-    for signature in ['static UIView *DKProfileStudioRoot(', 'static CGRect DKProfileStudioStatisticsBounds(']:
+    for signature in ['static UIView *DKProfileStudioRoot(', 'static CGRect DKProfileStudioStatisticsBounds(',
+                      'static BOOL DKProfileStudioCoverFrame(']:
         start = source.index(signature)
         end = source.index('\n}', start) + len('\n}')
         pieces.append(source[start:end])

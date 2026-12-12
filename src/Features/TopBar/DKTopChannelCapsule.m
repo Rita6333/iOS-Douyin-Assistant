@@ -3,6 +3,7 @@
 #import "DKTopChannelCapsule.h"
 
 #import "DKGlassFlexView.h"
+#import "DKDySkinTheme.h"
 #import "DKUtils.h"
 #import "DKViewAdjust.h"
 #import "DouyinHeaders.h"
@@ -48,16 +49,19 @@ static UIGlassEffect *DKTopBarGlassMakeEffect(DKTopBarGlassMaterial material, UI
 
 void DKTopBarGlassApplyMaterial(UIVisualEffectView *glass, DKTopBarGlassMaterial material, UIColor *tint,
                                 BOOL interactive) {
-    NSInteger signature = (material.clear ? 1 : 0) | (material.lightContent ? 2 : 0);
+    BOOL themed = DKDySkinEnabled();
+    NSInteger signature = (material.clear ? 1 : 0) | (material.lightContent ? 2 : 0) | (themed ? 4 : 0);
     NSNumber *installed = objc_getAssociatedObject(glass, &kDKGlassMaterialKey);
     if (installed && installed.integerValue == signature) return;
     objc_setAssociatedObject(glass, &kDKGlassMaterialKey, @(signature), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     // Clear 对 overrideUserInterfaceStyle 不敏感，深色靠染色；Regular 靠外观。
-    UIColor *resolved = tint ?: (material.clear && !material.lightContent
-        ? DKGlassTintForStyle(UIUserInterfaceStyleDark) : nil);
+    UIColor *resolved = tint ?: (themed ? DKDySkinFill(!material.lightContent, material.clear) :
+        (material.clear && !material.lightContent ? DKGlassTintForStyle(UIUserInterfaceStyleDark) : nil));
     void (^changes)(void) = ^{
         glass.overrideUserInterfaceStyle = material.lightContent ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark;
+        glass.layer.borderWidth = themed ? (interactive ? .8 : .65) : 0;
+        glass.layer.borderColor = themed ? DKDySkinRim(!material.lightContent).CGColor : NULL;
         glass.effect = DKTopBarGlassMakeEffect(material, resolved, interactive);
     };
     if (installed) {
@@ -224,11 +228,13 @@ UIVisualEffectView *DKTopBarGlassMakeView(UIView *touchSource) {
     if (!_arrowCircle) return;
     // 不加深色染色：圆钮比胶囊略亮，与选中块区分。
     DKTopBarGlassApplyMaterial(_arrowCircle, _material, UIColor.clearColor, YES);
-    _arrowIcon.tintColor = _material.lightContent ? [UIColor colorWithWhite:kDKArrowIconInkWhite alpha:1.0] : UIColor.whiteColor;
+    _arrowIcon.tintColor = DKDySkinEnabled() ? DKDySkinInk(!_material.lightContent) :
+        (_material.lightContent ? [UIColor colorWithWhite:kDKArrowIconInkWhite alpha:1.0] : UIColor.whiteColor);
 }
 
 - (void)applyMaterial:(DKTopBarGlassMaterial)material {
-    UIColor *pillTint = [UIColor colorWithWhite:0.0 alpha:material.lightContent ? kDKPillTintOnLight : kDKPillTintOnDark];
+    UIColor *pillTint = DKDySkinEnabled() ? [UIColor colorWithWhite:1 alpha:material.lightContent ? .66 : .24] :
+        [UIColor colorWithWhite:0.0 alpha:material.lightContent ? kDKPillTintOnLight : kDKPillTintOnDark];
     _material = material;
     DKTopBarGlassApplyMaterial(_capsule, material, nil, NO);
     DKTopBarGlassApplyMaterial(_pill, material, pillTint, YES);

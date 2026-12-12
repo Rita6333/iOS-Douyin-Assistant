@@ -34,12 +34,11 @@ static NSArray<UIView *> *DKProfileChromeTree(UIView *root, NSUInteger limit) {
     NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:root];
     for (NSUInteger index = 0; index < queue.count && index < limit; index++) {
         UIView *view = queue[index];
-        if (!DKProfileStudioSamePage(root, view)) continue;
         if (!DKProfileChromeNativeView(view) || [view isKindOfClass:UIImageView.class] ||
             [view isKindOfClass:UILabel.class] || [view isKindOfClass:UITextView.class]) continue;
         for (UIView *child in view.subviews) {
             if (queue.count >= limit) break;
-            if (DKProfileStudioSamePage(root, child)) [queue addObject:child];
+            if (DKProfileStudioCanDescend(root, child)) [queue addObject:child];
         }
     }
     return queue;
@@ -111,24 +110,70 @@ static BOOL DKProfileChromeRootReady(UIView *root) {
     return NSThread.isMainThread && [root isKindOfClass:UIView.class] && root.window && DKProfileChromeFiniteRect(root.bounds);
 }
 
-NSArray<UIView *> *DKProfileStudioTabContainers(UIView *root) {
+// Some builds use a horizontal collection instead of AWESlidingTabbarView.
+// Require several distinct profile titles inside one visible, single-line strip.
+static BOOL DKProfileChromeTabTitle(UIView *view) {
+    if (![view isKindOfClass:UILabel.class]) return NO;
+    NSString *text = ((UILabel *)view).text;
+    return text.length && [@[@"作品", @"日常", @"评论", @"推荐", @"收藏", @"喜欢", @"足迹", @"音乐", @"云相册"] containsObject:text];
+}
+
+static NSArray<UIView *> *DKProfileChromeStripItems(UIView *strip) {
+    NSMutableArray *items = [NSMutableArray array];
+    NSMutableSet *titles = [NSMutableSet set];
+    CGFloat mid = CGRectGetMidY(strip.bounds);
+    for (UIView *label in DKProfileChromeTree(strip, 180)) {
+        if (!DKProfileChromeTabTitle(label) || !DKProfileChromeVisible(label, strip)) continue;
+        CGRect rect = [label convertRect:label.bounds toView:strip];
+        if (fabs(CGRectGetMidY(rect) - mid) > 12) continue;
+        UIView *item = nil;
+        for (UIView *node = label.superview; node && node != strip; node = node.superview) {
+            if ([node isKindOfClass:UIScrollView.class] || !DKProfileChromeNativeView(node)) break;
+            CGFloat w = CGRectGetWidth(node.bounds), h = CGRectGetHeight(node.bounds);
+            if (w < 30 || w > 180 || h < 24 || h > CGRectGetHeight(strip.bounds) + 1) continue;
+            item = node;
+            if ([node isKindOfClass:UIControl.class] || [node isKindOfClass:UICollectionViewCell.class] ||
+                node.gestureRecognizers.count) break;
+        }
+        if (!item) continue;
+        [titles addObject:((UILabel *)label).text];
+        DKProfileChromeAppend(items, item);
+    }
+    return titles.count >= 3 && items.count >= 3 && items.count <= 12 ? items : @[];
+}
+
+NSArray<UIView *> *DKProfileStudioTabContainers(UIView *root, NSArray<UIView *> *tree) {
     if (!DKProfileChromeRootReady(root)) return @[];
     Class cls = NSClassFromString(@"AWESlidingTabbarView");
-    if (!cls) return @[];
     NSMutableArray<UIView *> *result = [NSMutableArray array];
-    for (UIView *view in DKProfileChromeTree(root, 1400)) if ([view isKindOfClass:cls] && DKProfileChromeVisible(view, root)) {
+    for (UIView *view in tree) if (cls && [view isKindOfClass:cls] && DKProfileChromeVisible(view, root)) {
         CGFloat width = CGRectGetWidth(view.bounds), height = CGRectGetHeight(view.bounds);
         CGRect frame = [view convertRect:view.bounds toView:root];
         if (width >= CGRectGetWidth(root.bounds) * .6 && width <= CGRectGetWidth(root.bounds) + .5 &&
             height >= 24 && height <= 96 && DKProfileChromeFiniteRect(frame) && CGRectIntersectsRect(frame, root.bounds))
             [result addObject:view];
     }
+    if (result.count) return result;
+    NSMutableSet *checked = [NSMutableSet set];
+    CGFloat width = CGRectGetWidth(root.bounds);
+    for (UIView *title in tree) {
+        if (!DKProfileChromeTabTitle(title) || !DKProfileChromeVisible(title, root)) continue;
+        for (UIView *row = title.superview; row && row != root; row = row.superview) {
+            if ([checked containsObject:row]) break;
+            [checked addObject:row];
+            CGFloat h = CGRectGetHeight(row.bounds), w = CGRectGetWidth(row.bounds);
+            if (w < width * .6 || w > width + 1 || h < 24 || h > 96 || !DKProfileChromeNativeView(row)) continue;
+            CGRect frame = [row convertRect:row.bounds toView:root];
+            if (!DKProfileChromeFiniteRect(frame) || !CGRectIntersectsRect(frame, root.bounds)) continue;
+            if (DKProfileChromeStripItems(row).count) return @[row];
+        }
+    }
     return result;
 }
 
-NSArray<UIView *> *DKProfileStudioTabTargets(UIView *root) {
+NSArray<UIView *> *DKProfileStudioTabTargets(UIView *root, NSArray<UIView *> *tabs) {
     NSMutableArray<UIView *> *result = [NSMutableArray array];
-    for (UIView *tab in DKProfileStudioTabContainers(root)) {
+    for (UIView *tab in tabs) {
         NSArray *buttons = DKProfileChromeObject(tab, @"buttonArray");
         BOOL verified = [buttons isKindOfClass:NSArray.class] && buttons.count > 0 && buttons.count <= 12;
         if (verified) {
@@ -139,6 +184,8 @@ NSArray<UIView *> *DKProfileStudioTabTargets(UIView *root) {
             for (UIView *button in buttons) if (DKProfileChromeVisible(button, root)) DKProfileChromeAppend(result, button);
             continue;
         }
+        NSArray *strip = DKProfileChromeStripItems(tab);
+        if (strip.count) { [result addObjectsFromArray:strip]; continue; }
         // The same known tabbar may expose only its horizontal scroll wrapper.
         // Restrict the fallback to direct native interactive items in that wrapper.
         UIScrollView *scroll = DKProfileChromeObject(tab, @"scrollView");
@@ -202,11 +249,9 @@ static BOOL DKProfileChromeAdjacentRow(UIView *row, UIView *tab, UIView *root) {
     return title && thumbnail && accessory && images >= 1 && images <= 4 && labels >= 1 && labels <= 5;
 }
 
-NSArray<UIView *> *DKProfileStudioChromeTargets(UIView *root) {
+NSArray<UIView *> *DKProfileStudioChromeTargets(UIView *root, NSArray<UIView *> *tree, NSArray<UIView *> *tabs) {
     if (!DKProfileChromeRootReady(root)) return @[];
     NSMutableArray<UIView *> *targets = [NSMutableArray array];
-    NSArray<UIView *> *tree = DKProfileChromeTree(root, 1400);
-    NSArray<UIView *> *tabs = DKProfileStudioTabContainers(root);
     NSMutableArray<UIView *> *rows = [NSMutableArray array];
     for (UIView *view in tree) {
         if (!DKProfileChromeNativeView(view)) continue;

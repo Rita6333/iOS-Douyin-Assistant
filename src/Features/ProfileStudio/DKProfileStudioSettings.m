@@ -110,7 +110,7 @@ static UITableViewCell *DKProfileStudioCell(NSString *title, NSString *detail, B
         if (!path.row) return [self switchCell:@"玻璃数据栏" detail:@"获赞、互关、关注与粉丝保持原生数据" key:@"glassStats"];
         if (path.row == 1) return [self switchCell:@"玻璃作品标签" detail:@"作品、喜欢、收藏等原生分页" key:@"glassTabs"];
         if (path.row == 3) return DKProfileStudioCell(@"液态玻璃模式", [DKProfileStudioConfig()[@"glassStyle"] isEqual:@"regular"] ? @"柔和 · 增加模糊" : @"清透 · 透出背景", YES);
-        return [self switchCell:@"资料居中" detail:@"仅在原生布局允许时居中头像和昵称" key:@"centerInfo"];
+        return [self switchCell:@"资料居中" detail:@"头像和昵称上下居中，资料加载完成后展示统计栏" key:@"centerInfo"];
     }
     return DKProfileStudioCell(@"自己的主页", DKProfileStudioStatus(), NO);
 }

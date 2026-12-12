@@ -1,6 +1,8 @@
 // DKChatInput.m — 聊天输入区基础设施：宿主判定、ivar 读取、组件查找、布局登记与统一刷新。
 
 #import "DKChatInput.h"
+#import "DKChatDySkinCanvas.h"
+#import "DKChatLiquidBubble.h"
 #import "DKChatTopBar.h"
 #import "DKChatEmojiTabGlass.h"
 #import "DKChatFloatingGlass.h"
@@ -112,4 +114,6 @@ void DKChatInputRefresh(void) {
     DKChatInputPendantRefresh();
     DKChatTopBarRefresh();
     DKChatMessageMenuGlassRefresh();
+    DKChatDySkinCanvasRefresh();
+    DKChatLiquidBubbleRefresh();
 }

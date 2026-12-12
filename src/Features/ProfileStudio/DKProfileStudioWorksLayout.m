@@ -40,13 +40,16 @@ static BOOL DKPSWorksPlainFlow(UICollectionViewFlowLayout *layout) {
 }
 
 static void DKPSWorksRestoreState(DKPSWorksState *state) {
-    if (!state || state.restoring) return;
+    if (!state.enabled || state.restoring) return;
     state.restoring = YES; state.enabled = NO;
+    UICollectionView *collection = state.collection;
+    if (collection) [DKPSWorksCollections removeObject:collection];
     UICollectionViewFlowLayout *layout = state.layout;
-    if (CGSizeEqualToSize(layout.itemSize, state.appliedSize)) layout.itemSize = state.nativeSize;
-    if (layout.minimumLineSpacing == state.appliedLine) layout.minimumLineSpacing = state.nativeLine;
-    if (layout.minimumInteritemSpacing == state.appliedInteritem) layout.minimumInteritemSpacing = state.nativeInteritem;
-    if (UIEdgeInsetsEqualToEdgeInsets(layout.sectionInset, state.appliedInset)) layout.sectionInset = state.nativeInset;
+    if (!layout || (layout.collectionView && layout.collectionView != collection)) { state.restoring = NO; return; }
+    if (!CGSizeEqualToSize(state.nativeSize, state.appliedSize) && CGSizeEqualToSize(layout.itemSize, state.appliedSize)) layout.itemSize = state.nativeSize;
+    if (state.nativeLine != state.appliedLine && layout.minimumLineSpacing == state.appliedLine) layout.minimumLineSpacing = state.nativeLine;
+    if (state.nativeInteritem != state.appliedInteritem && layout.minimumInteritemSpacing == state.appliedInteritem) layout.minimumInteritemSpacing = state.nativeInteritem;
+    if (!UIEdgeInsetsEqualToEdgeInsets(state.nativeInset, state.appliedInset) && UIEdgeInsetsEqualToEdgeInsets(layout.sectionInset, state.appliedInset)) layout.sectionInset = state.nativeInset;
     // estimatedItemSize is captured to reject self-sizing; it is never written.
     [layout invalidateLayout]; state.restoring = NO;
 }
@@ -141,8 +144,10 @@ static BOOL DKPSWorksHookDelegate(id delegate) {
 }
 
 static BOOL DKPSWorksVerifiedCollection(UICollectionView *collection, Class cellClass) {
-    if (!collection.window || !DKPSWorksPlainFlow((id)collection.collectionViewLayout) || !collection.visibleCells.count) return NO;
-    for (UICollectionViewCell *cell in collection.visibleCells) if (![cell isKindOfClass:cellClass]) return NO;
+    if (!collection.window || !DKPSWorksPlainFlow((id)collection.collectionViewLayout)) return NO;
+    NSArray<UICollectionViewCell *> *visible = collection.visibleCells;
+    if (!visible.count) return NO;
+    for (UICollectionViewCell *cell in visible) if (![cell isKindOfClass:cellClass]) return NO;
     return YES;
 }
 
@@ -156,45 +161,52 @@ void DKProfileStudioWorksRestore(UIView *root) {
     }
 }
 
-BOOL DKProfileStudioWorksApply(UIView *root, UIView *header, BOOL enabled) {
+BOOL DKProfileStudioWorksApply(UIView *root, UIView *header, BOOL enabled, NSArray<UIView *> *pageTree) {
     if (!NSThread.isMainThread || !root) return NO;
-    if (!enabled || !DKProfileStudioIsOwnHeader(header) || !DKProfileStudioSamePage(root, header) || !DKLicenseIsAuthorized() || !DY778CurrentAccountID().length) {
+    Class work = NSClassFromString(@"AWEUserWorkCollectionViewComponentCell");
+    if (!enabled || !work || !pageTree.count || !DKProfileStudioIsOwnHeader(header) || !DKProfileStudioSamePage(root, header) || !DKLicenseIsAuthorized()) {
         DKProfileStudioWorksRestore(root); return NO;
     }
-    if (!DKPSWorksCollections) DKPSWorksCollections = [NSHashTable weakObjectsHashTable];
-    Class work = NSClassFromString(@"AWEUserWorkCollectionViewComponentCell");
-    if (!work) { DKProfileStudioWorksRestore(root); return NO; }
     NSMutableSet<UICollectionView *> *candidates = [NSMutableSet set];
-    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:root];
-    for (NSUInteger i = 0; i < queue.count && i < 1600; i++) {
-        UIView *view = queue[i];
-        if ([view isKindOfClass:work]) {
-            for (UIView *ancestor = view.superview; ancestor; ancestor = ancestor.superview) {
-                if ([ancestor isKindOfClass:UICollectionView.class]) { [candidates addObject:(id)ancestor]; break; }
-                if (ancestor == root) break;
-            }
-            continue;
-        }
-        if ([view isKindOfClass:UIImageView.class] || [view isKindOfClass:UILabel.class] || [view isKindOfClass:UIVisualEffectView.class]) continue;
-        for (UIView *child in view.subviews) {
-            if (queue.count == 1600) break;
-            if (DKProfileStudioSamePage(root, child)) [queue addObject:child];
+    for (UIView *view in pageTree) {
+        if (![view isKindOfClass:work]) continue;
+        for (UIView *ancestor = view.superview; ancestor; ancestor = ancestor.superview) {
+            if ([ancestor isKindOfClass:UICollectionView.class]) { [candidates addObject:(id)ancestor]; break; }
+            if (ancestor == root) break;
         }
     }
+    NSString *account = candidates.count ? DY778CurrentAccountID() : nil;
+    if (!account.length) { DKProfileStudioWorksRestore(root); return NO; }
+    if (!DKPSWorksCollections) DKPSWorksCollections = [NSHashTable weakObjectsHashTable];
     for (UICollectionView *collection in DKPSWorksCollections.allObjects) {
         DKPSWorksState *state = objc_getAssociatedObject(collection, &DKPSWorksKey);
-        if (state.root == root && (![candidates containsObject:collection] || !DKPSWorksVerifiedCollection(collection, work))) DKPSWorksRestoreState(state);
+        if (state.root == root && ![candidates containsObject:collection]) DKPSWorksRestoreState(state);
     }
     BOOL applied = NO;
     for (UICollectionView *collection in candidates) {
         DKPSWorksState *state = objc_getAssociatedObject(collection, &DKPSWorksKey);
-        if (!DKPSWorksVerifiedCollection(collection, work) || !DKPSWorksHookDelegate(collection.delegate)) {
+        if (!DKProfileStudioSamePage(root, collection)) {
+            if (state.root == root) DKPSWorksRestoreState(state);
+            continue;
+        }
+        if (!DKPSWorksVerifiedCollection(collection, work)) {
             DKPSWorksRestoreState(state); continue;
         }
         UICollectionViewFlowLayout *layout = (id)collection.collectionViewLayout;
         BOOL bound = state && state.enabled && state.layout == layout && state.root == root && state.header == header &&
-            state.source == collection.dataSource && state.delegate == collection.delegate && [state.account isEqual:DY778CurrentAccountID()];
-        if (state && !bound) DKPSWorksRestoreState(state);
+            state.source == collection.dataSource && state.delegate == collection.delegate && [state.account isEqual:account];
+        if (!bound) {
+            DKPSWorksRestoreState(state);
+            if (!DKPSWorksHookDelegate(collection.delegate)) continue;
+        }
+        UIEdgeInsets inset = UIEdgeInsetsMake(layout.sectionInset.top, 0, layout.sectionInset.bottom, 0);
+        CGSize size = DKPSWorksSize(collection, inset);
+        if (CGSizeEqualToSize(size, CGSizeZero)) { DKPSWorksRestoreState(state); continue; }
+        if (bound && CGSizeEqualToSize(size, state.appliedSize) && CGSizeEqualToSize(layout.itemSize, size) &&
+            layout.minimumLineSpacing == state.appliedLine && layout.minimumInteritemSpacing == state.appliedInteritem &&
+            UIEdgeInsetsEqualToEdgeInsets(layout.sectionInset, state.appliedInset)) {
+            applied = YES; continue;
+        }
         if (!state) {
             state = [DKPSWorksState new]; state.collection = collection;
             objc_setAssociatedObject(collection, &DKPSWorksKey, state, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -204,11 +216,8 @@ BOOL DKProfileStudioWorksApply(UIView *root, UIView *header, BOOL enabled) {
         if (!bound || layout.minimumInteritemSpacing != state.appliedInteritem) state.nativeInteritem = layout.minimumInteritemSpacing;
         if (!bound || !UIEdgeInsetsEqualToEdgeInsets(layout.sectionInset, state.appliedInset)) state.nativeInset = layout.sectionInset;
         state.estimatedSize = layout.estimatedItemSize;
-        state.appliedInset = UIEdgeInsetsMake(state.nativeInset.top, 0, state.nativeInset.bottom, 0);
-        CGSize size = DKPSWorksSize(collection, state.appliedInset); if (CGSizeEqualToSize(size, CGSizeZero)) continue;
-        BOOL changed = !bound || !CGSizeEqualToSize(layout.itemSize, size) || layout.minimumLineSpacing != 2 ||
-            layout.minimumInteritemSpacing != 2 || !UIEdgeInsetsEqualToEdgeInsets(layout.sectionInset, state.appliedInset);
-        state.root = root; state.header = header; state.layout = layout; state.account = DY778CurrentAccountID();
+        state.appliedInset = inset;
+        state.root = root; state.header = header; state.layout = layout; state.account = account;
         state.source = collection.dataSource; state.delegate = collection.delegate; state.enabled = YES;
         state.appliedSize = size; state.appliedLine = state.appliedInteritem = 2;
         if (!CGSizeEqualToSize(layout.itemSize, size)) layout.itemSize = size;
@@ -216,7 +225,7 @@ BOOL DKProfileStudioWorksApply(UIView *root, UIView *header, BOOL enabled) {
         if (layout.minimumInteritemSpacing != 2) layout.minimumInteritemSpacing = 2;
         if (!UIEdgeInsetsEqualToEdgeInsets(layout.sectionInset, state.appliedInset)) layout.sectionInset = state.appliedInset;
         [DKPSWorksCollections addObject:collection];
-        if (changed) [layout invalidateLayout];
+        [layout invalidateLayout];
         applied = YES;
     }
     return applied;

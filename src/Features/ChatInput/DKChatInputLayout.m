@@ -1,6 +1,7 @@
 // DKChatInputLayout.m — 聊天输入区悬浮几何计算、inset 回写与收起态下沉，串起行几何→文字区→玻璃的单一同步入口。
 
 #import "DKChatInputLayout.h"
+#import "DKChatDySkinCanvas.h"
 #import "DKChatInput.h"
 #import "DKChatInputGlass.h"
 #import "DKKeys.h"
@@ -106,7 +107,7 @@ UIWindowScene *DKChatInputScene(UIViewController *input) {
 UIUserInterfaceStyle DKChatInputStyle(UIViewController *input) {
     UIUserInterfaceStyle style = DKChatInputScene(input).traitCollection.userInterfaceStyle;
     if (!style) style = input.view.traitCollection.userInterfaceStyle;
-    return style ?: UIUserInterfaceStyleLight;
+    return DKChatDySkinStyle(style ?: UIUserInterfaceStyleLight);
 }
 
 #pragma mark - 写回原生视图

@@ -86,6 +86,9 @@ jobs:
           "$RUNNER_TEMP/profile-studio-ai-message-tests"
           python3 .github/tests/profile-studio-chrome-tests.py
           python3 .github/tests/profile-studio-visual-tests.py
+          python3 .github/tests/profile-studio-snapshot-tests.py
+          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/ProfileStudio .github/tests/profile-studio-identity-tests.c -lm -o "$RUNNER_TEMP/profile-studio-identity-tests"
+          "$RUNNER_TEMP/profile-studio-identity-tests"
           python3 .github/tests/profile-studio-scope-tests.py
           python3 .github/tests/profile-studio-header-height-tests.py
           clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/ProfileStudio .github/tests/profile-studio-stack-geometry-tests.c -lm -o "$RUNNER_TEMP/profile-studio-stack-geometry-tests"
@@ -107,6 +110,8 @@ jobs:
         run: |
           clang -std=c11 -Wall -Wextra -Werror -framework CoreGraphics -Isrc/Features/Interaction .github/tests/disc-menu-geometry-tests.c -o "$RUNNER_TEMP/dykiller-disc-menu-tests"
           "$RUNNER_TEMP/dykiller-disc-menu-tests"
+          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/Interaction .github/tests/interaction-rail-geometry-tests.c -lm -o "$RUNNER_TEMP/interaction-rail-tests"
+          "$RUNNER_TEMP/interaction-rail-tests"
 
       - name: Test share runtime metadata
         run: |

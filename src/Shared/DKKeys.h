@@ -321,6 +321,7 @@ static NSString *const DKKeyBlockSideBarSwipe = @"DYKillerBlockSideBarSwipe";
 // 顶栏透明度：0–100，默认 100；作用于左侧栏入口、全部频道与搜索图标。
 static NSString *const DKKeyTopBarAlpha       = @"DYKillerTopBarAlpha";
 // 顶栏液态玻璃的材质单选（DKMakeGlassChoice）：总开关 + 清透档两个 BOOL，清透档关即系统 Regular。
+static NSString *const DKKeyDySkinTheme        = @"DYKillerDySkinTheme";
 static NSString *const DKKeyTopBarGlass        = @"DYKillerTopBarGlass";
 static NSString *const DKKeyTopBarGlassClear   = @"DYKillerTopBarGlassClear";
 // 顶栏液态玻璃尺寸：圆钮与胶囊的统一高度（百分比）、胶囊长度（百分比）。

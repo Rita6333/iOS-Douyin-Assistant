@@ -100,6 +100,11 @@ int main(void) {
         AWEProfileHeaderNameLabelContainerView *name = [AWEProfileHeaderNameLabelContainerView new];
         name.context = [FixtureContext new]; name.context.isCurrentUser = YES; [header addSubview:name];
         CHECK(DKProfileStudioIsOwnHeader(header),"live own page and native name context must pass");
+        DKProfileStudioWithVerifiedHeader(header, ^{
+            CHECK(DKProfileStudioIsOwnHeader(header),"synchronous layout can reuse header validation");
+            UIView *unverified = [UIView new]; unverified.window = header.window;
+            CHECK(!DKProfileStudioIsOwnHeader(unverified),"no other header can reuse the validated page");
+        });
         own.profileContext.isCurrentUser = NO;
         CHECK(!DKProfileStudioIsOwnHeader(header),"reused MyProfile class and stale own name must not override other-user page context");
         own.profileContext.isCurrentUser = YES; name.context.isCurrentUser = NO;
@@ -111,6 +116,8 @@ int main(void) {
         AWEProfileBaseContainerViewController *other = Page(NO); other.parentViewController = own;
         [own.viewIfLoaded addSubview:other.viewIfLoaded]; UIView *work = [UIView new]; [other.viewIfLoaded addSubview:work];
         CHECK(!DKProfileStudioSamePage(own.viewIfLoaded,work),"embedded other-user works must be excluded from the own page traversal");
+        CHECK(!DKProfileStudioCanDescend(own.viewIfLoaded,other.viewIfLoaded),"a page scan stops before a nested profile");
+        CHECK(DKProfileStudioCanDescend(other.viewIfLoaded,work),"ordinary children of a validated parent remain local");
         CHECK(DKProfileStudioSamePage(other.viewIfLoaded,work),"other page's own local descendants retain their local scope");
         other.profileContext.isCurrentUser = YES;
         CHECK(!DKProfileStudioSamePage(own.viewIfLoaded,work),"a nested profile of the same account is still a separate presentation");

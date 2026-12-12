@@ -8,6 +8,7 @@
 #import "DKGlassGuard.h"
 #import "DKKeys.h"
 #import "DKUtils.h"
+#import "DKDySkinTheme.h"
 
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
@@ -55,6 +56,7 @@ static UIUserInterfaceStyle DKTipsOverrideStyle(BOOL clear, UIUserInterfaceStyle
 }
 
 static UIColor *DKTipsTint(BOOL clear, UIUserInterfaceStyle style) {
+    if (DKDySkinEnabled()) return DKDySkinFill(style == UIUserInterfaceStyleDark, clear);
     return clear ? DKGlassTintForStyle(style) : nil;
 }
 
@@ -85,6 +87,7 @@ static void DKTipsRunAnimation(BOOL animated, void (^changes)(void)) {
 static void DKTipsInstallEffect(UIVisualEffectView *glass, BOOL clear, UIUserInterfaceStyle style)
     API_AVAILABLE(ios(26.0)) {
     glass.effect = DKTipsMakeEffect(clear, style);
+    DKDySkinApplyRim(glass, DKDySkinEnabled(), style == UIUserInterfaceStyleDark);
     objc_setAssociatedObject(glass, &kGlassClearKey, @(clear), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     objc_setAssociatedObject(glass, &kGlassStyleKey, @(style), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
@@ -248,6 +251,7 @@ static UICornerConfiguration *DKTipsCornerConfig(UIView *container, UIView *shar
     CGFloat radius = container.layer.cornerRadius;
     if (radius <= 0.0) radius = shareView.layer.cornerRadius;
     if (radius <= 0.0) radius = kDKTipsRadiusFloor;
+    if (DKDySkinEnabled()) radius = MAX(radius, DKDySkinRadius(container.bounds.size, NO));
     return [UICornerConfiguration configurationWithUniformRadius:[UICornerRadius fixedRadius:radius]];
 }
 

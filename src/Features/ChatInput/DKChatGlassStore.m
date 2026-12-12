@@ -1,6 +1,7 @@
 // DKChatGlassStore.m — 聊天页玻璃槽位仓库实现：接管底色、材质、阴影与 mask，按轮次声明同步并完整还原。
 
 #import "DKChatGlassStore.h"
+#import "DKDySkinTheme.h"
 #import "DKGlassFlexView.h"
 #import "DKUtils.h"
 #import <math.h>
@@ -55,6 +56,7 @@ static char kDKChatGlassStoreKey;
 @property (nonatomic) BOOL clear;
 @property (nonatomic) UIUserInterfaceStyle style;
 @property (nonatomic) BOOL configured;
+@property (nonatomic) BOOL themed;
 @property (nonatomic, copy) NSArray<NSLayoutConstraint *> *pins;
 @property (nonatomic, strong) NSObject *retirement;
 @end
@@ -116,6 +118,7 @@ static BOOL DKChatGlassSitsAtBack(UIView *glass, UIView *carrier) {
     NSMutableArray<DKChatGlassMask *> *_masks;
     NSMutableSet *_wanted;
     BOOL _clear;
+    BOOL _themed;
     BOOL _animateSlotChanges;
     UIUserInterfaceStyle _style;
 }
@@ -158,6 +161,7 @@ static BOOL DKChatGlassSitsAtBack(UIView *glass, UIView *carrier) {
 - (void)beginWithClear:(BOOL)clear style:(UIUserInterfaceStyle)style animateSlotChanges:(BOOL)animate {
     _syncing = YES;
     _clear = clear;
+    _themed = DKDySkinEnabled();
     _style = style;
     _animateSlotChanges = animate;
     [_wanted removeAllObjects];
@@ -400,6 +404,9 @@ static BOOL DKChatGlassSitsAtBack(UIView *glass, UIView *carrier) {
           interactive:(BOOL)interactive
                  tint:(UIColor *)tint {
     DKChatGlassView *glass = slot.glass;
+    CGSize size = glass.bounds.size;
+    if (_themed && shape == DKChatGlassShapeRounded && size.width > 0 && size.height > 0)
+        radius = DKDySkinRadius(size, radius >= MIN(size.width,size.height) * .45);
     if (!slot.configured || slot.shape != shape || slot.radius != radius) {
         slot.shape = shape;
         slot.radius = radius;
@@ -410,7 +417,13 @@ static BOOL DKChatGlassSitsAtBack(UIView *glass, UIView *carrier) {
             : [UICornerConfiguration configurationWithUniformRadius:fixed];
     }
     BOOL tintChanged = slot.tint != tint && ![slot.tint isEqual:tint];
-    if (!slot.configured || slot.clear != _clear || slot.style != _style || slot.interactive != interactive || tintChanged) {
+    if (!slot.configured || slot.themed != _themed || slot.clear != _clear || slot.style != _style || slot.interactive != interactive || tintChanged) {
+        BOOL dark = _style == UIUserInterfaceStyleDark;
+        if (_themed || slot.themed) {
+            glass.layer.borderWidth = _themed ? .65 : 0;
+            glass.layer.borderColor = _themed ? DKDySkinRim(dark).CGColor : nil;
+        }
+        slot.themed = _themed;
         slot.clear = _clear;
         slot.style = _style;
         slot.interactive = interactive;
@@ -418,7 +431,7 @@ static BOOL DKChatGlassSitsAtBack(UIView *glass, UIView *carrier) {
         glass.overrideUserInterfaceStyle = _clear ? UIUserInterfaceStyleUnspecified : _style;
         UIGlassEffect *effect = [UIGlassEffect effectWithStyle:_clear ? UIGlassEffectStyleClear : UIGlassEffectStyleRegular];
         effect.interactive = interactive;
-        effect.tintColor = tint ?: (_clear ? DKGlassTintForStyle(_style) : nil);
+        effect.tintColor = tint ?: (_themed ? DKDySkinFill(dark,_clear) : (_clear ? DKGlassTintForStyle(_style) : nil));
         if (_animateSlotChanges && !slot.configured) {
             [glass applyEffect:effect];
         } else {

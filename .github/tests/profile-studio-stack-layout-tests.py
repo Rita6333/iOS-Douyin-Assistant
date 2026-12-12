@@ -64,6 +64,8 @@ static BOOL DKProfileStudioSamePage(UIView *scope, UIView *view) { return [view 
 @implementation UICollectionViewCell
 - (void)setFrame:(CGRect)frame { [super setFrame:frame]; self.contentView.frame = self.bounds; }
 @end
+@interface AWEProfileBaseHeaderCell : UICollectionViewCell @end
+@implementation AWEProfileBaseHeaderCell @end
 @interface UICollectionViewLayoutAttributes : NSObject <NSCopying>
 @property(nonatomic, copy) NSIndexPath *indexPath;
 @property(nonatomic) CGRect frame;
@@ -120,6 +122,8 @@ static BOOL DKProfileStudioSamePage(UIView *scope, UIView *view) { return [view 
         if (attribute.representedElementCategory == UICollectionElementCategoryCell) self.cells[attribute.indexPath].frame = attribute.frame;
 }
 @end
+@interface AWEProfileHeaderCollectionView : UICollectionView @end
+@implementation AWEProfileHeaderCollectionView @end
 @interface DKFixtureNativeLayout : UICollectionViewLayout
 @property(nonatomic, copy) NSArray<UICollectionViewLayoutAttributes *> *nativeAttributes;
 @property(nonatomic) CGRect lastQuery;
@@ -150,7 +154,7 @@ static NSString *DY778CurrentAccountID(void) { return fixtureAccount; }
 BOOL DKProfileStudioStackApply(UICollectionView *, UICollectionViewCell *, UICollectionViewCell *, CGFloat);
 void DKProfileStudioStackRestore(UICollectionView *);
 NSString *DKProfileStudioStackStatus(UICollectionView *);
-CGRect DKProfileStudioStackNativeFrame(UICollectionView *, UICollectionViewCell *);
+CGRect DKProfileStudioStackBaseFrame(UICollectionView *, UICollectionViewCell *);
 CGFloat DKProfileStudioStackAddedHeight(UICollectionView *);
 BOOL DKProfileStudioStackSetAccessoryFrames(UICollectionView *, NSDictionary<NSIndexPath *, NSValue *> *);
 CGFloat DKProfileStudioStackNativeHeight(UICollectionView *, CGFloat (^)(void));
@@ -162,8 +166,8 @@ static NSIndexPath *Path(NSUInteger index) { return [NSIndexPath indexPathWithIn
 static UICollectionViewLayoutAttributes *Attribute(NSUInteger index, CGRect rect, UICollectionElementCategory category) {
     UICollectionViewLayoutAttributes *a = [UICollectionViewLayoutAttributes new]; a.indexPath = Path(index); a.frame = rect; a.representedElementCategory = category; return a;
 }
-static UICollectionView *DKFixtureCollection(void) {
-    UICollectionView *c = [UICollectionView new]; c.window = [NSObject new]; c.bounds = CGRectMake(0,0,390,600);
+static UICollectionView *DKFixtureCollectionOfClass(Class cls) {
+    UICollectionView *c = [cls new]; c.window = [NSObject new]; c.bounds = CGRectMake(0,0,390,600);
     AWEProfileHeaderMyProfileView *header = [AWEProfileHeaderMyProfileView new]; header.fixtureMine = YES;
     if (!fixtureHeaders) fixtureHeaders = [NSMutableArray array]; [fixtureHeaders addObject:header];
     header.subviews = @[c]; c.superview = header;
@@ -179,6 +183,7 @@ static UICollectionView *DKFixtureCollection(void) {
     for (NSUInteger i=0;i<3;i++) { UICollectionViewCell *cell = [UICollectionViewCell new]; cell.superview = c; c.cells[Path(i)] = cell; }
     [c layoutIfNeeded]; return c;
 }
+static UICollectionView *DKFixtureCollection(void) { return DKFixtureCollectionOfClass(UICollectionView.class); }
 static UICollectionView *DKFixtureOuterCollection(UICollectionView *inner, BOOL wrapper, BOOL sibling) {
     UICollectionView *outer = DKFixtureCollection();
     DKFixtureNativeLayout *layout = (id)outer.collectionViewLayout;
@@ -201,6 +206,33 @@ static UICollectionView *DKFixtureOuterCollection(UICollectionView *inner, BOOL 
     return outer;
 }
 static NSValue *Frame(CGRect rect) { return [NSValue valueWithBytes:&rect objCType:@encode(CGRect)]; }
+static void TestNonClippingHeader(void) {
+    UICollectionView *inner = DKFixtureCollectionOfClass(AWEProfileHeaderCollectionView.class);
+    UIView *header = inner.superview;
+    UICollectionView *outer = DKFixtureOuterCollection(inner,NO,NO);
+    UICollectionViewCell *cell = [AWEProfileBaseHeaderCell new]; cell.superview = outer; outer.cells[Path(0)] = cell;
+    cell.contentView = [UIView new]; cell.contentView.superview = cell; [outer layoutIfNeeded];
+    header.superview = cell.contentView; header.frame = cell.bounds; cell.contentView.subviews = @[header];
+    UIView *cover = [UIView new]; cover.superview = header; cover.frame = CGRectMake(0,0,390,220);
+    header.subviews = @[cover,inner]; inner.superview = header; inner.clipsToBounds = NO;
+    inner.frame = CGRectMake(0,100,390,500);
+    ((DKFixtureNativeLayout *)inner.collectionViewLayout).nativeSize = CGSizeMake(390,500);
+    for (NSUInteger pass=0;pass<3;pass++) {
+        if (pass == 2) header.frame = CGRectMake(0,0,390,600);
+        CHECK(DKProfileStudioStackApply(inner,inner.cells[Path(0)],inner.cells[Path(1)],0),
+              "non-clipping profile header with a cover must reserve its outer section");
+        CHECK(inner.frame.size.height == 612 && inner.frame.origin.y == 100 && header.frame.size.height == 712 &&
+              cell.frame.size.height == 712 && outer.cells[Path(2)].frame.origin.y == 712 && cover.frame.size.height == 220,
+              "propagate only missing height through the cover offset, without accumulating or stretching the cover");
+    }
+    DKProfileStudioStackRestore(inner); [outer layoutIfNeeded];
+    CHECK(inner.frame.size.height == 500 && header.frame.size.height == 600 && cell.frame.size.height == 600 &&
+          outer.cells[Path(2)].frame.origin.y == 600,"restore all owned profile heights on disable");
+    UIView *row = [UIView new]; row.superview = header; row.frame = CGRectMake(0,600,390,40);
+    header.subviews = @[cover,inner,row];
+    CHECK(!DKProfileStudioStackApply(inner,inner.cells[Path(0)],inner.cells[Path(1)],0) && cell.frame.size.height == 600,
+          "an independent row below the native profile body cannot be overdrawn");
+}
 static UICollectionViewLayoutAttributes *Find(NSArray *attributes, NSUInteger index) {
     for (UICollectionViewLayoutAttributes *attribute in attributes)
         if (attribute.representedElementCategory == UICollectionElementCategoryCell && [attribute.indexPath isEqual:Path(index)]) return attribute;
@@ -213,11 +245,15 @@ static void TestAccessoryFrames(void) {
     layout.nativeAttributes = @[layout.nativeAttributes[0],layout.nativeAttributes[1],stats,edit];
     UICollectionViewCell *editCell = [UICollectionViewCell new]; editCell.superview = c; c.cells[Path(5)] = editCell;
     CHECK(DKProfileStudioStackApply(c,c.cells[Path(0)],c.cells[Path(1)],0),"accessory fixture must start with an active verified stack");
+    CHECK(CGRectEqualToRect(DKProfileStudioStackBaseFrame(c,c.cells[Path(2)]),CGRectMake(16,332,260,60)),
+          "statistics must start below the stacked nickname before their width is expanded");
     CGRect statFrame = CGRectMake(16,332,358,60), editFrame = CGRectMake(245,240,60,28);
     NSDictionary *frames = @{Path(2):Frame(statFrame),Path(5):Frame(editFrame)};
     CHECK(DKProfileStudioStackSetAccessoryFrames(c,frames),"verified stats/edit cells must accept bounded frame overrides");
     [c layoutIfNeeded];
     CHECK(CGRectEqualToRect(c.cells[Path(2)].frame,statFrame),"stats cell must receive its actual full-width native cell frame");
+    CHECK(CGRectEqualToRect(DKProfileStudioStackBaseFrame(c,c.cells[Path(2)]),CGRectMake(16,332,260,60)),
+          "a refreshed statistics row must not accumulate previous width or vertical offsets");
     CHECK(CGRectEqualToRect([layout layoutAttributesForItemAtIndexPath:Path(5)].frame,editFrame),"direct cell query must expose relocated edit frame");
     CHECK([layout layoutAttributesForItemAtIndexPath:Path(5)].zIndex >= 1,"relocated edit must remain above its underlying identity row");
     CHECK(CGRectEqualToRect(stats.frame,CGRectMake(16,220,260,60)) &&
@@ -355,6 +391,7 @@ int main(void) {
               "a changed binding that reserves must complete the stacked layout");
         CHECK(DKProfileStudioStackAddedHeight(frozen) == 112,"the retried binding must keep the stacked height");
 
+        TestNonClippingHeader();
         UICollectionView *late = DKFixtureCollection(); late.scrollEnabled = NO;
         CHECK(!DKProfileStudioStackApply(late,late.cells[Path(0)],late.cells[Path(1)],0),
               "the first pass may still wait for the page container");
@@ -362,6 +399,12 @@ int main(void) {
         CHECK(DKProfileStudioStackApply(late,late.cells[Path(0)],late.cells[Path(1)],0),
               "a reservation that arrives during the wait must complete the stacked layout");
         CHECK(DKProfileStudioStackAddedHeight(late) == 112,"the completed reservation must keep the stacked height");
+        UICollectionView *delayed = DKFixtureCollection(); delayed.scrollEnabled = NO;
+        for (NSUInteger pass=0;pass<8;pass++)
+            CHECK(!DKProfileStudioStackApply(delayed,delayed.cells[Path(0)],delayed.cells[Path(1)],0),"late page still lacks real bounds");
+        delayed.bounds = CGRectMake(0,0,390,712);
+        CHECK(DKProfileStudioStackApply(delayed,delayed.cells[Path(0)],delayed.cells[Path(1)],0),
+              "native height arriving after rejection must recover without replacing either cell");
         UICollectionView *ignored = DKFixtureCollection(); ignored.applyFrames = NO;
         CHECK(!DKProfileStudioStackApply(ignored,ignored.cells[Path(0)],ignored.cells[Path(1)],0),"attributes alone cannot claim success when native cell frames did not change");
         UICollectionView *nested = DKFixtureCollection();

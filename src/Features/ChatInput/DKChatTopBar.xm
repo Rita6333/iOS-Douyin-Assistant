@@ -2,6 +2,7 @@
 #import "DKRuntimeLoadGuard.h"
 // DKChatTopBar.xm — 聊天顶栏与群功能栏的悬浮玻璃，复用原生控件位置与点击，可选居中头像与顶部渐变模糊。
 #import "DKChatTopBar.h"
+#import "DKChatDySkinCanvas.h"
 #import "DKChatInput.h"
 #import "DKChatInputLayout.h"
 #import "DKChatInputList.h"
@@ -400,6 +401,7 @@ static id DKChatPageComponent(UIViewController *host, NSString *moduleName, NSSt
 }
 
 static UITableView *DKChatTopTable(UIViewController *host) {
+    if (!DKChatInputIsKind(host, @"AWEIMMessageBaseViewController")) return nil;
     UIViewController *list = ((AWEIMMessageBaseViewController *)host).messageListVC;
     if (!DKChatInputIsKind(list, @"AWEIMMessageListViewController") || !list.isViewLoaded) return nil;
     return ((AWEIMMessageListViewController *)list).tableView;
@@ -634,6 +636,7 @@ void DKChatTopBarRefresh(void) {
 }
 
 static void DKChatTopPageSync(UIViewController *host) {
+    DKChatDySkinCanvasSync(host,DKChatTopTable(host));
     for (AWEIMMessageListNaviBarComponent *component in gDKChatNaviComponents.allObjects) {
         if (component.context.hostViewController == host) DKChatTopBarSync(component.naviBar);
     }
@@ -764,7 +767,12 @@ static void DKChatStreakTipsBegin(AWEIMStreakFlameView *flame) {
     %orig;
     [gDKChatNaviComponents addObject:self];
 }
-- (void)messageListBackgroundImageDidUpdated:(id)info { %orig; DKChatTopBarSync(self.naviBar); }
+- (void)messageListBackgroundImageDidUpdated:(id)info {
+    %orig;
+    UIViewController *host = self.context.hostViewController;
+    if (host) DKChatDySkinCanvasSync(host,DKChatTopTable(host));
+    DKChatTopBarSync(self.naviBar);
+}
 %end
 %hook AWEIMMessageBaseViewController
 - (void)viewWillAppear:(BOOL)animated {
@@ -772,6 +780,7 @@ static void DKChatStreakTipsBegin(AWEIMStreakFlameView *flame) {
     [UIView performWithoutAnimation:^{ DKChatTopBarRefresh(); DKChatTopPageSync(self); }];
 }
 - (void)viewDidLayoutSubviews { %orig; DKChatTopPageSync(self); }
+- (void)viewDidDisappear:(BOOL)animated { %orig; DKChatDySkinCanvasRestore(self); }
 %end
 %end
 

@@ -5,6 +5,7 @@
 #import "DKTopBarFPSBadge.h"
 #import "DKAdjustRange.h"
 #import "DKGlassGuard.h"
+#import "DKDySkinTheme.h"
 #import "DKKeys.h"
 #import "DKSettings.h"
 #import "DKTopBarAlpha.h"
@@ -43,6 +44,7 @@ static NSHashTable<AWEFeedTopBarContainer *> *gDKFPSContainers;
 @property (nonatomic) CGFloat rainbowHue;
 @property (nonatomic) BOOL lightTheme;
 @property (nonatomic) BOOL clearGlass;
+@property (nonatomic) BOOL themed;
 - (void)applySize:(CGFloat)size lightTheme:(BOOL)lightTheme clearGlass:(BOOL)clearGlass;
 - (void)updateAppearance;
 @end
@@ -127,7 +129,10 @@ static NSHashTable<AWEFeedTopBarContainer *> *gDKFPSContainers;
         }
         _displayLink.paused = NO;
     } else {
-        _displayLink.paused = YES;
+        // A display link retains its target. Release detached badges instead
+        // of keeping one paused callback alive per recycled top bar.
+        if (!self.window) { [_displayLink invalidate]; _displayLink = nil; }
+        else _displayLink.paused = YES;
         _lastTick = 0;
         _frameCount = 0;
     }
@@ -185,7 +190,8 @@ static NSHashTable<AWEFeedTopBarContainer *> *gDKFPSContainers;
 - (void)updateAppearance {
     if (@available(iOS 26.0, *)) {
         UIGlassEffect *effect = [UIGlassEffect effectWithStyle:_clearGlass ? UIGlassEffectStyleClear : UIGlassEffectStyleRegular];
-        if (_clearGlass) effect.tintColor = DKGlassTintForStyle(_lightTheme ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark);
+        if (_themed) effect.tintColor = DKDySkinFill(!_lightTheme, _clearGlass);
+        else if (_clearGlass) effect.tintColor = DKGlassTintForStyle(_lightTheme ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark);
         effect.interactive = YES;
         _backdropView.effect = effect;
         _backdropView.layer.borderWidth = 0.0;
@@ -195,14 +201,21 @@ static NSHashTable<AWEFeedTopBarContainer *> *gDKFPSContainers;
         _backdropView.layer.borderWidth = 0.5;
         _backdropView.layer.borderColor = [UIColor colorWithWhite:(_lightTheme ? 0.0 : 1.0) alpha:(_lightTheme ? 0.12 : 0.20)].CGColor;
     }
+    if (_themed) {
+        _backdropView.layer.borderWidth = .8;
+        _backdropView.layer.borderColor = DKDySkinRim(!_lightTheme).CGColor;
+    }
     [self updateAccentForHz:MAX(1, MIN(120, llround(_smoothedFPS)))];
 }
 
 - (void)applySize:(CGFloat)size lightTheme:(BOOL)lightTheme clearGlass:(BOOL)clearGlass {
-    BOOL needStyle = (_lightTheme != lightTheme) || (_clearGlass != clearGlass) || !_backdropView.effect;
+    BOOL themed = DKDySkinEnabled();
+    BOOL needStyle = _themed != themed || (_lightTheme != lightTheme) || (_clearGlass != clearGlass) || !_backdropView.effect;
+    _themed = themed;
     _lightTheme = lightTheme;
     _clearGlass = clearGlass;
     if (needStyle) [self updateAppearance];
+    if (CGRectGetWidth(self.bounds) == size && CGRectGetHeight(self.bounds) == size) return;
 
     self.bounds = CGRectMake(0, 0, size, size);
     _backdropView.frame = self.bounds;

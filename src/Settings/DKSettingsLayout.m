@@ -355,6 +355,9 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
     // Mixed-version features share one destination. Only individual glass rows carry the iOS 26 lock.
     DKSettingsPage *appearanceActions = DKNotedPage(@"外观与快捷操作", @"ic_rectangleonrectangleup_outlined_20",
         @"DYKillerPageAppearanceActions", @"液态玻璃与视频快捷交互统一在此设置，按使用位置分组。液态玻璃需要 iOS 26；帧率、唱片交互、互动圆底与进度条宠物按各自支持范围使用。", @[
+        DKSection(@"界面风格", @[
+            DKRow(DKKeyDySkinTheme, @"ic_magic_outlined_20"),
+        ]),
         DKSection(@"顶栏与帧率", @[
             DKRow(DKKeyTopBarGlass, @"ic_module_outlined_20"),
             DKRow(DKKeyTopBarGlassHeight, @"ic_zoomout_outlined_20"),

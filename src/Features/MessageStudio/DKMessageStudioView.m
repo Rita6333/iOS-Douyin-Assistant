@@ -249,6 +249,7 @@ static UILabel *DKStudioLabel(UIFontTextStyle style, UIColor *color) {
     [self updateNow]; [self updatePills]; [self setNeedsLayout]; [self invalidateIntrinsicContentSize];
 }
 - (void)updateNow {
+    if (self.anniversary.hidden && self.meeting.hidden) return;
     NSDate *now = NSDate.date; NSTimeZone *zone = NSTimeZone.localTimeZone;
     NSString *day = DKMessageStudioAnniversaryText(self.config[@"anniversaryDate"],now,zone);
     NSString *date = DKStudioString(self.config[@"anniversaryDate"],@"");

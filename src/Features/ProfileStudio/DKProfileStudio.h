@@ -8,6 +8,7 @@ FOUNDATION_EXPORT NSNotificationName const DKProfileStudioChangedNotification;
 NSDictionary *DKProfileStudioConfig(void);
 BOOL DKProfileStudioSaveConfig(NSDictionary *config);
 void DKProfileStudioRefresh(void);
+void DKProfileStudioQueueHeader(UIView *header);
 void DKProfileStudioReset(void);
 void DKProfileStudioInstall(void);
 NSString *DKProfileStudioStatus(void);

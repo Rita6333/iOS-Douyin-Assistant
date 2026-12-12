@@ -65,7 +65,7 @@ static NSMutableSet<NSString *> *DKPSLHooks;
 @property(nonatomic, copy) NSIndexPath *avatarPath, *namePath;
 @property(nonatomic, copy) NSString *account, *status;
 @property(nonatomic, copy) NSString *candidateAvatarClass, *candidateNameClass, *candidateLayoutClass;
-@property(nonatomic) BOOL enabled, active, centered, applying, queued, checkQueued, sizing, rejected, stacked, forceStack;
+@property(nonatomic) BOOL enabled, active, centered, applying, checkQueued, sizing, rejected, stacked, forceStack;
 @property(nonatomic) CGFloat width;
 @property(nonatomic, strong) NSArray<UIView *> *detailRows;
 @property(nonatomic, strong) NSArray<DKPSLTextAlignment *> *textAlignments;
@@ -184,7 +184,7 @@ static UILabel *DKPSLNameLabel(UIView *nameGroup) {
     for (UIView *view in DKPSLSubtree(nameGroup)) {
         if (![view isKindOfClass:UILabel.class] || view.hidden || view.alpha <= .01) continue;
         UILabel *label = (id)view;
-        if (label.text.length < 2 || label.numberOfLines != 1 || !DKPSLFiniteRect(label.bounds)) continue;
+        if (!label.text.length || label.numberOfLines != 1 || !DKPSLFiniteRect(label.bounds)) continue;
         if (candidate && (candidate.font.pointSize > label.font.pointSize ||
             (candidate.font.pointSize == label.font.pointSize &&
              CGRectGetMinY([candidate convertRect:candidate.bounds toView:nameGroup]) <= CGRectGetMinY([label convertRect:label.bounds toView:nameGroup])))) continue;
@@ -196,18 +196,25 @@ static NSArray<UIView *> *DKPSLStatisticGroups(UICollectionViewCell *cell) {
     static NSSet<NSString *> *captions;
     static dispatch_once_t once;
     dispatch_once(&once, ^{ captions = [NSSet setWithArray:@[@"获赞", @"互关", @"关注", @"粉丝"]]; });
-    NSMutableArray<UIView *> *groups = [NSMutableArray array];
+    NSMutableArray<UIView *> *labels = [NSMutableArray array];
     NSMutableSet<NSString *> *found = [NSMutableSet set];
     for (UIView *view in DKPSLSubtree(cell.contentView)) {
         if (view == cell.contentView || ![view isKindOfClass:UILabel.class] || view.hidden || view.alpha <= .01) continue;
         UILabel *label = (id)view; NSString *caption = label.text ?: label.attributedText.string;
         if (![captions containsObject:caption ?: @""] || [found containsObject:caption]) continue;
-        UIView *branch = label;
-        while (branch.superview && branch.superview != cell.contentView) branch = branch.superview;
-        if (branch.superview != cell.contentView) continue;
-        [found addObject:caption]; [groups addObject:branch];
+        [found addObject:caption]; [labels addObject:label];
     }
-    if (found.count != 4 || groups.count != 4) return nil;
+    if (labels.count != 4) return nil;
+    UIView *container = labels.firstObject;
+    for (UIView *label in labels) container = DKPSLCommon(container, label, cell.contentView);
+    if (!container) return nil;
+    NSMutableArray<UIView *> *groups = [NSMutableArray arrayWithCapacity:4];
+    for (UIView *label in labels) {
+        UIView *branch = label;
+        while (branch.superview && branch.superview != container) branch = branch.superview;
+        if (branch == label || branch.superview != container || [groups containsObject:branch]) return nil;
+        [groups addObject:branch];
+    }
     return [groups sortedArrayUsingComparator:^NSComparisonResult(UIView *left, UIView *right) {
         CGFloat lx = CGRectGetMidX([left convertRect:left.bounds toView:cell.contentView]);
         CGFloat rx = CGRectGetMidX([right convertRect:right.bounds toView:cell.contentView]);
@@ -232,6 +239,10 @@ static BOOL DKPSLPlaceStatistics(DKPSLState *state, UICollectionViewCell *cell) 
         CGFloat center = left + width * ((CGFloat)i + .5) / 4;
         shifts[i] = center - CGRectGetMidX(rects[i]);
         if (CGRectGetMinX(rects[i]) + shifts[i] < left - 1 || CGRectGetMaxX(rects[i]) + shifts[i] > left + width + 1) return NO;
+        for (UIView *parent = groups[i].superview; parent && parent != body; parent = parent.superview) {
+            CGRect bounds = [parent convertRect:parent.bounds toView:body];
+            if (!CGRectContainsRect(CGRectInset(bounds, -1, -1), CGRectOffset(rects[i], shifts[i], 0))) return NO;
+        }
         for (NSUInteger j = 0; j < i; j++) {
             CGRect a = CGRectOffset(rects[i], shifts[i], 0), b = CGRectOffset(rects[j], shifts[j], 0);
             if (CGRectIntersectsRect(CGRectInset(a, -2, 0), CGRectInset(b, -2, 0))) return NO;
@@ -248,11 +259,11 @@ static BOOL DKPSLPlaceStatistics(DKPSLState *state, UICollectionViewCell *cell) 
     if (!verified) { for (UIView *group in groups) DKAdjustTransform(group, CGAffineTransformIdentity); return NO; }
     state.statGroups = groups; state.statCell = cell; return YES;
 }
-static UICollectionViewCell *DKPSLStatisticsCell(DKPSLState *state) {
+static UICollectionViewCell *DKPSLStatisticsCell(DKPSLState *state, NSArray<UIView *> *headerTree) {
     Class cls = NSClassFromString(@"AWEProfileHeaderSocialStatisticCollectionViewCellV2");
     if (!cls) return nil;
     UICollectionViewCell *match = nil;
-    for (UIView *view in DKPSLSubtree(state.header)) {
+    for (UIView *view in headerTree) {
         if (![view isKindOfClass:cls] || ![view isKindOfClass:UICollectionViewCell.class] ||
             ![view isDescendantOfView:state.collection] || !DKPSLMine(view)) continue;
         if (match) return nil;
@@ -269,20 +280,13 @@ static void DKPSLRefreshAfterAccessory(DKPSLState *state, UICollectionViewCell *
     dispatch_async(dispatch_get_main_queue(), ^{
         DKPSLState *live = weak; if (!live) return;
         live.accessoryRefreshQueued = NO;
-        if (live.enabled && live.header.window && DKProfileStudioIsOwnHeader(live.header)) DKProfileStudioRefresh();
+        if (live.enabled && live.header.window) DKProfileStudioQueueHeader(live.header);
     });
 }
-static BOOL DKPSLInstallEdit(DKPSLState *state, UIView *nameGroup) {
-    DKPSLRemoveEdit(state);
-    UICollectionViewCell *shortcut = nil;
-    for (UIView *view in DKPSLSubtree(state.header)) {
-        if (![view isKindOfClass:NSClassFromString(@"AWEProfileHeaderHomeShortcutCell")] || ![view isDescendantOfView:state.collection]) continue;
-        if (!DKPSLMine(DKPSLObject(view, @"profileContext"))) continue;
-        if (shortcut) return NO;
-        shortcut = (id)view;
-    }
+static BOOL DKPSLInstallEdit(DKPSLState *state, UIView *nameGroup, UICollectionViewCell *shortcut) {
+    if (!shortcut || !DKPSLMine(DKPSLObject(shortcut, @"profileContext"))) return NO;
     UIControl *source = DKPSLNativeEditControl(shortcut);
-    if (!shortcut || !source || !source.enabled || !source.window || ![source isDescendantOfView:shortcut] ||
+    if (!source || !source.enabled || !source.window || ![source isDescendantOfView:shortcut] ||
         ![shortcut isDescendantOfView:state.header] || ![[state.collection indexPathForCell:shortcut] isKindOfClass:NSIndexPath.class]) return NO;
     UILabel *label = DKPSLNameLabel(nameGroup); if (!label) return NO;
     CGRect ink = DKPSLInkRect(label, state.nameCell);
@@ -290,23 +294,35 @@ static BOOL DKPSLInstallEdit(DKPSLState *state, UIView *nameGroup) {
     CGRect local = [state.nameCell convertRect:ink toView:nameGroup];
     CGFloat width = 52, height = 30, gap = 7;
     CGFloat x = CGRectGetMaxX(local) + gap;
+    // Keep the nickname's trailing badge and native controls ahead of Edit.
+    for (UIView *peer in DKPSLSubtree(nameGroup)) {
+        if (peer == label || peer.hidden || peer.alpha <= .01 ||
+            (![peer isKindOfClass:UILabel.class] && ![peer isKindOfClass:UIImageView.class])) continue;
+        CGRect peerInk = DKPSLInkRect(peer, nameGroup);
+        if (DKPSLFiniteRect(peerInk) && CGRectGetMinY(peerInk) <= CGRectGetMidY(local) &&
+            CGRectGetMaxY(peerInk) >= CGRectGetMidY(local)) x = MAX(x, CGRectGetMaxX(peerInk) + gap);
+    }
     if (x + width > CGRectGetWidth(nameGroup.bounds) + CGRectGetMinX(nameGroup.bounds) + 1 ||
         x < CGRectGetMinX(nameGroup.bounds) - 1) return NO;
-    DKPSLEditButton *button = [DKPSLEditButton buttonWithType:UIButtonTypeCustom];
-    [button setTitle:@"编辑" forState:UIControlStateNormal]; button.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+    DKPSLEditButton *button = state.editButton;
+    if (!button) {
+        button = [DKPSLEditButton buttonWithType:UIButtonTypeCustom];
+        [button setTitle:@"编辑" forState:UIControlStateNormal]; button.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+        button.layer.cornerRadius = height * .5; button.layer.borderWidth = .8;
+        button.layer.borderColor = [UIColor colorWithWhite:1 alpha:.78].CGColor;
+        button.backgroundColor = [UIColor colorWithWhite:1 alpha:.18]; button.clipsToBounds = YES;
+        [button addTarget:button action:@selector(forwardEdit) forControlEvents:UIControlEventTouchUpInside];
+        state.editButton = button;
+    }
     BOOL pearl = ![DKProfileStudioConfig()[@"appearance"] isEqual:@"ocean"];
     UIColor *inkColor = pearl ? [UIColor colorWithWhite:.16 alpha:1] : UIColor.whiteColor;
     [button setTitleColor:inkColor forState:UIControlStateNormal];
-    button.layer.cornerRadius = height * .5; button.layer.borderWidth = .8;
-    button.layer.borderColor = [UIColor colorWithWhite:1 alpha:.78].CGColor;
-    button.backgroundColor = [UIColor colorWithWhite:1 alpha:.18]; button.clipsToBounds = YES;
     button.frame = CGRectMake(x, CGRectGetMidY(local)-height*.5, width, height);
     button.source = source; button.header = state.header; button.collection = state.collection; button.cell = shortcut;
     button.nativeSource = state.source; button.nativeDelegate = state.delegate;
     button.path = [state.collection indexPathForCell:shortcut]; button.account = DY778CurrentAccountID();
-    [button addTarget:button action:@selector(forwardEdit) forControlEvents:UIControlEventTouchUpInside];
-    [nameGroup addSubview:button];
-    state.editButton = button; state.editOriginal = shortcut.contentView;
+    [nameGroup addSubview:button]; [button layoutIfNeeded];
+    state.editOriginal = shortcut.contentView;
     DKAdjustAlpha(state.editOriginal, 0);
     return YES;
 }
@@ -465,12 +481,7 @@ static void DKPSLQueueCheck(DKPSLState *state) {
     dispatch_async(dispatch_get_main_queue(), ^{ DKPSLState *live = weakState; live.checkQueued = NO; DKPSLCheck(live); });
 }
 static void DKPSLQueue(DKPSLState *state) {
-    if (!state || state.queued || state.applying || !state.enabled) return; state.queued = YES;
-    __weak DKPSLState *weakState = state;
-    dispatch_async(dispatch_get_main_queue(), ^{
-        DKPSLState *live = weakState; live.queued = NO;
-        if (live.enabled && live.header.window) DKProfileStudioLayoutApply(live.header, YES);
-    });
+    if (state.enabled && !state.applying && state.header.window) DKProfileStudioQueueHeader(state.header);
 }
 static void DKPSLNotify(UIView *view) {
     UIView *header = DKPSLAncestor(view, NSClassFromString(@"AWEProfileHeaderMyProfileView"));
@@ -494,7 +505,7 @@ static void DKPSLHookView(Class cls) {
     IMP replacement = imp_implementationWithBlock(^(UICollectionViewCell *cell) {
         UIView *header = DKPSLAncestor(cell, NSClassFromString(@"AWEProfileHeaderMyProfileView"));
         DKPSLState *state = objc_getAssociatedObject(header, &DKPSLStateKey);
-        if (state.avatarCell == cell || state.nameCell == cell || state.editOriginal == cell || state.statCell == cell)
+        if (state.avatarCell == cell || state.nameCell == cell || state.editButton.cell == cell || state.statCell == cell)
             DKPSLDeactivate(state, @"原生资料正在复用，保留原布局");
         objc_setAssociatedObject(cell, &DKPSLAvatarKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [DKPSLAvatarCells removeObject:cell];
@@ -659,7 +670,7 @@ static void DKPSLCenterMultilineText(DKPSLState *state, UIView *group) {
         if (label.attributedText.length) {
             NSMutableAttributedString *text = [label.attributedText mutableCopy];
             [alignment.attributed enumerateAttribute:NSParagraphStyleAttributeName inRange:NSMakeRange(0, text.length)
-                options:0 usingBlock:^(NSParagraphStyle *style, NSRange range, BOOL *stop) {
+                options:0 usingBlock:^(NSParagraphStyle *style, NSRange range, __unused BOOL *stop) {
                     NSMutableParagraphStyle *center = [style mutableCopy] ?: [NSMutableParagraphStyle new];
                     center.alignment = NSTextAlignmentCenter; [text addAttribute:NSParagraphStyleAttributeName value:center range:range];
                 }];
@@ -670,7 +681,7 @@ static void DKPSLCenterMultilineText(DKPSLState *state, UIView *group) {
     state.textAlignments = saved;
 }
 static BOOL DKPSLApplyStack(DKPSLState *state, UICollectionView *collection, UICollectionViewCell *avatar,
-                           UICollectionViewCell *name, DKPSLAvatar *info, UIView *nameLabel) {
+                           UICollectionViewCell *name, DKPSLAvatar *info, UIView *nameLabel, NSArray<UIView *> *headerTree) {
     DKPSLRestorePlacement(state); DKPSLRemoveEdit(state);
     if (state.collection && state.collection != collection) {
         DKProfileStudioStackRestore(state.collection); DKProfileStudioHeaderHeightRestore(state.header);
@@ -704,12 +715,13 @@ static BOOL DKPSLApplyStack(DKPSLState *state, UICollectionView *collection, UIC
     state.active = YES; state.centered = NO;
     if (!reserved) {
         CGFloat added = DKProfileStudioStackAddedHeight(collection);
+        if (added <= .5) DKProfileStudioHeaderHeightRestore(state.header);
         BOOL heightReserved = added > .5 && DKProfileStudioHeaderHeightReserve(state.header, collection, added);
         state.status = heightReserved ? @"原生页面正在应用资料新增高度" : DKProfileStudioStackStatus(collection);
-        if (heightReserved && state.headerHeightAttempts < 6) {
+        if (added > .5 && state.headerHeightAttempts < 6) {
             state.headerHeightAttempts++; __weak DKPSLState *weak = state;
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.12 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                DKPSLState *live = weak; if (live && live.enabled && live.header.window) DKPSLQueue(live);
+                DKPSLState *live = weak; if (live.enabled && !live.centered && live.header.window) DKPSLQueue(live);
             });
         }
         DKPSLReport(state); return NO;
@@ -719,19 +731,31 @@ static BOOL DKPSLApplyStack(DKPSLState *state, UICollectionView *collection, UIC
     // pending pass. Keep it while this same native layout remains active.
     CGFloat addedHeight = DKProfileStudioStackAddedHeight(collection);
     if (addedHeight <= .5) DKProfileStudioHeaderHeightRestore(state.header);
-    UICollectionViewCell *statistics = DKPSLStatisticsCell(state);
+    UICollectionViewCell *shortcut = nil;
+    BOOL ambiguousShortcut = NO;
+    Class shortcutClass = NSClassFromString(@"AWEProfileHeaderHomeShortcutCell");
+    for (UIView *view in headerTree) {
+        if (![view isKindOfClass:shortcutClass] || ![view isKindOfClass:UICollectionViewCell.class] ||
+            ![view isDescendantOfView:collection] || view.hidden || view.alpha <= .01) continue;
+        if (shortcut) { ambiguousShortcut = YES; break; }
+        shortcut = (id)view;
+    }
+    BOOL movedEdit = !ambiguousShortcut && DKPSLInstallEdit(state, nameGroup, shortcut);
+    UICollectionViewCell *statistics = DKPSLStatisticsCell(state, headerTree);
     NSMutableDictionary *accessories = [NSMutableDictionary dictionary];
     if (statistics) {
         NSIndexPath *path = [collection indexPathForCell:statistics];
-        CGRect native = DKProfileStudioStackNativeFrame(collection, statistics);
+        CGRect base = DKProfileStudioStackBaseFrame(collection, statistics);
         CGFloat left = collection.adjustedContentInset.left;
         CGFloat width = CGRectGetWidth(collection.bounds) - left - collection.adjustedContentInset.right;
         CGRect desired = CGRectZero;
-        if (path && DKPSLFiniteRect(native) && width > 0 && fabs(CGRectGetWidth(native) - width) > 1) {
-            desired = CGRectMake(left, CGRectGetMinY(native), width, CGRectGetHeight(native));
+        if ((!shortcut || movedEdit) && path && DKPSLFiniteRect(base) && width > 0 && fabs(CGRectGetWidth(base) - width) > 1) {
+            desired = CGRectMake(left, CGRectGetMinY(base), width, CGRectGetHeight(base));
             accessories[path] = [NSValue valueWithCGRect:desired];
         }
-        if (accessories.count && !DKProfileStudioStackSetAccessoryFrames(collection, accessories)) accessories = [NSMutableDictionary dictionary];
+        if (!DKProfileStudioStackSetAccessoryFrames(collection, accessories)) {
+            [accessories removeAllObjects]; DKProfileStudioStackSetAccessoryFrames(collection, @{});
+        }
         state.accessoryCell = accessories.count ? statistics : nil;
         state.accessoryPath = accessories.count ? path : nil;
         state.accessoryRect = accessories.count ? desired : CGRectZero;
@@ -762,7 +786,6 @@ static BOOL DKPSLApplyStack(DKPSLState *state, UICollectionView *collection, UIC
     }
     // Center every text band before positioning the full details group. Using
     // only the nickname as the horizontal anchor can push a long ID/bio out.
-    DKPSLInstallEdit(state, nameGroup);
     DKPSLCenterMultilineText(state, nameGroup);
     BOOL namePlaced = DKPSLCenterDetailRows(state, nameGroup, nameLabel) &&
         DKPSLPlace(nameGroup,nameGroup,nil,name,nameTop,YES);
@@ -770,7 +793,7 @@ static BOOL DKPSLApplyStack(DKPSLState *state, UICollectionView *collection, UIC
     if (separateBadge && !badge.hidden && badge.alpha > .01) a = CGRectUnion(a,[badge convertRect:badge.bounds toView:collection]);
     state.centered = avatarPlaced && namePlaced && DKPSLFiniteRect(a) && DKPSLFiniteRect(n) && CGRectGetMinY(n) >= CGRectGetMaxY(a) + 3;
     if (!state.centered) { DKPSLDeactivate(state,@"原生资料的可见区域未通过居中核对"); return NO; }
-    state.status = state.editButton ? @"头像居中，昵称与编辑成组，资料逐行居中" : @"头像与资料逐行居中，保留原生编辑入口";
+    state.status = movedEdit ? @"头像居中，昵称与编辑成组，资料逐行居中" : @"头像与资料逐行居中，保留原生编辑入口";
     DKPSLReport(state); return YES;
 }
 
@@ -796,7 +819,8 @@ BOOL DKProfileStudioLayoutApply(UIView *header, BOOL enabled) {
         Class rowClass = NSClassFromString(@"AWEProfileHeaderNameLabelContainerView");
         // The known native name container carries its own account context. Its
         // enclosing cell can change independently of the container's interface.
-        for (UIView *view in DKPSLSubtree(header)) if (rowClass && [view isKindOfClass:rowClass] && DKPSLMine(DKPSLObject(view, @"context"))) {
+        NSArray<UIView *> *headerTree = DKPSLSubtree(header);
+        for (UIView *view in headerTree) if (rowClass && [view isKindOfClass:rowClass] && DKPSLMine(DKPSLObject(view, @"context"))) {
             UICollectionViewCell *cell = (id)DKPSLAncestor(view, UICollectionViewCell.class);
             if (!cell || ![cell isDescendantOfView:header]) continue;
             if (nameTarget) { DKPSLDeactivate(state, @"昵称行不唯一，保留原布局"); return NO; } nameTarget = view;
@@ -817,7 +841,7 @@ BOOL DKProfileStudioLayoutApply(UIView *header, BOOL enabled) {
         if (avatar == name || state.stacked || state.forceStack || ![flow isKindOfClass:UICollectionViewFlowLayout.class] ||
             flow.scrollDirection != UICollectionViewScrollDirectionVertical || !CGSizeEqualToSize(flow.estimatedItemSize,CGSizeZero) ||
             !DKPSLAdjacent(collection,[collection indexPathForCell:avatar],[collection indexPathForCell:name]) || !DKPSLHookSize(collection.delegate))
-            return DKPSLApplyStack(state,collection,avatar,name,info,nameTarget);
+            return DKPSLApplyStack(state,collection,avatar,name,info,nameTarget,headerTree);
         if (![flow isKindOfClass:UICollectionViewFlowLayout.class] || flow.scrollDirection != UICollectionViewScrollDirectionVertical || !CGSizeEqualToSize(flow.estimatedItemSize, CGSizeZero)) {
             DKPSLDeactivate(state, @"当前原生列表不支持标准上下分区，保留原布局"); return NO;
         }

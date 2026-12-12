@@ -1,0 +1,1839 @@
+0cad68	今日任务记录
+0cad88	返回
+0cada8	刷新
+0cadc8	复制
+0cade8	清除
+0cae08	\+?(\d+)\s*(?=亲密度|已领)|(?<=火星\+)\d+|(?<=消耗)\d+(?=火星)|(?<=领奖\+)\d+|(?<=奖励\+)\d+|(第)(\d+)(次)
+0cae28	  费用 · 
+0cae48	  进食 · 
+0cae68	  窗口 · 
+0cae88	  获得 · 
+0caea8	  说明 · 
+0caec8	
+0caee8	success
+0caf08	trigger
+0caf28	auto_feed
+0caf48	auto_claim
+0caf68	manual_feed
+0caf88	manual_claim
+0cafa8	「
+0cafc8	」
+0cafe8	已喂
+0cb008	成功
+0cb028	完成
+0cb048	免费
+0cb068	领奖
+0cb088	仅领取
+0cb0a8	我方剩
+0cb0c8	对方剩
+0cb0e8	火星已领
+0cb108	消耗
+0cb128	火星+
+0cb148	失败
+0cb168	不可
+0cb188	未开启
+0cb1a8	未选择
+0cb1c8	无响应
+0cb1e8	小火人自动任务 · 今日记录
+
+0cb208	
+
+
+0cb228	friend
+0cb248	▸ 今日自动喂食：
+
+0cb268	  %@ ×%ld
+
+0cb288	▸ 今日自动领奖：
+
+0cb2a8	
+
+0cb2c8	------------------------------
+
+0cb2e8	今天还没有任务记录
+
+0cb308	已复制喂食记录
+0cb328	确认清除
+0cb348	确定要清除今日喂食记录吗？
+0cb368	取消
+0cb388	今日喂食记录已清除
+0cb3a8	自动喂食设置
+0cb3c8	?
+0cb3e8	喂食对象
+0cb408	关闭
+0cb428	自动喂食设置说明
+
+【喂食对象】
+• 点击底部「喂食对象」选择互关好友
+• 列表顺序即尝试喂食顺序
+
+【好友开关】
+• 每个好友右侧开关可独立启用/停用
+• 关闭后该好友不会参与自动喂食
+
+【好友配置】
+• 点击某个好友进入单独配置页
+• 可设置单独频率、食物与回复
+• 未单独设置的项目跟随外层全局默认
+
+【执行逻辑】
+• 「每日一次」：今日首次启动自动喂食，之后重启自动领奖
+• 「每次重启」：每次启动自动喂食，免费后用火星续喂
+• 单独设为「每次重启」的好友会继续每次喂
+• 喂食成功后会自动领取亲密度奖励
+• 未选择喂食对象时不会执行喂食
+0cb448	使用说明
+0cb468	知道了
+0cb488	PetFeedFriendCell
+0cb4a8	未选择喂食对象
+0cb4c8	点击下方「喂食对象」按钮进行选择
+0cb4e8	uid
+0cb508	displayName
+0cb528	未知好友
+0cb548	enabled
+0cb568	primary_food
+0cb588	backup_food
+0cb5a8	food_name
+0cb5c8	自动
+0cb5e8	未设
+0cb608	  ✉回复
+0cb628	%ld. %@
+0cb648	优先:%@  备选:%@%@
+0cb668	删除
+0cb688	正在获取互关好友...
+0cb6a8	获取互关好友失败: %@
+0cb6c8	未知错误
+0cb6e8	已保存 %ld 个喂食对象
+0cb708	正在刷新食物列表...
+0cb728	未获取到可用食物
+0cb748	自动选择（推荐）
+0cb768	未知食物
+0cb788	food_price
+0cb7a8	gain_closeness
+0cb7c8	%@  +%ld亲密度  %ld火星
+0cb7e8	after_feed_msg
+0cb808	设置「%@」
+0cb828	好友喂食设置
+0cb848	喂食后发消息 ✓
+0cb868	喂食后发消息
+0cb888	优先食物
+0cb8a8	选择优先食物
+0cb8c8	备选食物
+0cb8e8	选择备选食物
+0cb908	喂食成功后发消息
+0cb928	喂食成功后自动发送一条消息给对方
+留空则不发送
+可用 {name} 代替对方名字
+0cb948	清空该好友所有设置
+0cb968	留空则不发送
+0cb988	保存
+0cb9a8	已保存「%@」的消息
+0cb9c8	已清空消息（不发送）
+0cb9e8	快速添加自动消息配置
+0cba08	✅ 已自动填充用户ID
+
+%@
+0cba28	完整ID (UID:会话ID)
+0cba48	用户名（显示用）
+0cba68	消息内容
+0cba88	添加配置
+0cbaa8	配置添加成功
+0cbac8	请填写用户ID和消息内容
+0cbae8	colorStyle
+0cbb08	tableView
+0cbb28	MyUserId
+0cbb48	identifier
+0cbb68	我的ID
+0cbb88	title
+0cbba8	subTitle
+0cbbc8	TTTrackerProxy
+0cbbe8	userID
+0cbc08	%@
+0cbc28	未获取
+0cbc48	detail
+0cbc68	type
+0cbc88	ic_user_outlined_20
+0cbca8	svgIconImageName
+0cbcc8	cellType
+0cbce8	isEnable
+0cbd08	isSwitchOn
+0cbd28	获取失败
+0cbd48	我的用户ID
+0cbd68	用户ID已复制到剪贴板
+0cbd88	cellTappedBlock
+0cbda8	DYYYEnableAutoMessage
+0cbdc8	启用自动消息
+0cbde8	每日自动发送消息功能
+0cbe08	ic_msg_outlined_20
+0cbe28	switchChangedBlock
+0cbe48	AutoMessageConfig
+0cbe68	自动消息设置
+0cbe88	AutoMessageSendDiagnose
+0cbea8	检测发送状态
+0cbec8	核对聊天记录；可补发未发送、无法核对项或手动全部重发
+0cbee8	ic_eye_outlined_20
+0cbf08	正在检测…
+0cbf28	今日实际发送状态
+0cbf48	无可检测的配置
+0cbf68	确定
+0cbf88	仅检测
+0cbfa8	正在核对聊天记录，请稍候
+0cbfc8	检测并补发未发送项
+0cbfe8	正在核对并准备补发，请稍候
+0cc008	检测并补发无法核对项
+0cc028	强制补发无法核对项？
+0cc048	这些配置无法从聊天记录确认是否已发送。继续可能对其实已送达的好友重复发送（含图片）。
+0cc068	仍要补发
+0cc088	正在核对并强制补发，请稍候
+0cc0a8	手动补发全部
+0cc0c8	手动补发全部？
+0cc0e8	将对所有已启用配置清除今日发送标记并重新发送，即使聊天记录显示已发送也会再次发送（含图片时可能重复）。
+0cc108	全部重发
+0cc128	正在核对并准备全部重发，请稍候
+0cc148	AutoMessageIDQueryKeyword
+0cc168	ID查询关键词
+0cc188	设置触发ID查询的关键词
+0cc1a8	查询id
+0cc1c8	ic_pensketch_outlined_20
+0cc1e8	设置ID查询关键词
+0cc208	输入触发ID查询的关键词
+仅支持精确匹配
+0cc228	输入关键词
+0cc248	发送"%@"获取用户ID
+0cc268	sectionFooterTitle
+0cc288	AutoMessageNoSendTime
+0cc2a8	不发送时间段
+0cc2c8	设置不发送自动消息的时间段
+0cc2e8	未设置
+0cc308	startHour
+0cc328	endHour
+0cc348	%02ld:00-%02ld:00
+0cc368	, 
+0cc388	ic_eyeslash_outlined_16
+0cc3a8	AutoMessagePetFeedEnabled
+0cc3c8	启用自动喂食
+0cc3e8	关闭后不会自动触发，也不会执行测试喂食
+0cc408	确认开启自动喂食
+0cc428	功能仅用于学习交流
+请遵守相关法律法规
+本功能免费，请勿为此付费
+0cc448	请输入：我没花钱
+0cc468	确认开启
+0cc488	我没花钱
+0cc4a8	输入错误，开关已关闭
+0cc4c8	AutoMessagePetFeedSettingsCard
+0cc4e8	喂食对象（独立开关）、优先食物、备选食物
+0cc508	%ld 人
+0cc528	未选对象
+0cc548	AutoMessagePetFeedFrequency
+0cc568	默认喂食频率
+0cc588	未单独设置的好友跟随此频率
+0cc5a8	daily
+0cc5c8	per_launch
+0cc5e8	每次重启抖音一次
+0cc608	每日一次
+0cc628	ic_calendar_outlined_20
+0cc648	选择默认喂食频率
+0cc668	AutoMessagePetFeedDefaultReplyContent
+0cc688	默认回复内容
+0cc6a8	可用 {name} 代替对方名字
+0cc6c8	ic_edit_outlined_20
+0cc6e8	请先开启「默认喂食后回复」
+0cc708	成功喂食后自动发送
+留空则关闭实际发送
+0cc728	例如：已喂完～
+0cc748	AutoMessagePetFeedDefaultReplyEnabled
+0cc768	默认喂食后回复
+0cc788	好友未单独设置回复内容时，成功喂食后发送此消息
+0cc7a8	AutoMessagePetFeedToastEnabled
+0cc7c8	显示喂食提示
+0cc7e8	开启后自动/手动喂食完成时显示汇总 Toast
+0cc808	ic_bell_outlined_20
+0cc828	AutoMessagePetFeedManualTrigger
+0cc848	手动触发喂食
+0cc868	按当前喂食对象立即执行一次
+0cc888	确认手动触发
+0cc8a8	确定立即执行一次喂食吗？
+0cc8c8	确认
+0cc8e8	开始执行手动触发喂食...
+0cc908	manual
+0cc928	AutoMessagePetFeedTodayRecords
+0cc948	查看今日记录
+0cc968	区分自动喂食与自动领奖，含频率策略说明
+0cc988	%ld 条
+0cc9a8	AutoMessageShareGroups
+0cc9c8	分享分组管理
+0cc9e8	预建好友分组，后续分享视频时一键发给整组
+0cca08	AutoMessageShareGroupButton
+0cca28	分享面板显示「发给分组」
+0cca48	开启后在抖音原生分享面板右上角显示按钮，一键把当前视频发给整组
+0cca68	ic_share_outlined_20
+0cca88	AutoMessageFriendShareFeedEnabled
+0ccaa8	启用好友分享进推荐
+0ccac8	打开抖音后，把所选好友私信分享的视频插到推荐流最前
+0ccae8	ic_video_outlined_20
+0ccb08	AutoMessageFriendShareAutoRefresh
+0ccb28	自动刷新推荐
+0ccb48	扫描到好友分享后自动插入推荐流并播放；关闭则需手动下拉刷新
+0ccb68	ic_refresh_outlined_20
+0ccb88	AutoMessageFriendShareFeedFriends
+0ccba8	选择分享来源好友
+0ccbc8	只扫描这些好友的私信分享视频
+0ccbe8	未选好友
+0ccc08	userId
+0ccc28	已保存 %ld 个来源好友
+0ccc48	AutoMessageFriendShareFeedScan
+0ccc68	立即扫描好友分享
+0ccc88	待刷 %ld / 就绪 %ld
+0ccca8	扫描
+0cccc8	ic_search_outlined_20
+0ccce8	AutoMessageFriendShareFeedClear
+0ccd08	清除已刷记录
+0ccd28	清除后可再次把旧分享插进推荐
+0ccd48	ic_trash_bin_outlined_20
+0ccd68	已清除好友分享已刷记录
+0ccd88	AutoMessageToastEnabled
+0ccda8	显示发送提示
+0ccdc8	开启后显示"每日已发送"等Toast提示
+0ccde8	AutoMessageAllSentToastEnabled
+0cce08	显示已全部发送提示
+0cce28	开启后每次打开抖音显示"今日已全部发送"
+0cce48	ic_check_circle_outlined_20
+0cce68	提示
+0cce88	请先开启「显示发送提示」主开关
+0ccea8	AutoMessageBackupRestore
+0ccec8	插件备份与恢复
+0ccee8	备份/恢复开关状态、用户配置、查询关键词、不发送时间段
+0ccf08	ic_gearsimplify_outlined_20
+0ccf28	备份配置
+0ccf48	恢复配置
+0ccf68	itemArray
+0ccf88	sectionHeaderHeight
+0ccfa8	用户信息
+0ccfc8	sectionHeaderTitle
+0ccfe8	自动消息
+0cd008	分享分组
+0cd028	预建好友分组，在抖音分享面板一键把视频发给整组
+0cd048	自动喂食
+0cd068	「每日一次」重启自动领奖；「每次重启」自动火星续喂，均由频率决定
+0cd088	好友分享进推荐
+0cd0a8	优先扫未读私信里的分享视频，插到推荐流最前；刷完后恢复正常推荐
+0cd0c8	数据备份
+0cd0e8	AutoMessageAbout
+0cd108	关于插件
+0cd128	1.2-3
+0cd148	awe-settings-icon-about
+0cd168	iconImageName
+0cd188	版本: 自动消息 v1.2-3
+
+感谢使用自动消息插件
+
+作者: Xuegao
+
+公众号: 小雪糕酱
+
+基于开源项目DYYY框架开发
+感谢DYYY，感谢huami开源
+
+功能说明:
+• 自动发送消息给指定用户
+• 支持历史消息检测
+• 支持不发送时间段设置
+• 支持数据备份与恢复
+
+本插件仅供学习交流使用
+请遵守相关法律法规
+0cd1a8	关于自动消息
+0cd1c8	AutoMessageFeedback
+0cd1e8	Bug反馈或建议
+0cd208	联系作者
+0cd228	awe-settings-icon-feedback
+0cd248	https://t.me/Xuegao886
+0cd268	sectionDataArray
+0cd288	未填写内容
+0cd2a8	请先开启默认回复
+0cd2c8	自动喂食完成
+0cd2e8	自动喂食失败
+0cd308	autoMessageEnabled
+0cd328	idQueryKeyword
+0cd348	username
+0cd368	message
+0cd388	payloadMode
+0cd3a8	imageRelativePath
+0cd3c8	configs
+0cd3e8	noSendTimes
+0cd408	backupTime
+0cd428	1.0
+0cd448	version
+0cd468	备份失败：数据序列化错误
+0cd488	yyyyMMdd_HHmmss
+0cd4a8	自动消息备份_%@.json
+0cd4c8	备份失败：无法创建临时文件
+0cd4e8	备份成功
+0cd508	public.json
+0cd528	public.text
+0cd548	无法读取备份文件
+0cd568	备份文件格式错误
+0cd588	配置恢复成功
+0cd5a8	恢复失败: %@
+0cd5c8	url
+0cd5e8	context
+0cd608	/ttgame/social_pet/
+0cd628	pet_elf
+0cd648	pet/task/reward
+0cd668	achievement/task/
+0cd688	未获取到ID
+0cd6a8	:
+0cd6c8	0:1:
+0cd6e8	%@:%@
+0cd708	触发关键词：%@
+
+完整ID：
+%@
+
+格式：UID:会话ID
+0cd728	复制完整ID
+0cd748	ID已复制到剪贴板
+0cd768	复制UID
+0cd788	UID已复制到剪贴板
+0cd7a8	复制会话ID
+0cd7c8	会话ID已复制到剪贴板
+0cd7e8	快速添加配置
+0cd808	用户ID信息
+0cd828	text
+0cd848	[PetFeed] 启动自动喂食跳过：总开关关闭
+0cd868	[PetFeed] 启动自动喂食跳过：未选择喂食好友
+0cd888	[PetFeed] 启动自动喂食跳过：今日已执行且无重启领奖/单独频率任务
+0cd8a8	[PetFeed] 启动自动喂食跳过：未关注指定账号
+0cd8c8	auto
+0cd8e8	[PetFeed] 启动自动喂食触发 mode=%@ targets=%ld
+0cd908	[PetFeed] 启动自动喂食完成 success=%@ msg=%@
+0cd928	YES
+0cd948	NO
+0cd968	[PetFeed] 启动混合任务 claim=%@ perLaunch=%@ targets=%ld
+0cd988	[PetFeed] 启动混合任务完成 success=%@ msg=%@
+0cd9a8	账号
+0cd9c8	AutoMessagePluginMainSettings
+0cd9e8	controllerDelegate
+0cda08	1118627395012464
+0cda28	https://v.douyin.com/3Ij4LWOkyKc
+0cda48	^\d+\.\s*
+0cda68	文字+图片
+0cda88	仅图片
+0cdaa8	仅文字
+0cdac8	textMode
+0cdae8	dateCounterAnchor
+0cdb08	sequenceStart
+0cdb28	dateTimeFormat
+0cdb48	[AutoMessageManager] shared: 初始化异常 - %@
+0cdb68	[AutoMessageManager] init: 初始化异常 - %@
+0cdb88	今日所有用户已全部发送消息
+0cdba8	今日发送状态：%ld/%ld 用户已发送
+0cdbc8	0:1:%@
+0cdbe8	TIMXOMessageManager
+0cdc08	TIMXSDKInstancesManager
+0cdc28	TIMXOConversationManager
+0cdc48	TIMXOMessagesInConversationDataSource
+0cdc68	ECOMTIMOMessagesInConversationDataSource
+0cdc88	initWithRootObject:conversationID:fromTopMessage:options:delegate:
+0cdca8	initWithRootObject:
+0cdcc8	conversationID
+0cdce8	currentMessagesAll
+0cdd08	currentMessagesFiltered
+0cdd28	initWithInitialLocationLatestMessageForConversationID:options:
+0cdd48	limit
+0cdd68	createTime
+0cdd88	timestamp
+0cdda8	pullIndex
+0cddc8	orderIndex
+0cdde8	indexInConversationV2
+0cde08	serverMessageID
+0cde28	content
+0cde48	en_US_POSIX
+0cde68	yyyy-MM-dd HH:mm:ss
+0cde88	[AutoMessage] 尝试兼容性处理DYYY数据格式
+0cdea8	[AutoMessage] 兼容性处理：数据格式不正确
+0cdec8	[AutoMessage] 兼容性处理：成功读取 %lu 个原始配置
+0cdee8	[AutoMessage] 兼容性处理：转换了 %lu 个配置
+0cdf08	[AutoMessage] 字典转换失败：缺少必要字段 userId=%@, message=%@
+0cdf28	[AutoMessage] 字典转换配置：%@ -> %@
+0cdf48	NSDictionary
+0cdf68	[AutoMessage] 保存了 %lu 个配置
+0cdf88	%04ld-%02ld-%02ld
+0cdfa8	[AutoMessage] 警告：无法获取用户 %@ 的完整ID，使用原ID
+0cdfc8	[AutoMessage] 无法获取 Documents 目录，日志仅输出到控制台
+0cdfe8	yyyy-MM-dd
+0ce008	AutoMessage_%@.log
+0ce028	[AutoMessage] 日志文件: %@
+0ce048	# AutoMessage log created %@
+
+0ce068	[%@] %@
+
+0ce088	[AutoMessage] 日志已清空
+0ce0a8	[测试] 日志系统测试 - 仅使用NSLog
+0ce0c8	AutoMessagePlugin
+0ce0e8	images
+0ce108	abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_
+0ce128	_
+0ce148	user
+0ce168	%@.jpg
+0ce188	[AutoMessage] 保存图片失败: %@
+0ce1a8	m%ld|tm%ld|seq%ld|da%@|fmt%@|msg%@|img%@
+0ce1c8	seq_%@
+0ce1e8	%ld
+0ce208	resolved_%@_%@_%@
+0ce228	2025-01-01
+0ce248	%@|%@|%@
+0ce268	zh_CN
+0ce288	星期日
+0ce2a8	星期一
+0ce2c8	星期二
+0ce2e8	星期三
+0ce308	星期四
+0ce328	星期五
+0ce348	星期六
+0ce368	\{(?:format|time):([^}]+)\}
+0ce388	{datetime}
+0ce3a8	{date}
+0ce3c8	{日期}
+0ce3e8	{D}
+0ce408	{yyyy}
+0ce428	%04ld
+0ce448	{yy}
+0ce468	%02ld
+0ce488	{MM}
+0ce4a8	{M}
+0ce4c8	{dd}
+0ce4e8	{day}
+0ce508	{HH}
+0ce528	{H}
+0ce548	{mm}
+0ce568	{min}
+0ce588	{ss}
+0ce5a8	{sec}
+0ce5c8	{年}
+0ce5e8	{月}
+0ce608	{日}
+0ce628	{时}
+0ce648	{分}
+0ce668	{秒}
+0ce688	{weekday}
+0ce6a8	{星期}
+0ce6c8	{name}
+0ce6e8	{备注}
+0ce708	{nickname}
+0ce728	{username}
+0ce748	{序号}
+0ce768	{次数}
+0ce788	{n}
+0ce7a8	{N}
+0ce7c8	{c}
+0ce7e8	{d}
+0ce808	[测试消息]
+0ce828	[测试消息] %@
+0ce848	processing_%@_%@
+0ce868	payload_%@_%@_%@
+0ce888	image_%@_%@_%@
+0ce8a8	imgpayload_%@_%@_%@
+0ce8c8	cover_%@_%@_%@
+0ce8e8	createdAt
+0ce908	正在向 %@ 补发图片
+0ce928	正在向 %@ 发送消息
+0ce948	messageType
+0ce968	localExt
+0ce988	localExtInternal
+0ce9a8	localInfoDictionary
+0ce9c8	clientExt
+0ce9e8	contentDictionary
+0cea08	messageContentDict
+0cea28	%02x
+0cea48	md5
+0cea68	image_send_cover_file_md5
+0cea88	resMd5
+0ceaa8	originMD5
+0ceac8	Image
+0ceae8	AWEIMLocalAsset
+0ceb08	%@/L0/001
+0ceb28	image
+0ceb48	data
+0ceb68	coverImageData
+0ceb88	coverSize
+0ceba8	imageSize
+0cebc8	originCoverSize
+0cebe8	assetIdentifier
+0cec08	concreteType
+0cec28	assetFrom
+0cec48	useOrigin
+0cec68	loadFailed
+0cec88	isLivePhoto
+0ceca8	asssetBeginSendTimestamp
+0cecc8	chat_panel_album
+0cece8	userDefinedEnterMethod
+0ced08	attachments
+0ced28	attachmentPath
+0ced48	attachment
+0ced68	AWEIMAttachmentObject
+0ced88	attachmentMD5
+0ceda8	fileType
+0cedc8	AWEIMEncryptedImageContent
+0cede8	coverWidth
+0cee08	coverHeight
+0cee28	useOriginImage
+0cee48	fromGallery
+0cee68	messageContent
+0cee88	IESIMMediaSendInputContext
+0ceea8	content_source
+0ceec8	album
+0ceee8	quote_msg_id
+0cef08	upload_method
+0cef28	initWithAsset:checkText:fromGallery:originMD5:publishType:extParams:
+0cef48	useOriginal
+0cef68	createFrom
+0cef88	IESIMMediaSendTrackContext
+0cefa8	trackContext
+0cefc8	instanceWithExtraInfo:
+0cefe8	isFromGallery
+0cf008	IESIMConversationUtility
+0cf028	TIMXConversationORMCacheServiceIMPL
+0cf048	conversationWithIdentifier_QueryFromCache:
+0cf068	mediaSendInputWithImage:
+0cf088	IM
+0cf0a8	Media
+0cf0c8	Share
+0cf0e8	Send
+0cf108	localAsset
+0cf128	sendObj
+0cf148	resourceType
+0cf168	trackID
+0cf188	startSendTimestamp
+0cf1a8	resourceSize
+0cf1c8	send_type
+0cf1e8	single
+0cf208	source
+0cf228	chat
+0cf248	sendContext
+0cf268	p_getImageAwetypeWith:concreteType:isExchangeLocation:
+0cf288	aweType
+0cf2a8	dataOfUIImage:isUseOrigin:
+0cf2c8	nodes
+0cf2e8	AWEIMSendAttachmentController
+0cf308	sendMsgFlowManager
+0cf328	IESIMSendMsgFlowManager
+0cf348	currentRunningNode
+0cf368	con
+0cf388	IESIMImageMessageSender
+0cf3a8	sendAttachmentWithContext:queue:completion:
+0cf3c8	sendAttachmentWithContext
+0cf3e8	sendMessageWithInput:queue:
+0cf408	sendMessageWithInput
+0cf428	AWEIMSendMessageAttachmentObject
+0cf448	tmp_path
+0cf468	initWithAsset:checkText:fromGallery:originMD5:publishType:
+0cf488	IESIMSendMediaInputContext
+0cf4a8	tmpPath
+0cf4c8	conversation
+0cf4e8	AWEIMShareIntentDataManager
+0cf508	p_attachmentObjectForPath:
+0cf528	AWEIMSendAttachmentContext
+0cf548	auto_message_image
+0cf568	sendAssets:toConversationID:checkText:fromGallery:originMD5:publishType:extraInfo:trackParams:inputModifyBlock:
+0cf588	sendAssets:toConversationID:checkText:fromGallery:originMD5:publishType:extraInfo:trackParams:attachmentObjectBlock:
+0cf5a8	enter_method
+0cf5c8	AutoMessageIMSend
+0cf5e8	%@_%@.jpg
+0cf608	peer
+0cf628	IESIMMessageSender
+0cf648	IESIMSendMessageModel
+0cf668	old_client_message_id
+0cf688	a:im_client_send_msg_time
+0cf6a8	a:smp_local_process_start
+0cf6c8	a:ntp_ready
+0cf6e8	{"bubble_source":"0","bubble_id":"-1"}
+0cf708	a:chat_bubble
+0cf728	a:smp_ies_create_message_duration
+0cf748	a:smp_con_create_msg_duration
+0cf768	a:last_msg_id
+0cf788	syncedExt
+0cf7a8	kAWEIMLinkPreviewCardLocalFlag
+0cf7c8	a:im_send_msg_server_time
+0cf7e8	mentionUsers
+0cf808	userDefinedPropertyMap
+0cf828	isForward
+0cf848	skipRealSend
+0cf868	notSaveToDB
+0cf888	writeDBSync
+0cf8a8	%lld
+0cf8c8	preferMessageId
+0cf8e8	preferCreateTime
+0cf908	auto_message
+0cf928	sent_today_%@_%@_%@
+0cf948	snssdk1128://chat/user/%@?message=%@
+0cf968	已打开与 %@ 的聊天界面，请确认是否发送成功
+0cf988	❌ 无法打开与 %@ 的聊天界面
+0cf9a8	conversationId
+0cf9c8	DYYYSendMessage
+0cf9e8	sentTime
+0cfa08	timeString
+0cfa28	rawContentDict
+0cfa48	MM-dd HH:mm:ss
+0cfa68	AutoMessageError
+0cfa88	参数不能为空
+0cfaa8	无法构造conversationId
+0cfac8	检测失败
+0cfae8	sender
+0cfb08	securitySender
+0cfb28	fromUid
+0cfb48	autocorrect_%@_%@_%@
+0cfb68	检测到「%@」今日未真正送达，正在补发
+0cfb88	好友
+0cfba8	当前账号没有已启用的自动消息配置
+0cfbc8	✅ 今日已发送（%@）
+0cfbe8	❌ 今日未发送（%@，已清除错误的「已发」标记）
+0cfc08	❌ 今日未发送（%@）
+0cfc28	⚠️ 无法核对聊天记录（%@，IM 未同步或读不到消息，不能当作已发送）
+0cfc48	；本地有「已发」标记但未获聊天确认
+0cfc68	⚠️ 无法核对聊天记录（%@，已清除本地标记并将强制补发）
+0cfc88	%@ → 将手动补发
+0cfca8	• %@：%@
+0cfcc8	
+
+无需补发。
+0cfce8	
+
+⚠️ 当前处于不发送时间段，未执行补发（%lu 项待补发）。
+0cfd08	
+
+📤 正在手动补发全部 %lu 项配置…
+0cfd28	
+
+📤 正在补发 %lu 项配置…
+0cfd48	
+
+📤 正在强制补发 %lu 项无法核对配置…
+0cfd68	
+
+📤 正在补发 %lu 项未发送配置…
+0cfd88	verification_%@_%@
+0cfda8	用户输入不能为空
+0cfdc8	无法获取自己的用户ID
+0cfde8	0:1:%@:%@
+0cfe08	无法找到该用户的会话
+0cfe28	无法找到该用户的会话，请检查用户信息是否正确
+0cfe48	userInfo
+0cfe68	nickname
+0cfe88	alias
+0cfea8	AWEIMUserDBManager
+0cfec8	AWEIMUserDBManager 类不存在
+0cfee8	无法获取 AWEIMUserDBManager 实例
+0cff08	@
+0cff28	通过所有方法都未找到用户
+0cff48	通过抖音号未找到用户
+0cff68	直接查找未找到用户
+0cff88	直接查找时发生异常
+0cffa8	TIMXUserManager
+0cffc8	在本地联系人中未找到该用户，请检查输入是否正确
+0cffe8	查找用户时发生异常
+0d0008	用户输入和消息内容不能为空
+0d0028	无法识别该用户
+0d0048	%@_%@
+0d0068	consecutiveInfo
+0d0088	consecutiveChatInfo
+0d00a8	streakInfo
+0d00c8	consecutiveRelationInfoModel
+0d00e8	AWEIMChatListConsecutiveChatDaysHintProvider
+0d0108	userWithId:readScene:
+0d0128	AWERouter
+0d0148	snssdk1128://webview?url=%@
+0d0168	需要关注
+0d0188	使用自动喂食功能需先关注指定抖音账号。
+介意请勿开启。
+0d01a8	去关注
+0d01c8	customID
+0d01e8	shortID
+0d0208	avatarURL
+0d0228	followStatus
+0d0248	followerStatus
+0d0268	isMutualFollow
+0d0288	isAlreadyAdded
+0d02a8	selected
+0d02c8	chatDays
+0d02e8	hasFlame
+0d0308	无法获取用户数据库管理器
+0d0328	无法获取用户数据库管理器实例
+0d0348	无法获取联系人列表（请稍后重试或更新插件）
+0d0368	localContactListWithReadScene:completion:
+0d0388	获取互关好友时发生异常
+0d03a8	选中好友列表为空
+0d03c8	有 %ld 项缺少用户 ID；
+0d03e8	有 %ld 人已在列表中；
+0d0408	有 %ld 人未通过会话校验（插件用「本地是否能读到私聊消息」判断会话是否有效：从未私聊、清空记录或新版抖音接口变更时都会失败）；
+0d0428	有 %ld 项处理异常；
+0d0448	未能添加任何配置。
+0d0468	好友数据无效或已损坏，请重新选择
+0d0488	成功添加 %ld 个好友配置
+0d04a8	MutualFriendsAddedSuccessfully
+0d04c8	count
+0d04e8	未能添加好友配置
+0d0508	MutualFriendsDidCancel
+0d0528	HTSServiceCenter
+0d0548	fetchFriendAndFollowedUsersWithLimits:readScene:
+0d0568	localContactList
+0d0588	localContactListWithReadScene:
+0d05a8	enableAutoMessage
+0d05c8	configsArchivedData
+0d05e8	sentUserIds
+0d0608	lastCheckDate
+0d0628	sentTimestamps
+0d0648	toastEnabled
+0d0668	allSentToastEnabled
+0d0688	agreementAccepted
+0d06a8	myUserId
+0d06c8	pendingMutualFriendsData
+0d06e8	mutualFriendsDefaultMessage
+0d0708	AutoMessageManager_Processing
+0d0728	midnightAutoSendEnabled
+0d0748	midnightAutoSendDelaySeconds
+0d0768	shareGroups
+0d0788	shareGroupButtonEnabled
+0d07a8	preferNativeLiquidGlass
+0d07c8	petFeedPreferredFriend
+0d07e8	petFeedPreferredFriends
+0d0808	petFeedEnabled
+0d0828	petFeedFrequencyMode
+0d0848	petFeedPrimaryFood
+0d0868	petFeedBackupFood
+0d0888	petFeedFriendConfigs
+0d08a8	petFeedDefaultAfterFeedMsgEnabled
+0d08c8	petFeedDefaultAfterFeedMsg
+0d08e8	petFeedAllowPaid
+0d0908	petFeedToastEnabled
+0d0928	petFeedLastAutoRunDay
+0d0948	petFeedClaimOnRelaunch
+0d0968	friendShareFeedEnabled
+0d0988	friendShareFeedFriends
+0d09a8	friendShareAutoRefreshEnabled
+0d09c8	friendShareWatchedItemIds
+0d09e8	sentTodayFlags
+0d0a08	verificationFlags
+0d0a28	templateProcessingFlags
+0d0a48	imageCoverMD5
+0d0a68	messageMeta
+0d0a88	petFeedTodayFlags
+0d0aa8	petFeedWindowExpiry
+0d0ac8	didMigrateFromUserDefaultsV1
+0d0ae8	AutoMessagePlugin.settings.plist
+0d0b08	AutoMessageConfigs
+0d0b28	AutoMessageSentCache
+0d0b48	AutoMessageLastDate
+0d0b68	AutoMessageSentTimestamp
+0d0b88	AutoMessageNoSendTimes
+0d0ba8	AutoMessagePluginAgreementAccepted
+0d0bc8	AutoMessageMyUserId
+0d0be8	PendingMutualFriends
+0d0c08	MutualFriendsDefaultMessage
+0d0c28	[AutoMessageSettingsStore] 写入 plist 失败: %@
+0d0c48	sent_today_
+0d0c68	verification_
+0d0c88	processing_
+0d0ca8	仅图片（未选图）
+0d0cc8	（未选图）
+0d0ce8	文字+图片%@ · %@
+0d0d08	每日随机 · 今日：%@
+0d0d28	{
+0d0d48	模板 · 今日：%@
+0d0d68	[AutoMessage] ========== showSettingView 被调用 ==========
+0d0d88	[AutoMessage] 调用堆栈: %@
+0d0da8	[AutoMessage] 协议同意状态: %@
+0d0dc8	已同意
+0d0de8	未同意
+0d0e08	[AutoMessage] 显示协议弹窗
+0d0e28	[AutoMessage] 直接显示设置界面
+0d0e48	[AutoMessage] showSettingViewWithUserId 被调用, userId: %@
+0d0e68	MutualFriendsDataStored
+0d0e88	[AutoMessageSettingView] init: 初始化异常 - %@
+0d0ea8	AutoMessageCell
+0d0ec8	测试发送
+0d0ee8	选择互关好友
+0d0f08	[AutoMessageSettingView] setupUI: 异常 - %@
+0d0f28	[AutoMessageSettingView] loadConfigs: 开始加载配置
+0d0f48	[AutoMessageSettingView] loadConfigs: 获取到 %lu 个配置
+0d0f68	[AutoMessageSettingView] loadConfigs: 设置到本地数组，数量: %lu
+0d0f88	[AutoMessageSettingView] loadConfigs: 刷新表格完成
+0d0fa8	[AutoMessageSettingView] loadConfigs: 异常 - %@
+0d0fc8	自动消息功能使用说明
+
+【功能逻辑】
+• 每天首次打开抖音时自动检测
+• 自动向已配置的用户发送消息
+• 每个用户每天只发送一次
+• 仅发送启用状态的配置
+
+【如何获取用户ID】
+获取步骤：
+1. 打开要添加的用户的聊天窗口
+2. 发送消息：查询id
+3. 自动弹出ID信息弹窗
+4. 点击【复制会话ID】
+5. 进入自动回复设置
+6. 点击【添加配置】
+7. 粘贴ID，填写消息内容
+8. 保存配置完成
+
+💡 提示：
+• 私聊/群聊发送"查询id"即可获取完整ID
+• 支持私聊和群聊ID查询
+• 建议直接复制粘贴ID
+
+【图片发送（每个好友可单独设置）】
+• 默认：仅发送文字
+• 可选：文字+图片 / 仅图片
+• 点击好友进入配置面板，可设置文字/图片
+
+【配置管理】
+• 点击配置：编辑信息
+• 左滑配置：快速删除
+• 开关按钮：启用/禁用
+• 测试发送：验证配置
+
+【注意事项】
+• 请确保网络连接正常
+• 建议在WiFi环境下使用
+• 如遇问题请重启抖音
+• 功能仅供学习交流使用
+0d0fe8	✅ 支持多种输入方式
+
+• 用户ID (如: 12345)
+• 抖音号 (如: username)
+• 昵称 (如: xuegao)
+• 备注名 (如: 雪糕)
+• 完整会话ID (如: 0:1:123:456)
+• 简化会话ID (如: 123:456)
+• 群聊ID (如: 987654321)
+
+添加后点击该好友可设置「仅文字 / 文字+图片 / 仅图片」
+0d1008	添加自动消息配置
+0d1028	用户ID/抖音号/昵称/备注名/会话ID
+0d1048	添加
+0d1068	正在智能识别用户信息，请稍候...
+0d1088	添加失败，请检查输入是否正确
+0d10a8	请填写用户信息和消息内容
+0d10c8	编辑自动消息配置
+0d10e8	修改配置信息
+0d1108	配置已更新，下次打开抖音将重新发送
+0d1128	请填写完整信息
+0d1148	时间段表格 numberOfRowsInSection: %lu
+0d1168	自动消息表格 numberOfRowsInSection: %lu
+0d1188	NoSendTimeCell
+0d11a8	%02ld:00 - %02ld:00
+0d11c8	已启用
+0d11e8	已禁用
+0d1208	配置已删除
+0d1228	请先添加配置
+0d1248	%@ - %@
+0d1268	选择测试配置
+0d1288	正在测试发送消息...
+0d12a8	测试发送完成，请检查消息是否收到
+0d12c8	[AutoMessageSettingView] 互关好友按钮被点击
+0d12e8	正在获取互关好友列表...
+0d1308	没有找到互关好友
+0d1328	[AutoMessageSettingView] 收到好友数据存储通知
+0d1348	[AutoMessageSettingView] 待处理好友数量: %@
+0d1368	[AutoMessageSettingView] 批量添加成功，刷新列表
+0d1388	[AutoMessageSettingView] 交给 AutoMessageManager 统一消费 PendingMutualFriends
+0d13a8	[AutoMessageSettingView] 收到好友选择通知
+0d13c8	[AutoMessageSettingView] 通知对象: %@
+0d13e8	[AutoMessageSettingView] 通知用户信息: %@
+0d1408	selectedFriends
+0d1428	[AutoMessageSettingView] 通知中没有选中的好友数据
+0d1448	[AutoMessageSettingView] 用户选择了 %lu 个好友
+0d1468	[AutoMessageSettingView] 没有选中任何好友，显示提示
+0d1488	请至少选择一个好友
+0d14a8	[AutoMessageSettingView] 显示加载提示
+0d14c8	正在添加选中好友配置...
+0d14e8	[AutoMessageSettingView] 开始调用 AutoMessageManager 添加配置
+0d1508	[AutoMessageSettingView] 添加配置完成，成功添加: %ld, 错误: %@
+0d1528	无
+0d1548	[AutoMessageSettingView] 显示错误提示
+0d1568	添加配置失败: %@
+0d1588	[AutoMessageSettingView] 显示成功提示
+0d15a8	[AutoMessageSettingView] 刷新表格
+0d15c8	[AutoMessageSettingView] 收到取消选择通知
+0d15e8	MutualFriendsDidSelectFriends
+0d1608	找到 %lu 个聊天天数大于3天的火花好友
+
+
+0d1628	%@ (%ld天)
+
+0d1648	🔥 火花好友列表
+0d1668	确定添加
+0d1688	[AutoMessageSettingView] 开始批量添加选中好友配置
+0d16a8	成功添加 %ld 个火花好友配置
+0d16c8	keepAlive
+0d16e8	不发送时间段设置
+0d1708	在这些时间段内，即使今天没有自动发送过消息，也不会发送自动消息
+0d1728	添加时间段
+0d1748	noSendTimeOverlayView
+0d1768	noSendTimeTableView
+0d1788	不发送时间段设置：当前有 %lu 个时间段
+0d17a8	输入时间段（24小时制）
+0d17c8	开始小时 (0-23)
+0d17e8	结束小时 (0-23)
+0d1808	该时间段已存在
+0d1828	请输入有效的小时数（0-23）且开始时间不能等于结束时间
+0d1848	添加时间段按钮被点击
+0d1868	编辑时间段
+0d1888	修改时间段（24小时制）
+0d18a8	请输入有效的时间段（0-23小时，且开始和结束时间不能相同）
+0d18c8	关闭按钮被点击
+0d18e8	使用协议
+0d1908	功能仅学习交流使用
+请遵守相关法律法规
+本插件免费使用无需授权
+本地运行无任何时间限制
+0d1928	同意并继续
+0d1948	请输入正确的文字：我没花钱
+0d1968	好友发送配置
+0d1988	✕
+0d19a8	用户 ID
+0d19c8	显示名称
+0d19e8	备注/昵称（可用于 {name}/{备注}）
+0d1a08	发送方式
+0d1a28	文字+图
+0d1a48	文字内容
+0d1a68	固定
+0d1a88	每日随机
+0d1aa8	快速插入参数
+0d1ac8	序号{n}
+0d1ae8	token
+0d1b08	天数{d}
+0d1b28	备注
+0d1b48	日期
+0d1b68	星期
+0d1b88	年
+0d1ba8	月
+0d1bc8	日
+0d1be8	时
+0d1c08	分
+0d1c28	秒
+0d1c48	换行
+0d1c68	点击上方按钮插入占位符；{datetime} 格式见下方；{format:yyyy年MM月dd日} 可写在正文里。
+每日随机：用行首 1. 2. 3. 区分候选，每条内可换行；同一天固定选中一条。
+例：
+1. 早安{n}
+2. 你好
+   第二行
+3. 晚安
+0d1c88	日期时间格式 {datetime}
+0d1ca8	默认 yyyy-MM-dd HH:mm:ss
+0d1cc8	年月日
+0d1ce8	时分秒
+0d1d08	HH:mm:ss
+0d1d28	完整
+0d1d48	中文
+0d1d68	yyyy年MM月dd日 HH时mm分ss秒
+0d1d88	序号起始 {n}
+0d1da8	默认 1
+0d1dc8	日期计数起始 {d}
+0d1de8	yyyy-MM-dd，默认 2025-01-01
+0d1e08	图片（本地）
+0d1e28	从相册选择
+0d1e48	清除图片
+0d1e68	1
+0d1e88	今日预览：%@
+0d1ea8	今日预览：（请填写文字内容）
+0d1ec8	%.0f × %.0f px · %.1f KB
+0d1ee8	photo.on.rectangle.angled
+0d1f08	尚未选择图片，点击下方「从相册选择」
+0d1f28	无法访问相册
+0d1f48	图片保存失败
+0d1f68	请填写文字内容
+0d1f88	请选择图片
+0d1fa8	配置已保存
+0d1fc8	已触发测试发送
+0d1fe8	「%@」喂食配置
+0d2008	好友喂食配置
+0d2028	喂食频率
+0d2048	跟随默认
+0d2068	每次重启
+0d2088	食物
+0d20a8	喂食后消息
+0d20c8	开启单独回复
+0d20e8	回复内容
+0d2108	chevron.right
+0d2128	每次重启抖音
+0d2148	frequency_mode
+0d2168	生效：今日首次启动自动喂食，之后重启自动领奖
+0d2188	生效：每次启动自动喂食，免费机会用完后自动火星续喂
+0d21a8	已单独设为「每日一次」
+%@
+0d21c8	已单独设为「每次重启抖音」
+%@
+0d21e8	跟随全局默认：%@
+%@
+0d2208	after_feed_msg_enabled
+0d2228	关闭时不发送（不跟随全局）
+0d2248	allow_paid
+0d2268	claim_on_relaunch
+0d2288	请先开启「开启单独回复」
+0d22a8	留空则使用全局默认回复（若已开启）
+可用 {name} 代替对方名字
+0d22c8	已清空该好友的单独设置
+0d22e8	error
+0d2308	info
+0d2328	AWEUIThemeManager
+0d2348	isLightTheme
+0d2368	UIGlassEffect
+0d2388	initWithStyle:
+0d23a8	interactive
+0d23c8	tintColor
+0d23e8	[AutoMessage] 清理临时文件失败: %@
+0d2408	AFDPrivacyHalfScreenViewController
+0d2428	closeButtonClickedBlock
+0d2448	slideDismissBlock
+0d2468	tapDismissBlock
+0d2488	useCardUIStyle
+0d24a8	请输入内容
+0d24c8	AWESettingItemModel
+0d24e8	isSelect
+0d2508	AWEPrivacySettingActionSheetConfig
+0d2528	AWEPrivacySettingActionSheet
+0d2548	DUXContentSheet
+0d2568	models
+0d2588	选择
+0d25a8	headerText
+0d25c8	headerTitleText
+0d25e8	needHighLight
+0d2608	fromHalfScreen
+0d2628	initWithRootViewController:withTopType:withSheetAligment:
+0d2648	showOnViewController:completion:
+0d2668	选择互关好友 (%lu · 🔥%ld)
+0d2688	选择互关好友 (%lu)
+0d26a8	⚙️
+0d26c8	搜索好友...
+0d26e8	全选
+0d2708	全不选
+0d2728	添加选中
+0d2748	保存选中
+0d2768	🔥 火花好友
+0d2788	互关好友
+0d27a8	其他互关好友
+0d27c8	%@ (%ld)
+0d27e8	MutualFriendCell
+0d2808	🔥 %@
+0d2828	%@ ✓
+0d2848	火花 %lld 天
+0d2868	已添加
+0d2888	 · 
+0d28a8	BDImageView
+0d28c8	person.circle.fill
+0d28e8	设置默认消息
+0d2908	设置添加互换好友时的默认消息内容
+0d2928	输入默认消息（如：🔥）
+0d2948	默认消息已设置为：%@
+0d2968	🔥
+0d2988	toSessionID
+0d29a8	groupId
+0d29c8	members
+0d29e8	未命名分组
+0d2a08	发送到分组
+0d2a28	[ShareGroupListView] init 异常: %@
+0d2a48	新建分组
+0d2a68	分享分组功能使用说明
+
+【功能逻辑】
+• 预先把常发的好友编成分组
+• 在抖音原生分享面板一键发给整组
+• 一次把同一个视频发给组内所有人
+
+【如何使用】
+1. 点击【新建分组】，输入分组名称
+2. 进入分组，点击添加成员（从互关好友里勾选）
+3. 在设置页开启「分享面板显示发给分组」
+4. 刷到想分享的视频，点分享按钮
+5. 在分享面板右上角点【发给分组】
+6. 选择分组，即可把视频发给整组成员
+
+【分组管理】
+• 点击分组：进入编辑成员
+• 左滑分组：删除分组
+• 成员可随时增删
+
+【注意事项】
+• 仅支持互相关注的好友
+• 需先和对方有过聊天会话
+• 如遇问题请重启抖音
+• 功能仅供学习交流使用
+0d2a88	输入分组名称
+0d2aa8	例如：好兄弟
+0d2ac8	创建
+0d2ae8	编辑成员
+0d2b08	重命名
+0d2b28	删除分组
+0d2b48	重命名分组
+0d2b68	分组名称
+0d2b88	已保存 %lu 名成员
+0d2ba8	ShareGroupCell
+0d2bc8	%lu 人
+0d2be8	选择成员
+0d2c08	确定 (%ld)
+0d2c28	ShareGroupMemberCell
+0d2c48	aweme
+0d2c68	target
+0d2c88	AWEAwemeModel
+0d2ca8	awemeInfo
+0d2cc8	fromAweme
+0d2ce8	model
+0d2d08	item
+0d2d28	shareContext
+0d2d48	awemeId
+0d2d68	awemeID
+0d2d88	itemID
+0d2da8	groupID
+0d2dc8	viewModel
+0d2de8	componentContext
+0d2e08	manager
+0d2e28	task
+0d2e48	presentedController
+0d2e68	toUserID
+0d2e88	isNormalGroup
+0d2ea8	isPublicGroup
+0d2ec8	isFansGroup
+0d2ee8	AWEIMShareAndForwardAwemeImpl
+0d2f08	isCurrentUserAParticipant
+0d2f28	isFriend
+0d2f48	AWEIMShareModel
+0d2f68	name
+0d2f88	分组为空
+0d2fa8	分享实现不可用
+0d2fc8	IESIMShareAndForwardMessageSender
+0d2fe8	IESIMShareSenderRequest
+0d3008	分享发送组件不可用（抖音版本不匹配）
+0d3028	没有可发送的有效成员
+0d3048	未能解析到任何会话（%ld 个成员均无法匹配私信会话，请确认已和好友互发过消息）
+0d3068	shareList
+0d3088	shareImpl
+0d30a8	createGroup
+0d30c8	分享发送单例不可用
+0d30e8	发送异常: %@
+0d3108	未捕获到当前视频的分享上下文，请先在该视频上唤起一次分享面板
+0d3128	commentID
+0d3148	commentId
+0d3168	cid
+0d3188	aweModel
+0d31a8	commentModel
+0d31c8	commentShareModel
+0d31e8	selectdComment
+0d3208	awemeModel
+0d3228	AWEIMCommentShareModel
+0d3248	desc
+0d3268	shareUrl
+0d3288	awemeTitle
+0d32a8	awemeUnavailable
+0d32c8	commentUnavailable
+0d32e8	AWEIMShareAndForwardCommentShareImpl
+0d3308	未获取到当前评论，请重新长按评论打开面板
+0d3328	https://stark-gate.zijieapi.com/ttgame/social_pet
+0d3348	https://api.amemv.com/aweme/im/growth/pet/task/reward
+0d3368	https://vassets-backend.douyin.com/achievement/task/entrance/guide
+0d3388	1.0.0.4040
+0d33a8	1.0.0.477
+0d33c8	pet_feed_display_records_v1
+0d33e8	conversationShortID
+0d3408	conversation_short_id
+0d3428	conv_short_id
+0d3448	conversationShortId
+0d3468	short_id
+0d3488	shortId
+0d34a8	conv_info
+0d34c8	[PetFeed][Spark] achieve缓存 shortId=%@ tasks=%ld tokenLen=%ld
+0d34e8	ts
+0d3508	tasks
+0d3528	day
+0d3548	records
+0d3568	yyyyMMdd
+0d3588	spark_amount
+0d35a8	spark_success
+0d35c8	--:--:--
+0d35e8	【
+0d3608	】
+0d3628	小火人不存在
+0d3648	火星余额不足
+0d3668	已喂「
+0d3688	【手动触发】
+0d36a8	【自动领奖
+0d36c8	【自动喂食
+0d36e8	【手动领奖
+0d3708	【手动喂食
+0d3728	time
+0d3748	is_actual_feed
+0d3768	action_type
+0d3788	body
+0d37a8	food
+0d37c8	【手动触发
+0d37e8	、
+0d3808	%ld 人（%@…）
+0d3828	▸ 全局默认：%@
+
+0d3848	▸ 已启用好友：%ld 人
+
+0d3868	▸ 单独「每日一次」：%@
+
+0d3888	▸ 单独「每次重启」：%@
+
+0d38a8	▸ 所有好友跟随全局默认
+
+0d38c8	▸ 今日生效：每日 %ld 人 · 每次重启 %ld 人
+
+0d38e8	▸ 每日一次 → 今日首次启动自动喂食，之后重启自动领奖
+
+0d3908	▸ 每次重启 → 每次启动都会尝试自动喂食
+0d3928	无火星
+0d3948	火星失败
+0d3968	spark_text
+0d3988	·
+0d39a8	.
+0d39c8	spark_already
+0d39e8	spark_fail
+0d3a08	火星+%ld
+0d3a28	火星+1
+0d3a48	火星领取失败
+0d3a68	%@ %@ %@
+0d3a88	%@ %@
+0d3aa8	%@（%@）
+0d3ac8	进食
+0d3ae8	窗口剩
+0d3b08	亲密度
+0d3b28	奖励
+0d3b48	火星
+0d3b68	无奖励
+0d3b88	%@  %@
+0d3ba8	  %@
+0d3bc8	  费用 · %@
+0d3be8	  进食 · %@
+0d3c08	  窗口 · %@
+0d3c28	  获得 · %@
+0d3c48	  说明 · %@
+0d3c68	petFeedModeExtraDefaultsMigratedV4
+0d3c88	[PetFeed] 开始喂食 targets=%ld source=%@
+0d3ca8	[PetFeed] 开始仅领奖 targets=%ld source=%@
+0d3cc8	好友 UID 为空
+0d3ce8	喂食任务进行中，请稍后再试
+0d3d08	无法解析会话（请确认与该好友有过单聊）
+0d3d28	[PetFeed] 仅领奖 %@ shortId=%@
+0d3d48	「%@」feed/get无响应
+0d3d68	系统内部错误
+0d3d88	仅领取奖励
+0d3da8	没有可领取奖励的好友
+0d3dc8	全部 %ld 位好友领奖失败
+0d3de8	已为 %ld 位好友领取奖励
+0d3e08	已为 %ld 位好友领取奖励，%ld 位失败
+0d3e28	conversation_id
+0d3e48	conv_id
+0d3e68	请先选择喂食对象
+0d3e88	喂食对象无效，请重新选择
+0d3ea8	无法解析喂食会话
+0d3ec8	feed/get 无响应
+0d3ee8	食物列表拉取失败 (%ld): %@
+0d3f08	[PetFeed] 目标 %@ shortId=%@ conv=%@
+0d3f28	[PetFeed][Policy] allowPaid=%@ windowActive=%@ expiry=%lld(剩余%llds) localFedBlocked=%@
+0d3f48	[PetFeed] state %@
+0d3f68	[PetFeed][AllowPaid] 本地窗口活跃但服务端无活跃窗口，清除假记录继续喂食 shortId=%@
+0d3f88	[PetFeed] 本地窗口活跃 → 跳过喂食，仅领取奖励
+0d3fa8	「%@」feed/get无响应 shortId=%@
+0d3fc8	[PetFeed] feed/get 失败 code=%ld msg=%@ shortId=%@
+0d3fe8	have_post_free_chance
+0d4008	[PetFeed] have_post_free=YES 但本地标记今日已喂 → 清除 shortId=%@
+0d4028	「%@」未找到可用食物 shortId=%@
+0d4048	food_id=%ld
+0d4068	%@ (%@)
+0d4088	「%@」feed无响应 [%@] shortId=%@
+0d40a8	[PetFeed][AllowPaid] 免费提交300003，改试火星付费 food_id=%ld price=%ld
+0d40c8	[PetFeed] 主食物失败，尝试备选 [%@]
+0d40e8	[PetFeed][AllowPaid] 300003且窗口仍活跃 end_ts=%lld(剩余%llds)
+0d4108	[PetFeed][AllowPaid] 300003但无活跃窗口，不写入本地窗口缓存
+0d4128	「%@」火星续喂失败 代码300003（服务端窗口=无/已过期）[%@] shortId=%@
+0d4148	服务端食物窗口活跃(300003)，改为领取奖励
+0d4168	服务端拒绝喂食(300003)，改为领取奖励
+0d4188	[PetFeed] submit 失败 code=%ld msg=%@ food=%@ shortId=%@
+0d41a8	closeness
+0d41c8	add_closeness
+0d41e8	delta_closeness
+0d4208	closeness_add
+0d4228	behavior_closeness
+0d4248	value
+0d4268	reward_closeness
+0d4288	 · +%ld亲密度
+0d42a8	 · %@
+0d42c8	spark_result
+0d42e8	 · 免费
+0d4308	 · 消耗%ld火星
+0d4328	 · 进食%@
+0d4348	已喂「%@」%@%@%@%@%@
+0d4368	[PetFeed] 成功 %@
+0d4388	[PetFeed][Spark] 批量扫描开始 targets=%ld
+0d43a8	[PetFeed][Spark] 批量扫描完成 可领=%ld/%ld
+0d43c8	所有喂食对象均不可喂食（可能火花消失/孵化中/今日已喂）
+0d43e8	%ld人进食中，%ld人成功喂食
+0d4408	，%ld人失败
+0d4428	[PetFeed] 候选[%lu/%lu] %@
+0d4448	不可喂食
+0d4468	今日已喂
+0d4488	本地记录：该会话今日已喂过
+0d44a8	火花已消失
+0d44c8	孵化中
+0d44e8	无法解析会话
+0d4508	awe_deviceID
+0d4528	appId
+0d4548	1128
+0d4568	[PetFeed][Diag] syncPOST begin id=%@ url=%@
+0d4588	[PetFeed] 请求超时 %@ (%ldms)
+0d45a8	[PetFeed][Diag] syncPOST end id=%@ url=%@ elapsed=%ldms hasPayload=%@
+0d45c8	BDXBridgeRequestMethodParamModel
+0d45e8	BDXBridgeRequestMethod
+0d4608	[PetFeed] BDXBridge 类不可用
+0d4628	POST
+0d4648	method
+0d4668	addCommonParams
+0d4688	bodyType
+0d46a8	Content-Type
+0d46c8	application/json
+0d46e8	header
+0d4708	params
+0d4728	networkService
+0d4748	[PetFeed][Spark] POST task/reward live_ctx=%@ live_net=%@ addCommon=%@ task_id=%@ tokenLen=%ld shortId=%@
+0d4768	task_id
+0d4788	[PetFeed][Spark] task/reward params=%@ body=%@
+0d47a8	[PetFeed] POST %@
+using_live_ctx=%@
+params=%@
+body=%@
+0d47c8	response
+0d47e8	scm_version
+0d4808	enter_from
+0d4828	aid
+0d4848	user_id
+0d4868	device_id
+0d4888	1.0.0.418
+0d48a8	1.0.0.4032
+0d48c8	[PetFeed] feed/get try scm=%@
+0d48e8	%@/feed/get
+0d4908	is_exquisite_image
+0d4928	[PetFeed] feed/get use scm=%@
+0d4948	[PetFeed] feed/get fallback minimal scm=%@
+0d4968	[PetFeed] feed/get minimal success scm=%@
+0d4988	names
+0d49a8	EntranceCfg
+0d49c8	BannerCfg
+0d49e8	PopupCfg
+0d4a08	EntranceSkinCfg
+0d4a28	ToolTipCfg
+0d4a48	SarConstCfg
+0d4a68	ToastConstCfg
+0d4a88	Levelv2Cfg
+0d4aa8	LevelGiftCfg
+0d4ac8	NewbieGuideCfg
+0d4ae8	UnlockAbilityCfg
+0d4b08	FoodConstCfg
+0d4b28	ShopBannerCfg
+0d4b48	ShopRecommendCfg
+0d4b68	PetDiaryConstCfg
+0d4b88	LottieCfg
+0d4ba8	SpecialBenefit
+0d4bc8	ShopConstCfg
+0d4be8	conditions
+0d4c08	condition
+0d4c28	default
+0d4c48	scene
+0d4c68	pet_shop
+0d4c88	offset
+0d4ca8	need_purchase_currency
+0d4cc8	conv_type
+0d4ce8	tab_content
+0d4d08	image_id
+0d4d28	notice_image_id
+0d4d48	Home
+0d4d68	has_widget
+0d4d88	module_list
+0d4da8	feed_enter
+0d4dc8	path
+0d4de8	/config/get
+0d4e08	/can_show/get_conditions
+0d4e28	https://api.amemv.com/aweme/v1/im/growth/pet_elf_shop/wallet
+0d4e48	/craft/GetCraftList
+0d4e68	/bag/image_list
+0d4e88	/home/info
+0d4ea8	/material/trigger_drop_reward
+0d4ec8	[PetFeed] prewarm begin steps=%lu
+0d4ee8	%@%@
+0d4f08	[PetFeed] prewarm失败 %@ code=%ld
+0d4f28	/social_pet/home/info
+0d4f48	feed_info
+0d4f68	left
+0d4f88	right
+0d4fa8	last_feed_ts
+0d4fc8	left_last_feed_ts=%@(我方)
+0d4fe8	right_last_feed_ts=%@(对方)
+0d5008	left_window=我方活跃(剩余%ldmin)
+0d5028	left_window=我方已过期
+0d5048	right_window=对方活跃(剩余%ldmin)
+0d5068	right_window=对方已过期
+0d5088	side_tag
+0d50a8	side_tag_status_map
+0d50c8	status_map=%@
+0d50e8	{}
+0d5108	side_tag_cfgs
+0d5128	tag_handler
+0d5148	tag_handlers=%@
+0d5168	,
+0d5188	 | 
+0d51a8	[PetFeed] 喂食后发消息 %@ conv=%@ [%@]
+0d51c8	action
+0d51e8	end_ts
+0d5208	%@=
+0d5228	%@无窗口
+0d5248	%@活跃(剩余%ldmin %lds end_ts=%lld)
+0d5268	%@已过期(%ld分前 end_ts=%lld)
+0d5288	%ld小时
+0d52a8	%ld分钟
+0d52c8	HH:mm
+0d52e8	 · %@后可再喂 · 剩%ldh%ldm
+0d5308	 · 剩%ldh%ldm
+0d5328	%ldh%ldm
+0d5348	我方剩%@
+0d5368	对方剩%@
+0d5388	 · 无奖励可领
+0d53a8	进食中(剩余约 %ld 分钟)，仅领取奖励
+0d53c8	对方已喂(剩余约 %ld 分钟)，仅领取奖励
+0d53e8	今日已喂，仅领取奖励
+0d5408	跳过喂食，仅领取奖励
+0d5428	今日已免费喂过且窗口已过期
+0d5448	清除本地假窗口后续喂
+0d5468	[PetFeed][AllowPaid] %@ → 火星付费 food_id=%ld price=%ld
+0d5488	[PetFeed][AllowPaid] 无免费机会 → 火星付费 food_id=%ld price=%ld
+0d54a8	[PetFeed][AllowPaid] 首次/免费机会 → 尝试免费 food_id=%ld
+0d54c8	[PetFeed] 无免费机会 → 付费 food_id=%ld price=%ld
+0d54e8	从未
+0d5508	今日 
+0d5528	非今日 
+0d5548	活跃(本地剩余%ldmin)
+0d5568	已过期(本地)
+0d5588	默认进食%@
+0d55a8	[PetFeed][FeedInfo] %@ (%@)
+  我方(left)：last=%@  %@
+  对方(right)：last=%@  %@
+  本地窗口缓存=%@  have_post_free=%@
+0d55c8	[PetFeed][Skip?] info=nil → 不跳过 shortId=%@
+0d55e8	我方
+0d5608	对方
+0d5628	[PetFeed][Skip?] allowPaid=%@ fedTodaySelf=%@ havePostFree=%@ %@ | %@ → %@
+0d5648	跳过(我方进食中)
+0d5668	继续(尝试喂食)
+0d5688	[PetFeed] 我方进食中跳过 shortId=%@ 剩余约%ld分钟
+0d56a8	[PetFeed][Skip?] 对方进食中但我方窗口未活跃 → 继续尝试我方喂食 shortId=%@
+0d56c8	[PetFeed][Skip?] allowPaid+两侧窗口已过期 → 不跳过，继续尝试喂食
+0d56e8	[PetFeed][Skip?] last_feed_ts=今日但 have_post_free=YES → 不跳过 shortId=%@
+0d5708	food_info
+0d5728	list
+0d5748	foodID
+0d5768	foodId
+0d5788	food_id
+0d57a8	food_time
+0d57c8	duration
+0d57e8	duo_shan_food_cfg
+0d5808	食物%@
+0d5828	is_post_free
+0d5848	same_food_id
+0d5868	[PetFeed] submit food_id=%ld price=%ld usePostFree=%d
+0d5888	%@/feed
+0d58a8	余额
+0d58c8	不足
+0d58e8	不可用
+0d5908	参数错误
+0d5928	喂食失败（%ld）
+0d5948	该好友
+0d5968	「%@」%@ · 食物:%@
+0d5988	「%@」%@
+0d59a8	喂养中
+0d59c8	[PetFeed] submit %ld(%@) → 进食中，跳过喂食仅领奖
+0d59e8	[PetFeed][AllowPaid] 300001窗口未同步，估算我方 end_ts=%lld
+0d5a08	喂养中(300001)，改为领取奖励
+0d5a28	喂养中，改为领取奖励
+0d5a48	-?\d+
+0d5a68	(\d+)\s*%@
+0d5a88	cfg
+0d5aa8	foodName
+0d5ac8	display_name
+0d5ae8	item_name
+0d5b08	material_name
+0d5b28	goods_name
+0d5b48	goodsName
+0d5b68	show_name
+0d5b88	showName
+0d5ba8	foodPrice
+0d5bc8	price
+0d5be8	star_price
+0d5c08	starPrice
+0d5c28	cost
+0d5c48	cost_star
+0d5c68	star_cost
+0d5c88	need_star
+0d5ca8	needStar
+0d5cc8	consume_star
+0d5ce8	consume_star_count
+0d5d08	currency_cost
+0d5d28	description
+0d5d48	sub_title
+0d5d68	bottom_text
+0d5d88	gainCloseness
+0d5da8	intimacy
+0d5dc8	intimacy_add
+0d5de8	intimacy_delta
+0d5e08	gain_intimacy
+0d5e28	heart_add
+0d5e48	feed_single_complete
+0d5e68	%@/material/trigger_drop_reward
+0d5e88	visual_feedback
+0d5ea8	response_id
+0d5ec8	%@/feed/ConsumeFeedVisualFeedbackAdvancedResp
+0d5ee8	[PetFeed] %@
+0d5f08	已喂过，改为领取奖励
+0d5f28	[PetFeed] trigger_drop_reward(feed_single_complete) code=%ld
+0d5f48	「%@」%@%@%@
+0d5f68	，改为领取奖励
+0d5f88	，仅领取奖励
+0d5fa8	「%@」 · %@%@%@
+0d5fc8	behavior_id
+0d5fe8	amount
+0d6008	is_claimable
+0d6028	%@/closeness/claim
+0d6048	[PetFeed] closeness/claim behavior=%@ code=%ld amount=%ld
+0d6068	claimed_amount
+0d6088	already_claimed_count
+0d60a8	already_claimed_amount
+0d60c8	total_claimable_amount
+0d60e8	fail_codes
+0d6108	领奖+%ld
+0d6128	奖励+%ld已领
+0d6148	奖励已领
+0d6168	task_status
+0d6188	can_claim
+0d61a8	claimable
+0d61c8	button_config
+0d61e8	interaction
+0d6208	new_task_list
+0d6228	flame_task_list
+0d6248	reward_amount
+0d6268	task_params
+0d6288	task_token
+0d62a8	reward_token
+0d62c8	claim_token
+0d62e8	reward_spark
+0d6308	spark_reward
+0d6328	reward_num
+0d6348	spark
+0d6368	reward_value
+0d6388	reward_info
+0d63a8	delta
+0d63c8	add_spark
+0d63e8	AWEIMStreakAchieveServerDataFetcher
+0d6408	AWEIMStreakAchieveServerDataRequest
+0d6428	[PetFeed][Spark] achieve prefetch skip shortId=%@ conv=%@ fetcher=%@
+0d6448	initWithConversation:
+0d6468	auto_message_spark_claim
+0d6488	requestSource
+0d64a8	trackDataChangeWhenResponse
+0d64c8	fetchAchieveServerDataWithRequest:preCompletion:postCompletion:
+0d64e8	[PetFeed][Spark] achieve prefetch 异常 shortId=%@
+0d6508	[PetFeed][Spark] achieve prefetch skip: fetcher 无 fetch 方法
+0d6528	[PetFeed][Spark] 开始领取 shortId=%@ name=%@
+0d6548	achieve_cache
+0d6568	primary
+0d6588	fallback
+0d65a8	streak
+0d65c8	guide
+0d65e8	native
+0d6608	[PetFeed][Spark] 任务扫描 achieve=%ld primary=%ld fallback=%ld native=%ld → 选用=%@ count=%ld
+0d6628	none
+0d6648	[PetFeed][Spark] 无可领任务
+0d6668	task_count
+0d6688	success_count
+0d66a8	already_count
+0d66c8	fail_count
+0d66e8	probe_only
+0d6708	[PetFeed][Spark] 领取完成 source=%@ success=%ld already=%ld fail=%ld spark=%ld
+0d6728	taskId
+0d6748	(?:task_id|taskId)\s*[:=]\s*"?(\d+)"?[\s\S]{0,300}?(?:token|task_token|reward_token)\s*[:=]\s*"([A-Za-z0-9_\-]{20,})"
+0d6768	claim_guide
+0d6788	completion_guide
+0d67a8	IESIMStreakPetElfService
+0d67c8	prefetchStreakAchievementPageDataWithConversation:completion:
+0d67e8	serverResponseDataWith:scene:
+0d6808	[PetFeed] native streak data found spark tasks=%ld
+0d6828	scm_version_v2
+0d6848	[PetFeed][Spark] task_id=%ld 首次失败 code=%ld msg=%@ resp=%@
+0d6868	[PetFeed][Spark] guide 兜底 tasks=%ld
+0d6888	[PetFeed][Spark] task_id=%ld 用 guide token 重试 tokenLen=%ld
+0d68a8	[PetFeed][Spark] task_id=%ld 成功 spark+%ld
+0d68c8	[PetFeed][Spark] task_id=%ld 已领 code=%ld msg=%@
+0d68e8	[PetFeed][Spark] task_id=%ld 失败 code=%ld msg=%@ resp=%@
+0d6908	conversation_type
+0d6928	conversation_info
+0d6948	(null)
+0d6968	…
+0d6988	火星失败(%@)
+0d69a8	无火星可领
+0d69c8	code
+0d69e8	status_code
+0d6a08	base_resp
+0d6a28	BaseResp
+0d6a48	StatusCode
+0d6a68	status_msg
+0d6a88	status_message
+0d6aa8	今日无需再执行自动喂食/领奖
+0d6ac8	[PetFeed] 混合自动任务 feed=%ld claim=%ld
+0d6ae8	自动任务完成
+0d6b08	自动任务失败
+0d6b28	window_%@
+0d6b48	unknown
+0d6b68	[PetFeed][AllowPaid] 窗口记录 end_ts=%lld(剩余%llds)
+0d6b88	[PetFeed][AllowPaid] 无法估算窗口结束时间，不写入本地缓存
+0d6ba8	[PetFeed][AllowPaid] 估算窗口已过期 end_ts=%lld，不写入本地缓存
+0d6bc8	进食中
+0d6be8	本地记录：本次抖音启动已喂过，改为领取奖励
+0d6c08	本地记录：该会话今日已喂过，改为领取奖励
+0d6c28	本地记录：已喂过，改为领取奖励
+0d6c48	[PetFeed] %@
+%@
+0d6c68	(object)
+0d6c88	(encode fail)
+0d6ca8	食物%ld
+0d6cc8	friend_uid
+0d6ce8	【自动喂食 第%ld次】
+0d6d08	【自动领奖 第%ld次】
+0d6d28	【自动任务 第%ld次】
+0d6d48	【手动领奖】
+0d6d68	【手动喂食】
+0d6d88	spark_source
+0d6da8	自动喂食执行完成
+0d6dc8	自动喂食执行失败
+0d6de8	（[^）]*）|\([^\)]*\)
+0d6e08	[FriendShareFeed]
+0d6e28	请先开启「好友分享进推荐」
+0d6e48	请先选择好友
+0d6e68	%@ inject %ld models (init=%d, total=%ld)
+0d6e88	AWEURLModel
+0d6ea8	originURLList
+0d6ec8	URLList
+0d6ee8	avatarURLList
+0d6f08	mediumAvatarURLList
+0d6f28	avatarSmallStrUrl
+0d6f48	avatarURLSmall
+0d6f68	loadedAvatarURL
+0d6f88	avatarThumb
+0d6fa8	avatarMedium
+0d6fc8	avatarLarger
+0d6fe8	contactName
+0d7008	groupAlias
+0d7028	AWEIMUserManager
+0d7048	avatar
+0d7068	AWEUserModel
+0d7088	AWERelationLabel
+0d70a8	userList
+0d70c8	referString
+0d70e8	homepage_hot
+0d7108	feedRelationLabel
+0d7128	AWERelationDynamicLable
+0d7148	分享给你
+0d7168	labelInfo
+0d7188	relationLabel
+0d71a8	preferredAfterTextString
+0d71c8	contentWidth
+0d71e8	nickNameLabel
+0d7208	afterTextLabel
+0d7228	multiAvatarView
+0d7248	分享
+0d7268	AWEFeedTableViewController
+0d7288	%@ insertAweme %@ into feed
+0d72a8	%@ fallback refreshFeed
+0d72c8	%@ fallback animatedRefresh
+0d72e8	%@ fallback HotList refreshWithCompletion
+0d7308	%@ insert/refresh exception: %@
+0d7328	已加入 %ld 个好友分享到推荐
+0d7348	AWEFeedContainerViewController
+0d7368	dataController
+0d7388	未获取到当前账号，稍后再试
+0d73a8	avatarUrl
+0d73c8	mid
+0d73e8	smid
+0d7408	%@ scan found %ld itemIds
+0d7428	未发现好友分享视频
+0d7448	发现 %ld 个好友分享，正在加载…
+0d7468	%@ model ready %@
+0d7488	AWEIMFeedVideoCachePool
+0d74a8	%@ AWEIMFeedVideoCachePool missing
+0d74c8	dm
+0d74e8	aweme_list
+0d7508	awemeList
+0d7528	%@ request models exception: %@
+0d7548	unreadCount
+0d7568	unread_count
+0d7588	badgeCount
+0d75a8	unreadCountModel
+0d75c8	messageID
+0d75e8	messageId
+0d7608	clientMessageID
+0d7628	clientMessageId
+0d7648	serverMessageId
+0d7668	serverMsgId
+0d7688	fetchConversationMessages:
+0d76a8	fromUserID
+0d76c8	itemId
+0d76e8	videoCardVideoId
+0d7708	aweme_id
+0d7728	item_id
+0d7748	video_id
+0d7768	videoId
+0d7788	group_id
+0d77a8	http
+0d77c8	分享面板已关闭，请重新打开
+0d77e8	未获取到当前视频，请重开分享面板
+0d7808	正在发送给「%@」...
+0d7828	已发送给 %ld 人
+0d7848	发送失败
+0d7868	Live
+0d7888	ShareListPanel
+0d78a8	SharePanelViewController
+0d78c8	SharePanel
+0d78e8	SharePanelContainer
+0d7908	SharePanelList
+0d7928	contentView
+0d7948	发给分组
+0d7968	暂无分享分组，请先在设置里创建
+0d7988	正在发送评论给「%@」...
+0d79a8	评论已发送给 %ld 人
+0d79c8	imUnreadSharedVideoTagView
+0d79e8	currentAweme
+0d7a08	currentModel
+0d7a28	actionButtons
+0d7a48	text.bubble.fill
+0d7a68	plusListPopView
+0d7a88	复制ID
+0d7aa8	icon_im_menu_copy
+0d7ac8	会话ID已复制
+0d7ae8	加配置
+0d7b08	加入自动消息
+0d7b28	icon_im_menu_add
+0d7b48	该好友已在自动消息列表中
+0d7b68	已添加 %@ 到自动消息
+0d7b88	添加失败
+0d7ba8	标记已发
+0d7bc8	标已发
+0d7be8	标记今日已发
+0d7c08	icon_im_menu_edit
+0d7c28	已标记为今日已发
+0d7c48	试发送
+0d7c68	icon_im_menu_forward_new
+0d7c88	正在向 %@ 测试发送
+0d7ca8	peerUserID
+0d7cc8	AWEIMMessageConversation
+0d7ce8	peerUser

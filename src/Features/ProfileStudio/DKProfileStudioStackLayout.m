@@ -21,9 +21,9 @@ static char DKPSStackKey;
 @property(nonatomic, copy) NSIndexPath *avatarPath, *namePath;
 @property(nonatomic, copy) NSString *account, *status;
 @property(nonatomic) DKPSStackGeometry geometry;
-@property(nonatomic) CGRect nativeAvatar, nativeName;
 @property(nonatomic) BOOL enabled, checking, containmentRejected;
 @property(nonatomic) NSUInteger containmentAttempts;
+@property(nonatomic) CGFloat rejectedHeight;
 @property(nonatomic) NSUInteger nativeDepth;
 @property(nonatomic, weak) DKPSStackState *parentOwner;
 @property(nonatomic, weak) UICollectionView *parentCollection;
@@ -212,18 +212,18 @@ void DKProfileStudioStackRestore(UICollectionView *collection) {
     DKPSStackState *state = objc_getAssociatedObject(collection,&DKPSStackKey); if (!state) return;
     state.enabled = NO; state.status = @"资料布局已恢复";
     DKPSStackClearAccessories(state);
-    state.containmentRejected = NO; state.containmentAttempts = 0;
+    state.containmentRejected = NO; state.containmentAttempts = 0; state.rejectedHeight = 0;
     DKPSStackReleaseParent(state);
     [state.layout invalidateLayout]; [collection.superview setNeedsLayout];
 }
 NSString *DKProfileStudioStackStatus(UICollectionView *collection) {
     return ((DKPSStackState *)objc_getAssociatedObject(collection,&DKPSStackKey)).status ?: @"等待识别原生资料列表";
 }
-CGRect DKProfileStudioStackNativeFrame(UICollectionView *collection, UICollectionViewCell *cell) {
+CGRect DKProfileStudioStackBaseFrame(UICollectionView *collection, UICollectionViewCell *cell) {
     DKPSStackState *state = objc_getAssociatedObject(collection,&DKPSStackKey);
-    if (cell == state.avatar) return state.nativeAvatar;
-    if (cell == state.name) return state.nativeName;
     if (!DKPSStackIdentity(state) || ![cell isDescendantOfView:collection]) return CGRectNull;
+    if (cell == state.avatar) return DKPSStackCGRect(state.geometry.avatar);
+    if (cell == state.name) return DKPSStackCGRect(state.geometry.name);
     NSIndexPath *path = [collection indexPathForCell:cell];
     DKPSStackHooks *hooks = DKPSStackInstalled[NSStringFromClass(object_getClass(state.layout))];
     if (!path || !hooks) return CGRectNull;
@@ -234,7 +234,8 @@ CGRect DKProfileStudioStackNativeFrame(UICollectionView *collection, UICollectio
     @finally { state.nativeDepth--; }
     return [attribute isKindOfClass:UICollectionViewLayoutAttributes.class] &&
         attribute.representedElementCategory == UICollectionElementCategoryCell && [attribute.indexPath isEqual:path] &&
-        CGRectIsNull(attribute.frame) == NO ? attribute.frame : CGRectNull;
+        CGRectIsNull(attribute.frame) == NO ?
+        DKPSStackCGRect(DKPSStackMove(state.geometry, DKPSStackRectFromCGRect(attribute.frame), 0, false)) : CGRectNull;
 }
 CGFloat DKProfileStudioStackAddedHeight(UICollectionView *collection) {
     DKPSStackState *state = objc_getAssociatedObject(collection,&DKPSStackKey);
@@ -302,10 +303,13 @@ static BOOL DKPSStackParentBinding(DKPSStackState *state) {
     if (!state.parentCollection) return state.resized.count == 0;
     DKPSStackState *parent = objc_getAssociatedObject(state.parentCollection,&DKPSStackKey);
     if (!parent || parent.parentOwner != state || !parent.enabled || parent.avatar != parent.name ||
+        parent.source != parent.collection.dataSource || parent.delegate != parent.collection.delegate ||
+        parent.layout != parent.collection.collectionViewLayout ||
         ![state.collection isDescendantOfView:parent.avatar.contentView]) return NO;
     UIView *previous = nil;
     for (DKPSStackResize *resize in state.resized) {
-        if (!resize.view || (!previous && resize.view != state.collection) ||
+        if (!resize.view || CGRectGetHeight(resize.view.frame) < CGRectGetHeight(resize.applied) - 1 ||
+            (!previous && resize.view != state.collection) ||
             (previous && previous.superview != resize.view)) return NO;
         previous = resize.view;
     }
@@ -321,23 +325,46 @@ static BOOL DKPSStackSingleBody(UIView *container, UIView *body) {
     return fabs(CGRectGetMinX(frame)-CGRectGetMinX(bounds)) <= 1 && fabs(CGRectGetMinY(frame)-CGRectGetMinY(bounds)) <= 1 &&
         fabs(CGRectGetWidth(frame)-CGRectGetWidth(bounds)) <= 1 && fabs(CGRectGetHeight(frame)-CGRectGetHeight(bounds)) <= 1;
 }
+// The native profile list starts below the cover and shares its header with
+// background/toolbar siblings. Only the exact profile header cell may use this
+// path. Never grow through a second list or displace a separate row below it.
+static BOOL DKPSStackHeaderBody(UIView *container, UIView *body) {
+    if (!DKPSStackPlainTransform(container) || !DKPSStackPlainTransform(body)) return NO;
+    CGRect frame = body.frame, bounds = container.bounds;
+    if (!DKPSStackRectValid(DKPSStackRectFromCGRect(frame)) ||
+        fabs(CGRectGetWidth(frame) - CGRectGetWidth(bounds)) > 1 ||
+        fabs(CGRectGetMinX(frame) - CGRectGetMinX(bounds)) > 1 ||
+        CGRectGetMinY(frame) < CGRectGetMinY(bounds) - 1) return NO;
+    for (UIView *sibling in container.subviews) {
+        if (sibling == body || sibling.hidden || sibling.alpha <= .01 || CGRectIsEmpty(sibling.bounds)) continue;
+        if (CGRectGetMinY(sibling.frame) >= CGRectGetMaxY(frame) - 1) return NO;
+    }
+    return YES;
+}
 static BOOL DKPSStackExpandParent(DKPSStackState *state, CGFloat neededHeight, NSUInteger depth) {
     if (depth >= 3 || !isfinite(neededHeight) || neededHeight <= 0) return NO;
     UICollectionView *collection = state.collection;
     NSMutableArray<UIView *> *chain = [NSMutableArray arrayWithObject:collection];
     UIView *node = collection; UICollectionViewCell *parentCell = nil;
-    for (NSUInteger i=0;i<4 && node.superview;i++) {
+    BOOL nativeHeader = depth == 0 && [collection isKindOfClass:NSClassFromString(@"AWEProfileHeaderCollectionView")];
+    BOOL needsHeaderCell = NO;
+    for (NSUInteger i=0;i<8 && node.superview;i++) {
         UIView *parent = node.superview;
         if ([parent isKindOfClass:UICollectionViewCell.class]) {
             UICollectionViewCell *candidate = (id)parent;
             if (node != candidate.contentView) return NO;
             parentCell = candidate; break;
         }
-        if ([parent isKindOfClass:UIScrollView.class] || [parent isKindOfClass:UIControl.class] ||
-            !DKPSStackSingleBody(parent,node)) return NO;
+        if ([parent isKindOfClass:UIScrollView.class] || [parent isKindOfClass:UIControl.class]) return NO;
+        if (!DKPSStackSingleBody(parent,node)) {
+            if (!nativeHeader || !DKPSStackHeaderBody(parent,node)) return NO;
+            needsHeaderCell = YES;
+        }
         [chain addObject:parent]; node = parent;
     }
     if (!parentCell || !DKPSStackPlainTransform(parentCell)) return NO;
+    if (needsHeaderCell && (![parentCell isKindOfClass:NSClassFromString(@"AWEProfileBaseHeaderCell")] ||
+        ![state.header isDescendantOfView:parentCell.contentView])) return NO;
     UICollectionView *outer = nil;
     for (UIView *ancestor = parentCell.superview; ancestor; ancestor = ancestor.superview) {
         if ([ancestor isKindOfClass:UICollectionView.class]) { outer = (id)ancestor; break; }
@@ -358,14 +385,17 @@ static BOOL DKPSStackExpandParent(DKPSStackState *state, CGFloat neededHeight, N
     if (!native || !DKPSStackRectValid(DKPSStackRectFromCGRect(nativeFrame)) || fabs(CGRectGetWidth(nativeFrame)-width)>1 ||
         fabs(CGRectGetMinX(nativeFrame)-outer.adjustedContentInset.left)>1) return NO;
 
-    DKPSStackResize *innerResize = DKPSStackResizeFor(state,collection);
-    CGRect baseline = DKPSStackResizeBaseline(innerResize);
-    CGFloat extra = MAX(0,neededHeight-CGRectGetHeight(baseline));
-    if (extra <= 0 || extra > 2000) return NO;
+    // Propagate the bottom of the stacked content, not a blanket height
+    // increment. Native passes can already have grown some of the wrappers.
+    CGFloat required = neededHeight;
     NSMutableArray *resized = [NSMutableArray arrayWithCapacity:chain.count];
     for (UIView *view in chain) {
         DKPSStackResize *resize = DKPSStackResizeFor(state,view);
-        CGRect frame = DKPSStackResizeBaseline(resize); resize.baseline = frame; frame.size.height += extra;
+        CGRect frame = DKPSStackResizeBaseline(resize); resize.baseline = frame;
+        CGFloat extra = MAX(0, required - CGRectGetMinY(view.bounds) - CGRectGetHeight(frame));
+        if (!isfinite(extra) || extra > 2000) return NO;
+        frame.size.height += extra;
+        required = CGRectGetMaxY(frame);
         resize.applied = frame; [resized addObject:resize];
     }
     // Claim only this proven parent cell. A pending ancestor remains owned so
@@ -375,12 +405,13 @@ static BOOL DKPSStackExpandParent(DKPSStackState *state, CGFloat neededHeight, N
         objc_setAssociatedObject(outer,&DKPSStackKey,outerState,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     outerState.parentOwner = state; state.parentCollection = outer;
-    if (!DKPSStackApplyDepth(outer,parentCell,parentCell,CGRectGetHeight(nativeFrame)+extra,depth+1)) return NO;
+    if (!DKPSStackApplyDepth(outer,parentCell,parentCell,required,depth+1)) return NO;
 
     // The verified outer layout has now reserved and applied the full height.
-    // Resize only the one-body chain inside that cell. Baselines were captured
+    // Resize only the verified chain inside that cell. Baselines were captured
     // before UIKit could autoresize contentView during that outer layout pass.
-    for (DKPSStackResize *resize in resized.reverseObjectEnumerator) resize.view.frame = resize.applied;
+    for (DKPSStackResize *resize in resized.reverseObjectEnumerator)
+        if (!CGRectEqualToRect(resize.view.frame,resize.applied)) resize.view.frame = resize.applied;
     state.resized = resized;
     [collection layoutIfNeeded];
     return CGRectGetMaxY(collection.bounds) >= neededHeight-1;
@@ -408,17 +439,15 @@ static BOOL DKPSStackApplyDepth(UICollectionView *collection, UICollectionViewCe
         DKProfileStudioStackRestore(collection); state.status = @"原生资料绑定变化"; return NO;
     }
     BOOL containmentChanged = state.avatar != avatar || state.name != name || state.layout != collection.collectionViewLayout ||
+        state.source != collection.dataSource || state.delegate != collection.delegate ||
         ![state.avatarPath isEqual:avatarPath] || ![state.namePath isEqual:namePath] || ![state.account isEqual:DY778CurrentAccountID()];
-    if (state.containmentRejected && !containmentChanged) {
-        // A container that never reserved the stacked rows keeps the native
-        // layout; only a changed native binding may verify it again.
+    if (state.containmentRejected && !containmentChanged && CGRectGetMaxY(collection.bounds) < state.rejectedHeight - 1) {
+        // A late native layout may finally provide the rejected height even
+        // when the page keeps the same cells and data source.
         state.status = @"原生页面未保留资料新增高度，保留原布局"; return NO;
     }
-    if (containmentChanged) { state.containmentRejected = NO; state.containmentAttempts = 0; }
-    if (state.enabled && (state.avatar != avatar || state.name != name || state.layout != collection.collectionViewLayout ||
-        state.source != collection.dataSource || state.delegate != collection.delegate ||
-        ![state.avatarPath isEqual:avatarPath] || ![state.namePath isEqual:namePath] || ![state.account isEqual:DY778CurrentAccountID()]))
-        DKPSStackReleaseParent(state);
+    if (containmentChanged || state.containmentRejected) { state.containmentRejected = NO; state.containmentAttempts = 0; }
+    if (state.enabled && containmentChanged) DKPSStackReleaseParent(state);
     UICollectionViewLayout *layout = collection.collectionViewLayout;
     UICollectionViewLayoutAttributes *a, *n;
     NSArray *neighbors;
@@ -450,7 +479,7 @@ static BOOL DKPSStackApplyDepth(UICollectionView *collection, UICollectionViewCe
             ![state.account isEqual:DY778CurrentAccountID()];
         state.layout = layout; state.avatar = avatar; state.name = name; state.avatarPath = avatarPath; state.namePath = namePath;
         state.source = collection.dataSource; state.delegate = collection.delegate; state.account = DY778CurrentAccountID();
-        state.geometry = geometry; state.nativeAvatar = a.frame; state.nativeName = n.frame; state.enabled = YES;
+        state.geometry = geometry; state.enabled = YES;
         if (changed) { DKPSStackClearAccessories(state); [layout invalidateLayout]; [collection.superview setNeedsLayout]; }
     } @catch (__unused NSException *exception) {
         DKProfileStudioStackRestore(collection); state.status = @"原生资料布局读取失败"; return NO;
@@ -468,26 +497,19 @@ static BOOL DKPSStackApplyDepth(UICollectionView *collection, UICollectionViewCe
     CGFloat neededHeight = MAX(state.geometry.bottom,content.height);
     if (state.resized.count) {
         DKPSStackResize *resize = DKPSStackResizeFor(state,collection);
-        if (fabs(CGRectGetHeight(resize.applied)-neededHeight)>1) DKPSStackReleaseParent(state);
+        if (fabs(CGRectGetHeight(resize.applied) + CGRectGetMinY(collection.bounds) - neededHeight)>1) DKPSStackReleaseParent(state);
     }
-    if (!collection.scrollEnabled && collection.clipsToBounds &&
-        neededHeight > CGRectGetMaxY(collection.bounds)+1) {
-        if (!DKPSStackExpandParent(state,neededHeight,depth)) {
-            state.status = @"等待原生资料容器扩展高度"; return NO;
-        }
-    }
-    // A page container may also size a top-level, non-clipping header from its
-    // own cached height. The stacked rows then render past the reserved frame
-    // and the works area below draws over them. Wait for a native pass; if the
-    // reservation never arrives, keep the native layout instead of a broken page.
-    if (!collection.scrollEnabled && neededHeight > CGRectGetMaxY(collection.bounds)+1) {
+    // Both clipping and non-clipping headers must reserve the actual space in
+    // the outer list, otherwise its works section overlaps the new rows.
+    if (!collection.scrollEnabled && neededHeight > CGRectGetMaxY(collection.bounds)+1 &&
+        !DKPSStackExpandParent(state,neededHeight,depth)) {
         if (state.containmentAttempts < 6) {
             state.containmentAttempts++;
-            state.status = @"等待原生页面保留资料新增高度"; return NO;
+            state.status = collection.clipsToBounds ? @"等待原生资料容器扩展高度" : @"等待原生页面保留资料新增高度"; return NO;
         }
         state.containmentAttempts = 0;
         DKProfileStudioStackRestore(collection);
-        state.containmentRejected = YES;
+        state.containmentRejected = YES; state.rejectedHeight = neededHeight;
         state.status = @"原生页面未保留资料新增高度，保留原布局"; return NO;
     }
     state.containmentAttempts = 0;

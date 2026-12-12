@@ -1,0 +1,6803 @@
+[
+ {
+  "addr": "0xe7f68",
+  "data": "0xdc130",
+  "name": "AMPetFeedTodayLogViewController",
+  "flags": "0x184",
+  "instance_size": 64,
+  "methods": [
+   {
+    "sel": "viewDidLoad",
+    "types": "v16@0:8",
+    "imp": "0x4000",
+    "imp_raw": 16384
+   },
+   {
+    "sel": "viewDidAppear:",
+    "types": "v20@0:8B16",
+    "imp": "0x57ec",
+    "imp_raw": 22508
+   },
+   {
+    "sel": "am_scrollToBottomAnimated:",
+    "types": "v20@0:8B16",
+    "imp": "0x5838",
+    "imp_raw": 22584
+   },
+   {
+    "sel": "am_monoFont",
+    "types": "@16@0:8",
+    "imp": "0x5994",
+    "imp_raw": 22932
+   },
+   {
+    "sel": "am_applyColor:range:to:",
+    "types": "v48@0:8@16{_NSRange=QQ}24@40",
+    "imp": "0x59b0",
+    "imp_raw": 22960
+   },
+   {
+    "sel": "am_colorizeKeyword:color:in:",
+    "types": "v40@0:8@16@24@32",
+    "imp": "0x5a64",
+    "imp_raw": 23140
+   },
+   {
+    "sel": "am_colorizeRewardNumbersIn:",
+    "types": "v24@0:8@16",
+    "imp": "0x5bc0",
+    "imp_raw": 23488
+   },
+   {
+    "sel": "am_colorizeLineLabelsIn:",
+    "types": "v24@0:8@16",
+    "imp": "0x5fc4",
+    "imp_raw": 24516
+   },
+   {
+    "sel": "am_attributedRecordItem:",
+    "types": "@24@0:8@16",
+    "imp": "0x6144",
+    "imp_raw": 24900
+   },
+   {
+    "sel": "am_reloadText",
+    "types": "v16@0:8",
+    "imp": "0x6b58",
+    "imp_raw": 27480
+   },
+   {
+    "sel": "am_close",
+    "types": "v16@0:8",
+    "imp": "0x7ba0",
+    "imp_raw": 31648
+   },
+   {
+    "sel": "am_back",
+    "types": "v16@0:8",
+    "imp": "0x7bac",
+    "imp_raw": 31660
+   },
+   {
+    "sel": "am_copyLog",
+    "types": "v16@0:8",
+    "imp": "0x7cb0",
+    "imp_raw": 31920
+   },
+   {
+    "sel": "am_confirmClearLog",
+    "types": "v16@0:8",
+    "imp": "0x7d98",
+    "imp_raw": 32152
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x7e64",
+    "imp_raw": 32356
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe7fb8",
+  "data": "0xdd018",
+  "name": "AMPetFeedSettingsCardViewController",
+  "flags": "0x184",
+  "instance_size": 64,
+  "methods": [
+   {
+    "sel": "viewDidLoad",
+    "types": "v16@0:8",
+    "imp": "0x7f08",
+    "imp_raw": 32520
+   },
+   {
+    "sel": "viewWillAppear:",
+    "types": "v20@0:8B16",
+    "imp": "0x9088",
+    "imp_raw": 37000
+   },
+   {
+    "sel": "am_close",
+    "types": "v16@0:8",
+    "imp": "0x90e0",
+    "imp_raw": 37088
+   },
+   {
+    "sel": "am_showHelpDialog",
+    "types": "v16@0:8",
+    "imp": "0x91b0",
+    "imp_raw": 37296
+   },
+   {
+    "sel": "numberOfSectionsInTableView:",
+    "types": "q24@0:8@16",
+    "imp": "0x91d8",
+    "imp_raw": 37336
+   },
+   {
+    "sel": "tableView:numberOfRowsInSection:",
+    "types": "q32@0:8@16q24",
+    "imp": "0x91e0",
+    "imp_raw": 37344
+   },
+   {
+    "sel": "tableView:cellForRowAtIndexPath:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x9208",
+    "imp_raw": 37384
+   },
+   {
+    "sel": "tableView:didSelectRowAtIndexPath:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x9978",
+    "imp_raw": 39288
+   },
+   {
+    "sel": "tableView:canEditRowAtIndexPath:",
+    "types": "B32@0:8@16@24",
+    "imp": "0x9e98",
+    "imp_raw": 40600
+   },
+   {
+    "sel": "tableView:editingStyleForRowAtIndexPath:",
+    "types": "q32@0:8@16@24",
+    "imp": "0x9ea0",
+    "imp_raw": 40608
+   },
+   {
+    "sel": "tableView:titleForDeleteConfirmationButtonForRowAtIndexPath:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x9ea8",
+    "imp_raw": 40616
+   },
+   {
+    "sel": "tableView:commitEditingStyle:forRowAtIndexPath:",
+    "types": "v40@0:8@16q24@32",
+    "imp": "0x9eb4",
+    "imp_raw": 40628
+   },
+   {
+    "sel": "am_pickTargets",
+    "types": "v16@0:8",
+    "imp": "0xa2f4",
+    "imp_raw": 41716
+   },
+   {
+    "sel": "am_pickFoodForUid:configKey:title:",
+    "types": "v40@0:8@16@24@32",
+    "imp": "0xacac",
+    "imp_raw": 44204
+   },
+   {
+    "sel": "am_showFoodMenuForUid:displayName:",
+    "types": "v32@0:8@16@24",
+    "imp": "0xb824",
+    "imp_raw": 47140
+   },
+   {
+    "sel": "am_editMsgForUid:displayName:configKey:title:message:",
+    "types": "v56@0:8@16@24@32@40@48",
+    "imp": "0xbdd4",
+    "imp_raw": 48596
+   },
+   {
+    "sel": "am_friendSwitchChanged:",
+    "types": "v24@0:8@16",
+    "imp": "0xc290",
+    "imp_raw": 49808
+   },
+   {
+    "sel": "am_reloadTargets",
+    "types": "v16@0:8",
+    "imp": "0xc4b8",
+    "imp_raw": 50360
+   },
+   {
+    "sel": "am_uidStringFromObject:",
+    "types": "@24@0:8@16",
+    "imp": "0xc754",
+    "imp_raw": 51028
+   },
+   {
+    "sel": "am_friendConfigForUid:",
+    "types": "@24@0:8@16",
+    "imp": "0xc7f8",
+    "imp_raw": 51192
+   },
+   {
+    "sel": "am_hasEffectiveAfterFeedMsgForUid:",
+    "types": "B24@0:8@16",
+    "imp": "0xc924",
+    "imp_raw": 51492
+   },
+   {
+    "sel": "am_syncFriendConfigsWithTargets:",
+    "types": "v24@0:8@16",
+    "imp": "0xcb84",
+    "imp_raw": 52100
+   },
+   {
+    "sel": "am_updateFriendConfigForUid:block:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0xcf50",
+    "imp_raw": 53072
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0xd1e8",
+    "imp_raw": 53736
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8008",
+  "data": "0xdd368",
+  "name": "AutoMessageConfig",
+  "flags": "0x184",
+  "instance_size": 88,
+  "methods": [
+   {
+    "sel": "nonEmptyLines",
+    "types": "@16@0:8",
+    "imp": "0x19304",
+    "imp_raw": 103172
+   },
+   {
+    "sel": "hasValidTextTemplate",
+    "types": "B16@0:8",
+    "imp": "0x19754",
+    "imp_raw": 104276
+   },
+   {
+    "sel": "hasConfiguredImage",
+    "types": "B16@0:8",
+    "imp": "0x197c4",
+    "imp_raw": 104388
+   },
+   {
+    "sel": "payloadModeDescription",
+    "types": "@16@0:8",
+    "imp": "0x19894",
+    "imp_raw": 104596
+   },
+   {
+    "sel": "isPayloadValid",
+    "types": "B16@0:8",
+    "imp": "0x198d0",
+    "imp_raw": 104656
+   },
+   {
+    "sel": "encodeWithCoder:",
+    "types": "v24@0:8@16",
+    "imp": "0x19950",
+    "imp_raw": 104784
+   },
+   {
+    "sel": "initWithCoder:",
+    "types": "@24@0:8@16",
+    "imp": "0x19b14",
+    "imp_raw": 105236
+   },
+   {
+    "sel": "userId",
+    "types": "@16@0:8",
+    "imp": "0x19ef4",
+    "imp_raw": 106228
+   },
+   {
+    "sel": "setUserId:",
+    "types": "v24@0:8@16",
+    "imp": "0x19efc",
+    "imp_raw": 106236
+   },
+   {
+    "sel": "username",
+    "types": "@16@0:8",
+    "imp": "0x19f04",
+    "imp_raw": 106244
+   },
+   {
+    "sel": "setUsername:",
+    "types": "v24@0:8@16",
+    "imp": "0x19f0c",
+    "imp_raw": 106252
+   },
+   {
+    "sel": "message",
+    "types": "@16@0:8",
+    "imp": "0x19f14",
+    "imp_raw": 106260
+   },
+   {
+    "sel": "setMessage:",
+    "types": "v24@0:8@16",
+    "imp": "0x19f1c",
+    "imp_raw": 106268
+   },
+   {
+    "sel": "enabled",
+    "types": "B16@0:8",
+    "imp": "0x19f24",
+    "imp_raw": 106276
+   },
+   {
+    "sel": "setEnabled:",
+    "types": "v20@0:8B16",
+    "imp": "0x19f2c",
+    "imp_raw": 106284
+   },
+   {
+    "sel": "payloadMode",
+    "types": "q16@0:8",
+    "imp": "0x19f34",
+    "imp_raw": 106292
+   },
+   {
+    "sel": "setPayloadMode:",
+    "types": "v24@0:8q16",
+    "imp": "0x19f3c",
+    "imp_raw": 106300
+   },
+   {
+    "sel": "textMode",
+    "types": "q16@0:8",
+    "imp": "0x19f44",
+    "imp_raw": 106308
+   },
+   {
+    "sel": "setTextMode:",
+    "types": "v24@0:8q16",
+    "imp": "0x19f4c",
+    "imp_raw": 106316
+   },
+   {
+    "sel": "dateCounterAnchor",
+    "types": "@16@0:8",
+    "imp": "0x19f54",
+    "imp_raw": 106324
+   },
+   {
+    "sel": "setDateCounterAnchor:",
+    "types": "v24@0:8@16",
+    "imp": "0x19f5c",
+    "imp_raw": 106332
+   },
+   {
+    "sel": "sequenceStart",
+    "types": "q16@0:8",
+    "imp": "0x19f64",
+    "imp_raw": 106340
+   },
+   {
+    "sel": "setSequenceStart:",
+    "types": "v24@0:8q16",
+    "imp": "0x19f6c",
+    "imp_raw": 106348
+   },
+   {
+    "sel": "dateTimeFormat",
+    "types": "@16@0:8",
+    "imp": "0x19f74",
+    "imp_raw": 106356
+   },
+   {
+    "sel": "setDateTimeFormat:",
+    "types": "v24@0:8@16",
+    "imp": "0x19f7c",
+    "imp_raw": 106364
+   },
+   {
+    "sel": "imageRelativePath",
+    "types": "@16@0:8",
+    "imp": "0x19f84",
+    "imp_raw": 106372
+   },
+   {
+    "sel": "setImageRelativePath:",
+    "types": "v24@0:8@16",
+    "imp": "0x19f8c",
+    "imp_raw": 106380
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x19f94",
+    "imp_raw": 106388
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8030",
+  "data": "0xdd6d8",
+  "name": "AutoMessageManager",
+  "flags": "0x184",
+  "instance_size": 112,
+  "methods": [
+   {
+    "sel": "init",
+    "types": "@16@0:8",
+    "imp": "0x1a140",
+    "imp_raw": 106816
+   },
+   {
+    "sel": "initializeUserID",
+    "types": "v16@0:8",
+    "imp": "0x1a440",
+    "imp_raw": 107584
+   },
+   {
+    "sel": "am_resetStaleSessionLocksOnLaunch",
+    "types": "v16@0:8",
+    "imp": "0x1a4a4",
+    "imp_raw": 107684
+   },
+   {
+    "sel": "am_isInMidnightSettlePeriod",
+    "types": "B16@0:8",
+    "imp": "0x1a504",
+    "imp_raw": 107780
+   },
+   {
+    "sel": "am_secondsUntilMidnightSettleEnds",
+    "types": "d16@0:8",
+    "imp": "0x1a5b0",
+    "imp_raw": 107952
+   },
+   {
+    "sel": "am_scheduleDeferredSendAfterMidnightSettleIfNeeded",
+    "types": "v16@0:8",
+    "imp": "0x1a684",
+    "imp_raw": 108164
+   },
+   {
+    "sel": "am_shouldDeferAutoSendForMidnightSettle",
+    "types": "B16@0:8",
+    "imp": "0x1a7d8",
+    "imp_raw": 108504
+   },
+   {
+    "sel": "am_scheduleAutoSendCheckWithRetry",
+    "types": "v16@0:8",
+    "imp": "0x1a80c",
+    "imp_raw": 108556
+   },
+   {
+    "sel": "am_scheduleSendForPendingConfigIfNeeded:",
+    "types": "v24@0:8@16",
+    "imp": "0x1a980",
+    "imp_raw": 108928
+   },
+   {
+    "sel": "am_enabledConfigsForCurrentUser",
+    "types": "@16@0:8",
+    "imp": "0x1aba4",
+    "imp_raw": 109476
+   },
+   {
+    "sel": "am_performScheduledSendOrAllSentToastCheck",
+    "types": "v16@0:8",
+    "imp": "0x1ad7c",
+    "imp_raw": 109948
+   },
+   {
+    "sel": "am_maybeShowAllSentToastIfFullyComplete",
+    "types": "v16@0:8",
+    "imp": "0x1ae28",
+    "imp_raw": 110120
+   },
+   {
+    "sel": "checkAndSendTodayMessages",
+    "types": "v16@0:8",
+    "imp": "0x1b1a8",
+    "imp_raw": 111016
+   },
+   {
+    "sel": "am_tryBeginManagerProcessing",
+    "types": "B16@0:8",
+    "imp": "0x1b2ec",
+    "imp_raw": 111340
+   },
+   {
+    "sel": "am_clearManagerProcessingFlag",
+    "types": "v16@0:8",
+    "imp": "0x1b350",
+    "imp_raw": 111440
+   },
+   {
+    "sel": "am_hasAnyEnabledConfigPendingSendToday",
+    "types": "B16@0:8",
+    "imp": "0x1b39c",
+    "imp_raw": 111516
+   },
+   {
+    "sel": "am_setupAppLifecycleObservers",
+    "types": "v16@0:8",
+    "imp": "0x1b560",
+    "imp_raw": 111968
+   },
+   {
+    "sel": "am_onCalendarDayChanged:",
+    "types": "v24@0:8@16",
+    "imp": "0x1b600",
+    "imp_raw": 112128
+   },
+   {
+    "sel": "am_onDidBecomeActive:",
+    "types": "v24@0:8@16",
+    "imp": "0x1b630",
+    "imp_raw": 112176
+   },
+   {
+    "sel": "am_onSignificantTimeChange:",
+    "types": "v24@0:8@16",
+    "imp": "0x1b688",
+    "imp_raw": 112264
+   },
+   {
+    "sel": "dealloc",
+    "types": "v16@0:8",
+    "imp": "0x1b6e0",
+    "imp_raw": 112352
+   },
+   {
+    "sel": "checkAllUsersStatusAndSendMessages",
+    "types": "v16@0:8",
+    "imp": "0x1b748",
+    "imp_raw": 112456
+   },
+   {
+    "sel": "am_showBatchSendSummaryToastForConfigs:",
+    "types": "v24@0:8@16",
+    "imp": "0x1bdd0",
+    "imp_raw": 114128
+   },
+   {
+    "sel": "checkUserStatusAndSend:completion:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0x1c18c",
+    "imp_raw": 115084
+   },
+   {
+    "sel": "buildConversationIdFromUserId:",
+    "types": "@24@0:8@16",
+    "imp": "0x1cc1c",
+    "imp_raw": 117788
+   },
+   {
+    "sel": "am_hasLocalConversationSignalsForConversationId:",
+    "types": "B24@0:8@16",
+    "imp": "0x1ccb8",
+    "imp_raw": 117944
+   },
+   {
+    "sel": "fetchConversationMessages:",
+    "types": "@24@0:8@16",
+    "imp": "0x1d084",
+    "imp_raw": 118916
+   },
+   {
+    "sel": "extractMessageTime:",
+    "types": "@24@0:8@16",
+    "imp": "0x1d6f4",
+    "imp_raw": 120564
+   },
+   {
+    "sel": "am_messageSortIndexValue:",
+    "types": "q24@0:8@16",
+    "imp": "0x1da84",
+    "imp_raw": 121476
+   },
+   {
+    "sel": "am_normalizeMessagesNewestFirst:",
+    "types": "@24@0:8@16",
+    "imp": "0x1dc10",
+    "imp_raw": 121872
+   },
+   {
+    "sel": "extractMessageContent:",
+    "types": "@24@0:8@16",
+    "imp": "0x1ddd8",
+    "imp_raw": 122328
+   },
+   {
+    "sel": "addAutoMessageConfig:",
+    "types": "v24@0:8@16",
+    "imp": "0x1df04",
+    "imp_raw": 122628
+   },
+   {
+    "sel": "removeAutoMessageConfigForUserId:",
+    "types": "v24@0:8@16",
+    "imp": "0x1e0d0",
+    "imp_raw": 123088
+   },
+   {
+    "sel": "getAllConfigs",
+    "types": "@16@0:8",
+    "imp": "0x1e198",
+    "imp_raw": 123288
+   },
+   {
+    "sel": "clearAllConfigs",
+    "types": "v16@0:8",
+    "imp": "0x1e1b0",
+    "imp_raw": 123312
+   },
+   {
+    "sel": "markMessageSentForUserId:",
+    "types": "v24@0:8@16",
+    "imp": "0x1e1d8",
+    "imp_raw": 123352
+   },
+   {
+    "sel": "isMessageSentTodayForUserId:",
+    "types": "B24@0:8@16",
+    "imp": "0x1e298",
+    "imp_raw": 123544
+   },
+   {
+    "sel": "am_sentTimestampForUserId:",
+    "types": "@24@0:8@16",
+    "imp": "0x1e358",
+    "imp_raw": 123736
+   },
+   {
+    "sel": "am_repairStaleTodaySentCacheIfNeeded",
+    "types": "v16@0:8",
+    "imp": "0x1e4f0",
+    "imp_raw": 124144
+   },
+   {
+    "sel": "getTodaySentStatus",
+    "types": "@16@0:8",
+    "imp": "0x1e6fc",
+    "imp_raw": 124668
+   },
+   {
+    "sel": "clearTodayCache",
+    "types": "v16@0:8",
+    "imp": "0x1e8c4",
+    "imp_raw": 125124
+   },
+   {
+    "sel": "am_clearTodaySentPlistBuckets",
+    "types": "v16@0:8",
+    "imp": "0x1e8f4",
+    "imp_raw": 125172
+   },
+   {
+    "sel": "am_ensureTodayCacheDateSynced",
+    "types": "v16@0:8",
+    "imp": "0x1e94c",
+    "imp_raw": 125260
+   },
+   {
+    "sel": "clearTodayCacheForUserId:",
+    "types": "v24@0:8@16",
+    "imp": "0x1e9e8",
+    "imp_raw": 125416
+   },
+   {
+    "sel": "loadConfigs",
+    "types": "v16@0:8",
+    "imp": "0x1ec94",
+    "imp_raw": 126100
+   },
+   {
+    "sel": "convertDYYYConfigToAutoMessageConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x1eda8",
+    "imp_raw": 126376
+   },
+   {
+    "sel": "loadConfigsWithCompatibility:",
+    "types": "@24@0:8@16",
+    "imp": "0x1eef8",
+    "imp_raw": 126712
+   },
+   {
+    "sel": "convertDictionaryToAutoMessageConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x1f120",
+    "imp_raw": 127264
+   },
+   {
+    "sel": "saveConfigs",
+    "types": "v16@0:8",
+    "imp": "0x1f310",
+    "imp_raw": 127760
+   },
+   {
+    "sel": "loadTodayCache",
+    "types": "v16@0:8",
+    "imp": "0x1f3a8",
+    "imp_raw": 127912
+   },
+   {
+    "sel": "saveTodayCache",
+    "types": "v16@0:8",
+    "imp": "0x1f550",
+    "imp_raw": 128336
+   },
+   {
+    "sel": "getTodayDateString",
+    "types": "@16@0:8",
+    "imp": "0x1f614",
+    "imp_raw": 128532
+   },
+   {
+    "sel": "getCurrentTimestampString",
+    "types": "@16@0:8",
+    "imp": "0x1f6f8",
+    "imp_raw": 128760
+   },
+   {
+    "sel": "isDateToday:",
+    "types": "B24@0:8@16",
+    "imp": "0x1f7a4",
+    "imp_raw": 128932
+   },
+   {
+    "sel": "normalizeUserId:",
+    "types": "@24@0:8@16",
+    "imp": "0x1f8d4",
+    "imp_raw": 129236
+   },
+   {
+    "sel": "am_documentsDirectory",
+    "types": "@16@0:8",
+    "imp": "0x1f938",
+    "imp_raw": 129336
+   },
+   {
+    "sel": "setupLoggingSystem",
+    "types": "v16@0:8",
+    "imp": "0x1f988",
+    "imp_raw": 129416
+   },
+   {
+    "sel": "createLogFileIfNeeded",
+    "types": "v16@0:8",
+    "imp": "0x1fb10",
+    "imp_raw": 129808
+   },
+   {
+    "sel": "writeLog:",
+    "types": "v24@0:8@16",
+    "imp": "0x1fbe8",
+    "imp_raw": 130024
+   },
+   {
+    "sel": "getLogFilePath",
+    "types": "@16@0:8",
+    "imp": "0x1fe00",
+    "imp_raw": 130560
+   },
+   {
+    "sel": "clearLogFile",
+    "types": "v16@0:8",
+    "imp": "0x1ff78",
+    "imp_raw": 130936
+   },
+   {
+    "sel": "testLoggingSystem",
+    "types": "v16@0:8",
+    "imp": "0x2003c",
+    "imp_raw": 131132
+   },
+   {
+    "sel": "am_imagesDirectory",
+    "types": "@16@0:8",
+    "imp": "0x20058",
+    "imp_raw": 131160
+   },
+   {
+    "sel": "am_safeImageFileNameForUserId:",
+    "types": "@24@0:8@16",
+    "imp": "0x20150",
+    "imp_raw": 131408
+   },
+   {
+    "sel": "absoluteImagePathForConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x20258",
+    "imp_raw": 131672
+   },
+   {
+    "sel": "saveImage:forConfigUserId:relativePathOut:",
+    "types": "B40@0:8@16@24^@32",
+    "imp": "0x20310",
+    "imp_raw": 131856
+   },
+   {
+    "sel": "deleteImageForConfigUserId:",
+    "types": "v24@0:8@16",
+    "imp": "0x204ac",
+    "imp_raw": 132268
+   },
+   {
+    "sel": "am_clearImageSentMarksForUserId:",
+    "types": "v24@0:8@16",
+    "imp": "0x205b4",
+    "imp_raw": 132532
+   },
+   {
+    "sel": "am_sendFingerprintForConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x20704",
+    "imp_raw": 132868
+   },
+   {
+    "sel": "am_sequenceCounterKeyForConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x20850",
+    "imp_raw": 133200
+   },
+   {
+    "sel": "am_completedSendCountForConfig:",
+    "types": "q24@0:8@16",
+    "imp": "0x208c8",
+    "imp_raw": 133320
+   },
+   {
+    "sel": "am_incrementSendCounterForConfig:",
+    "types": "v24@0:8@16",
+    "imp": "0x209a0",
+    "imp_raw": 133536
+   },
+   {
+    "sel": "am_nextSequenceValueForConfig:",
+    "types": "q24@0:8@16",
+    "imp": "0x20a80",
+    "imp_raw": 133760
+   },
+   {
+    "sel": "am_resolvedMessageStoreKeyForConfig:dateString:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x20aec",
+    "imp_raw": 133868
+   },
+   {
+    "sel": "am_saveResolvedMessage:forConfig:dateString:",
+    "types": "v40@0:8@16@24@32",
+    "imp": "0x20bd4",
+    "imp_raw": 134100
+   },
+   {
+    "sel": "am_storedResolvedMessageForConfig:dateString:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x20cb0",
+    "imp_raw": 134320
+   },
+   {
+    "sel": "am_stableHashForString:",
+    "types": "Q24@0:8@16",
+    "imp": "0x20d7c",
+    "imp_raw": 134524
+   },
+   {
+    "sel": "am_dateFromYMDString:",
+    "types": "@24@0:8@16",
+    "imp": "0x20e08",
+    "imp_raw": 134664
+   },
+   {
+    "sel": "am_ymdStringForDate:",
+    "types": "@24@0:8@16",
+    "imp": "0x20ef0",
+    "imp_raw": 134896
+   },
+   {
+    "sel": "am_daysSinceAnchorForConfig:date:",
+    "types": "q32@0:8@16@24",
+    "imp": "0x21008",
+    "imp_raw": 135176
+   },
+   {
+    "sel": "am_baseTextForConfig:date:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x211ac",
+    "imp_raw": 135596
+   },
+   {
+    "sel": "am_formatDate:withFormat:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x2137c",
+    "imp_raw": 136060
+   },
+   {
+    "sel": "am_weekdayStringForDate:",
+    "types": "@24@0:8@16",
+    "imp": "0x214ac",
+    "imp_raw": 136364
+   },
+   {
+    "sel": "am_contactDisplayNameForConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x21594",
+    "imp_raw": 136596
+   },
+   {
+    "sel": "am_replaceInlineFormatPlaceholdersInText:date:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x2163c",
+    "imp_raw": 136764
+   },
+   {
+    "sel": "am_expandPlaceholdersInText:config:sequenceValue:dateValue:date:",
+    "types": "@56@0:8@16@24q32q40@48",
+    "imp": "0x21924",
+    "imp_raw": 137508
+   },
+   {
+    "sel": "am_resolvedMessageForConfig:date:sequenceValue:",
+    "types": "@40@0:8@16@24q32",
+    "imp": "0x22454",
+    "imp_raw": 140372
+   },
+   {
+    "sel": "resolvedMessageForConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x22534",
+    "imp_raw": 140596
+   },
+   {
+    "sel": "resolvedMessageForConfig:forDate:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x2253c",
+    "imp_raw": 140604
+   },
+   {
+    "sel": "am_isTestConfigMessage:",
+    "types": "B24@0:8@16",
+    "imp": "0x225ec",
+    "imp_raw": 140780
+   },
+   {
+    "sel": "am_outgoingTextForConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x22688",
+    "imp_raw": 140936
+   },
+   {
+    "sel": "am_processingKeyForConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x2276c",
+    "imp_raw": 141164
+   },
+   {
+    "sel": "am_configPayloadIsValid:",
+    "types": "B24@0:8@16",
+    "imp": "0x22810",
+    "imp_raw": 141328
+   },
+   {
+    "sel": "am_clearProcessingFlagForConfig:",
+    "types": "v24@0:8@16",
+    "imp": "0x22818",
+    "imp_raw": 141336
+   },
+   {
+    "sel": "am_payloadSentTodayStoreKeyForConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x228b0",
+    "imp_raw": 141488
+   },
+   {
+    "sel": "am_markPayloadSentTodayForConfig:",
+    "types": "v24@0:8@16",
+    "imp": "0x2297c",
+    "imp_raw": 141692
+   },
+   {
+    "sel": "am_isPayloadSentTodayForConfig:",
+    "types": "B24@0:8@16",
+    "imp": "0x229e0",
+    "imp_raw": 141792
+   },
+   {
+    "sel": "am_imageSentTodayStoreKeyForConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x22a54",
+    "imp_raw": 141908
+   },
+   {
+    "sel": "am_imagePayloadSentTodayStoreKeyForConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x22b2c",
+    "imp_raw": 142124
+   },
+   {
+    "sel": "am_markImagePayloadSentTodayForConfig:",
+    "types": "v24@0:8@16",
+    "imp": "0x22bf8",
+    "imp_raw": 142328
+   },
+   {
+    "sel": "am_isImagePayloadSentTodayForConfig:",
+    "types": "B24@0:8@16",
+    "imp": "0x22c5c",
+    "imp_raw": 142428
+   },
+   {
+    "sel": "am_markAllImageSentTodayFlagsForConfig:",
+    "types": "v24@0:8@16",
+    "imp": "0x22cd0",
+    "imp_raw": 142544
+   },
+   {
+    "sel": "am_hasImageSentTodayBoolMarkForConfig:",
+    "types": "B24@0:8@16",
+    "imp": "0x22d14",
+    "imp_raw": 142612
+   },
+   {
+    "sel": "am_markImageSentTodayForConfig:",
+    "types": "v24@0:8@16",
+    "imp": "0x22dfc",
+    "imp_raw": 142844
+   },
+   {
+    "sel": "am_storedImageCoverMD5ForConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x22e60",
+    "imp_raw": 142944
+   },
+   {
+    "sel": "am_saveImageCoverMD5:forConfig:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x22f30",
+    "imp_raw": 143152
+   },
+   {
+    "sel": "am_imageCoverMD5StoreKeyForConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x22ff8",
+    "imp_raw": 143352
+   },
+   {
+    "sel": "am_clearImageSentMarksForConfig:",
+    "types": "v24@0:8@16",
+    "imp": "0x230d0",
+    "imp_raw": 143568
+   },
+   {
+    "sel": "am_isImageSentTodayForConfig:",
+    "types": "B24@0:8@16",
+    "imp": "0x23214",
+    "imp_raw": 143892
+   },
+   {
+    "sel": "am_isTodayMessage:",
+    "types": "B24@0:8@16",
+    "imp": "0x232a4",
+    "imp_raw": 144036
+   },
+   {
+    "sel": "am_isTodayImageMessageFromMe:myUserId:",
+    "types": "B32@0:8@16@24",
+    "imp": "0x23438",
+    "imp_raw": 144440
+   },
+   {
+    "sel": "am_chatHasTodayImageWithCoverMD5:forConfig:",
+    "types": "B32@0:8@16@24",
+    "imp": "0x234f0",
+    "imp_raw": 144624
+   },
+   {
+    "sel": "am_findLatestTodayImageCoverMD5FromMeForConfig:",
+    "types": "@24@0:8@16",
+    "imp": "0x236f0",
+    "imp_raw": 145136
+   },
+   {
+    "sel": "am_evaluateTodayImageSentForConfig:",
+    "types": "B24@0:8@16",
+    "imp": "0x238a4",
+    "imp_raw": 145572
+   },
+   {
+    "sel": "checkTodayImageSentForConfig:completion:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0x23ba8",
+    "imp_raw": 146344
+   },
+   {
+    "sel": "am_captureImageCoverMD5FromChatForConfig:delay:",
+    "types": "v32@0:8@16d24",
+    "imp": "0x23d34",
+    "imp_raw": 146740
+   },
+   {
+    "sel": "am_configUsesLocalImageSentMarkOnly:",
+    "types": "B24@0:8@16",
+    "imp": "0x23e74",
+    "imp_raw": 147060
+   },
+   {
+    "sel": "am_evaluateTodayTextSentForConfig:",
+    "types": "B24@0:8@16",
+    "imp": "0x23e94",
+    "imp_raw": 147092
+   },
+   {
+    "sel": "am_configHasLocalSentMarkToday:",
+    "types": "B24@0:8@16",
+    "imp": "0x24214",
+    "imp_raw": 147988
+   },
+   {
+    "sel": "am_evaluateConfigFullySentTodayForConfig:",
+    "types": "B24@0:8@16",
+    "imp": "0x24338",
+    "imp_raw": 148280
+   },
+   {
+    "sel": "checkTodayTextSentForConfig:completion:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0x24670",
+    "imp_raw": 149104
+   },
+   {
+    "sel": "am_deliverImageOnlyForConfig:shouldMarkSent:completion:",
+    "types": "v36@0:8@16B24@?28",
+    "imp": "0x24834",
+    "imp_raw": 149556
+   },
+   {
+    "sel": "am_sendConfiguredPayloadIfNeeded:completion:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0x24a88",
+    "imp_raw": 150152
+   },
+   {
+    "sel": "am_messageTypeValueFromMessage:",
+    "types": "q24@0:8@16",
+    "imp": "0x24cd0",
+    "imp_raw": 150736
+   },
+   {
+    "sel": "am_localExtDictFromMessage:",
+    "types": "@24@0:8@16",
+    "imp": "0x24d98",
+    "imp_raw": 150936
+   },
+   {
+    "sel": "am_imageContentDictFromMessage:",
+    "types": "@24@0:8@16",
+    "imp": "0x24f0c",
+    "imp_raw": 151308
+   },
+   {
+    "sel": "am_md5HexForData:",
+    "types": "@24@0:8@16",
+    "imp": "0x25160",
+    "imp_raw": 151904
+   },
+   {
+    "sel": "am_normalizedMD5String:",
+    "types": "@24@0:8@16",
+    "imp": "0x2525c",
+    "imp_raw": 152156
+   },
+   {
+    "sel": "am_extractImageMD5FromMessage:",
+    "types": "@24@0:8@16",
+    "imp": "0x25320",
+    "imp_raw": 152352
+   },
+   {
+    "sel": "am_isDouyinImageMessage:",
+    "types": "B24@0:8@16",
+    "imp": "0x25630",
+    "imp_raw": 153136
+   },
+   {
+    "sel": "am_isImageHistoryMessage:",
+    "types": "B24@0:8@16",
+    "imp": "0x25658",
+    "imp_raw": 153176
+   },
+   {
+    "sel": "am_imageMessageMatchesConfig:config:",
+    "types": "B32@0:8@16@24",
+    "imp": "0x256fc",
+    "imp_raw": 153340
+   },
+   {
+    "sel": "am_messageMatchesConfigPayload:config:fromMe:",
+    "types": "B36@0:8@16@24B32",
+    "imp": "0x257f8",
+    "imp_raw": 153592
+   },
+   {
+    "sel": "am_textMessageMatchesConfigPayload:config:",
+    "types": "B32@0:8@16@24",
+    "imp": "0x258d0",
+    "imp_raw": 153808
+   },
+   {
+    "sel": "am_buildLocalAssetWithImage:imageData:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x25abc",
+    "imp_raw": 154300
+   },
+   {
+    "sel": "am_fillAttachmentBinaryPayload:imageData:tmpPath:md5:",
+    "types": "v48@0:8@16@24@32@40",
+    "imp": "0x25ddc",
+    "imp_raw": 155100
+   },
+   {
+    "sel": "am_buildEncryptedImageContentWithImage:md5:fromGallery:",
+    "types": "@36@0:8@16@24B32",
+    "imp": "0x26090",
+    "imp_raw": 155792
+   },
+   {
+    "sel": "am_ensureEncryptedImageContent:image:md5:",
+    "types": "v40@0:8@16@24@32",
+    "imp": "0x262a4",
+    "imp_raw": 156324
+   },
+   {
+    "sel": "am_buildOfficialMediaSendContextWithLocalAsset:image:imageData:conversationId:originMD5:",
+    "types": "@56@0:8@16@24@32@40@48",
+    "imp": "0x264b8",
+    "imp_raw": 156856
+   },
+   {
+    "sel": "am_resolveConversationObjectForId:",
+    "types": "@24@0:8@16",
+    "imp": "0x267ec",
+    "imp_raw": 157676
+   },
+   {
+    "sel": "am_classRespondingToMediaSendInputWithImage",
+    "types": "#16@0:8",
+    "imp": "0x2695c",
+    "imp_raw": 158044
+   },
+   {
+    "sel": "am_isMediaSendInputContext:",
+    "types": "B24@0:8@16",
+    "imp": "0x26aec",
+    "imp_raw": 158444
+   },
+   {
+    "sel": "am_finalizeAttachmentObject:image:imageData:tmpPath:md5:conversationId:",
+    "types": "v64@0:8@16@24@32@40@48@56",
+    "imp": "0x26bfc",
+    "imp_raw": 158716
+   },
+   {
+    "sel": "am_activateSerialFlow:tag:",
+    "types": "B32@0:8@16@24",
+    "imp": "0x272a0",
+    "imp_raw": 160416
+   },
+   {
+    "sel": "am_dispatchMediaSendContext:conversationId:",
+    "types": "B32@0:8@16@24",
+    "imp": "0x2763c",
+    "imp_raw": 161340
+   },
+   {
+    "sel": "am_sendViaAttachmentObjectWithLocalAsset:image:imageData:conversationId:originMD5:tmpPath:",
+    "types": "B64@0:8@16@24@32@40@48@56",
+    "imp": "0x27bfc",
+    "imp_raw": 162812
+   },
+   {
+    "sel": "am_sendLocalAssetDirect:image:imageData:conversationId:originMD5:tmpPath:",
+    "types": "B64@0:8@16@24@32@40@48@56",
+    "imp": "0x2817c",
+    "imp_raw": 164220
+   },
+   {
+    "sel": "am_sendSandboxPathImage:imageData:image:conversationId:",
+    "types": "B48@0:8@16@24@32@40",
+    "imp": "0x283dc",
+    "imp_raw": 164828
+   },
+   {
+    "sel": "am_sendAttachmentObject:conversationId:imageData:tmpPath:",
+    "types": "B48@0:8@16@24@32@40",
+    "imp": "0x28688",
+    "imp_raw": 165512
+   },
+   {
+    "sel": "am_sendAssetsViaOfficialController:conversationId:originMD5:imageData:tmpPath:imagePath:config:completeOnce:",
+    "types": "v80@0:8@16@24@32@40@48@56@64@?72",
+    "imp": "0x28c2c",
+    "imp_raw": 166956
+   },
+   {
+    "sel": "am_sendImageForConfig:completion:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0x29680",
+    "imp_raw": 169600
+   },
+   {
+    "sel": "am_sendImageLegacyForConfig:conversationId:imagePath:imageData:",
+    "types": "B48@0:8@16@24@32@40",
+    "imp": "0x29f5c",
+    "imp_raw": 171868
+   },
+   {
+    "sel": "am_sendTextForConfig:",
+    "types": "B24@0:8@16",
+    "imp": "0x2a04c",
+    "imp_raw": 172108
+   },
+   {
+    "sel": "am_deliverConfiguredPayload:shouldMarkSent:completion:",
+    "types": "v36@0:8@16B24@?28",
+    "imp": "0x2a6a0",
+    "imp_raw": 173728
+   },
+   {
+    "sel": "sendMessageToUser:",
+    "types": "v24@0:8@16",
+    "imp": "0x2addc",
+    "imp_raw": 175580
+   },
+   {
+    "sel": "sendMessageViaTemplate:",
+    "types": "v24@0:8@16",
+    "imp": "0x2ade0",
+    "imp_raw": 175584
+   },
+   {
+    "sel": "performActualMessageSending:",
+    "types": "v24@0:8@16",
+    "imp": "0x2aef8",
+    "imp_raw": 175864
+   },
+   {
+    "sel": "continueSendMessageViaTemplate:",
+    "types": "v24@0:8@16",
+    "imp": "0x2af98",
+    "imp_raw": 176024
+   },
+   {
+    "sel": "tryAsyncSendMessage:messageModel:config:",
+    "types": "v40@0:8@16@24@32",
+    "imp": "0x2b038",
+    "imp_raw": 176184
+   },
+   {
+    "sel": "sendMessageViaURLScheme:",
+    "types": "v24@0:8@16",
+    "imp": "0x2b368",
+    "imp_raw": 177000
+   },
+   {
+    "sel": "continueSendMessageViaURLScheme:",
+    "types": "v24@0:8@16",
+    "imp": "0x2b36c",
+    "imp_raw": 177004
+   },
+   {
+    "sel": "sendMessageViaNotification:",
+    "types": "v24@0:8@16",
+    "imp": "0x2b700",
+    "imp_raw": 177920
+   },
+   {
+    "sel": "continueSendMessageViaNotification:",
+    "types": "v24@0:8@16",
+    "imp": "0x2b7e4",
+    "imp_raw": 178148
+   },
+   {
+    "sel": "performSecondaryCheckAndSend:",
+    "types": "v24@0:8@16",
+    "imp": "0x2b9b8",
+    "imp_raw": 178616
+   },
+   {
+    "sel": "getSendHistory",
+    "types": "@16@0:8",
+    "imp": "0x2bbcc",
+    "imp_raw": 179148
+   },
+   {
+    "sel": "extractMessageInfo:",
+    "types": "@24@0:8@16",
+    "imp": "0x2bebc",
+    "imp_raw": 179900
+   },
+   {
+    "sel": "formatTime:",
+    "types": "@24@0:8@16",
+    "imp": "0x2c2d4",
+    "imp_raw": 180948
+   },
+   {
+    "sel": "checkTodayMessageHistoryForUserId:message:completion:",
+    "types": "v40@0:8@16@24@?32",
+    "imp": "0x2c34c",
+    "imp_raw": 181068
+   },
+   {
+    "sel": "checkTodayMessages:targetMessage:completion:",
+    "types": "B40@0:8@16@24@?32",
+    "imp": "0x2ca54",
+    "imp_raw": 182868
+   },
+   {
+    "sel": "am_isMessage:fromMyUserId:determinable:",
+    "types": "B40@0:8@16@24^B32",
+    "imp": "0x2cd88",
+    "imp_raw": 183688
+   },
+   {
+    "sel": "checkTodaySendStateForUserId:message:completion:",
+    "types": "v40@0:8@16@24@?32",
+    "imp": "0x2d1ec",
+    "imp_raw": 184812
+   },
+   {
+    "sel": "checkTodaySendStateForConfig:completion:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0x2d71c",
+    "imp_raw": 186140
+   },
+   {
+    "sel": "am_clearLocalSentMarksForConfig:",
+    "types": "v24@0:8@16",
+    "imp": "0x2dd60",
+    "imp_raw": 187744
+   },
+   {
+    "sel": "am_resendConfigsFromDiagnose:",
+    "types": "v24@0:8@16",
+    "imp": "0x2de5c",
+    "imp_raw": 187996
+   },
+   {
+    "sel": "verifyAndCorrectTodaySendForConfig:allowResend:",
+    "types": "v28@0:8@16B24",
+    "imp": "0x2dfa8",
+    "imp_raw": 188328
+   },
+   {
+    "sel": "diagnoseTodaySendStatusWithCompletion:",
+    "types": "v24@0:8@?16",
+    "imp": "0x2e2c4",
+    "imp_raw": 189124
+   },
+   {
+    "sel": "diagnoseTodaySendStatusWithResend:completion:",
+    "types": "v28@0:8B16@?20",
+    "imp": "0x2e2d0",
+    "imp_raw": 189136
+   },
+   {
+    "sel": "diagnoseTodaySendStatusWithResendOptions:completion:",
+    "types": "v32@0:8Q16@?24",
+    "imp": "0x2e2d8",
+    "imp_raw": 189144
+   },
+   {
+    "sel": "verifyMessageSent:",
+    "types": "v24@0:8@16",
+    "imp": "0x2ed10",
+    "imp_raw": 191760
+   },
+   {
+    "sel": "getMyUserId",
+    "types": "@16@0:8",
+    "imp": "0x2ef18",
+    "imp_raw": 192280
+   },
+   {
+    "sel": "findAndValidateConversationIdForUser:completion:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0x2f0f8",
+    "imp_raw": 192760
+   },
+   {
+    "sel": "validateSingleConversationId:completion:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0x2fb70",
+    "imp_raw": 195440
+   },
+   {
+    "sel": "validateConversationIds:completion:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0x2ff0c",
+    "imp_raw": 196364
+   },
+   {
+    "sel": "extractDisplayNameFromMessages:",
+    "types": "@24@0:8@16",
+    "imp": "0x30558",
+    "imp_raw": 197976
+   },
+   {
+    "sel": "findUserDirectly:completion:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0x308e4",
+    "imp_raw": 198884
+   },
+   {
+    "sel": "findUserInFriendList:completion:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0x31a44",
+    "imp_raw": 203332
+   },
+   {
+    "sel": "searchUserInList:userInput:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x323e0",
+    "imp_raw": 205792
+   },
+   {
+    "sel": "smartAddConfigWithUserInput:username:message:completion:",
+    "types": "v48@0:8@16@24@32@?40",
+    "imp": "0x328b0",
+    "imp_raw": 207024
+   },
+   {
+    "sel": "isMessageFromMe:",
+    "types": "B24@0:8@16",
+    "imp": "0x32b58",
+    "imp_raw": 207704
+   },
+   {
+    "sel": "checkMessageDetails:",
+    "types": "v24@0:8@16",
+    "imp": "0x32bec",
+    "imp_raw": 207852
+   },
+   {
+    "sel": "isInNoSendTimePeriod",
+    "types": "B16@0:8",
+    "imp": "0x32cf8",
+    "imp_raw": 208120
+   },
+   {
+    "sel": "isUserProcessing:message:",
+    "types": "B32@0:8@16@24",
+    "imp": "0x32fd0",
+    "imp_raw": 208848
+   },
+   {
+    "sel": "markUserProcessing:message:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x330d4",
+    "imp_raw": 209108
+   },
+   {
+    "sel": "markUserProcessingComplete:message:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x33178",
+    "imp_raw": 209272
+   },
+   {
+    "sel": "continueSearchInFriendList:completion:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0x3321c",
+    "imp_raw": 209436
+   },
+   {
+    "sel": "isConfigBelongsToCurrentUser:currentUserId:",
+    "types": "B32@0:8@16@24",
+    "imp": "0x33634",
+    "imp_raw": 210484
+   },
+   {
+    "sel": "am_chatDaysForPeerUser:uid:myUserId:",
+    "types": "q40@0:8@16@24@32",
+    "imp": "0x33720",
+    "imp_raw": 210720
+   },
+   {
+    "sel": "am_firstConfigContainingUid:",
+    "types": "@24@0:8@16",
+    "imp": "0x33dc4",
+    "imp_raw": 212420
+   },
+   {
+    "sel": "am_copyableConversationIdFromRawId:",
+    "types": "@24@0:8@16",
+    "imp": "0x33f2c",
+    "imp_raw": 212780
+   },
+   {
+    "sel": "isUserAlreadyConfigured:",
+    "types": "B24@0:8@16",
+    "imp": "0x34044",
+    "imp_raw": 213060
+   },
+   {
+    "sel": "am_isFollowedByMeForUserObject:",
+    "types": "B24@0:8@16",
+    "imp": "0x341ac",
+    "imp_raw": 213420
+   },
+   {
+    "sel": "am_localUserWithUid:",
+    "types": "@24@0:8@16",
+    "imp": "0x34298",
+    "imp_raw": 213656
+   },
+   {
+    "sel": "am_syncCheckFollowsUid:",
+    "types": "B24@0:8@16",
+    "imp": "0x344e0",
+    "imp_raw": 214240
+   },
+   {
+    "sel": "am_topViewControllerForAlert",
+    "types": "@16@0:8",
+    "imp": "0x34528",
+    "imp_raw": 214312
+   },
+   {
+    "sel": "openPetFeedRequiredFollowPageInDouyin",
+    "types": "v16@0:8",
+    "imp": "0x348bc",
+    "imp_raw": 215228
+   },
+   {
+    "sel": "checkFollowsRequiredPetFeedAccountWithCompletion:",
+    "types": "v24@0:8@?16",
+    "imp": "0x34a44",
+    "imp_raw": 215620
+   },
+   {
+    "sel": "am_fetchFollowUserFallbackForUid:userDBManager:resolve:",
+    "types": "v40@0:8@16@24@?32",
+    "imp": "0x34e9c",
+    "imp_raw": 216732
+   },
+   {
+    "sel": "am_fetchFollowUserWithIDFallbackForUid:userDBManager:resolve:",
+    "types": "v40@0:8@16@24@?32",
+    "imp": "0x35020",
+    "imp_raw": 217120
+   },
+   {
+    "sel": "requirePetFeedFollowFromViewController:completion:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0x351dc",
+    "imp_raw": 217564
+   },
+   {
+    "sel": "am_finalizeMutualFriendsFromContactList:completion:",
+    "types": "v32@0:8@16@?24",
+    "imp": "0x355fc",
+    "imp_raw": 218620
+   },
+   {
+    "sel": "getAllMutualFriendsWithCompletion:",
+    "types": "v24@0:8@?16",
+    "imp": "0x36370",
+    "imp_raw": 222064
+   },
+   {
+    "sel": "addSelectedFriendsConfigs:defaultMessage:completion:",
+    "types": "v40@0:8@16@24@?32",
+    "imp": "0x37200",
+    "imp_raw": 225792
+   },
+   {
+    "sel": "startPendingDataTimer",
+    "types": "v16@0:8",
+    "imp": "0x38004",
+    "imp_raw": 229380
+   },
+   {
+    "sel": "stopPendingDataTimer",
+    "types": "v16@0:8",
+    "imp": "0x38070",
+    "imp_raw": 229488
+   },
+   {
+    "sel": "checkPendingMutualFriendsData",
+    "types": "v16@0:8",
+    "imp": "0x380ac",
+    "imp_raw": 229548
+   },
+   {
+    "sel": "consumePendingMutualFriendsSelectionIfNeeded",
+    "types": "v16@0:8",
+    "imp": "0x380b0",
+    "imp_raw": 229552
+   },
+   {
+    "sel": "configs",
+    "types": "@16@0:8",
+    "imp": "0x38644",
+    "imp_raw": 230980
+   },
+   {
+    "sel": "setConfigs:",
+    "types": "v24@0:8@16",
+    "imp": "0x3864c",
+    "imp_raw": 230988
+   },
+   {
+    "sel": "todaySentUserIds",
+    "types": "@16@0:8",
+    "imp": "0x38658",
+    "imp_raw": 231000
+   },
+   {
+    "sel": "setTodaySentUserIds:",
+    "types": "v24@0:8@16",
+    "imp": "0x38660",
+    "imp_raw": 231008
+   },
+   {
+    "sel": "lastCheckDate",
+    "types": "@16@0:8",
+    "imp": "0x3866c",
+    "imp_raw": 231020
+   },
+   {
+    "sel": "setLastCheckDate:",
+    "types": "v24@0:8@16",
+    "imp": "0x38674",
+    "imp_raw": 231028
+   },
+   {
+    "sel": "sentTimestamps",
+    "types": "@16@0:8",
+    "imp": "0x38680",
+    "imp_raw": 231040
+   },
+   {
+    "sel": "setSentTimestamps:",
+    "types": "v24@0:8@16",
+    "imp": "0x38688",
+    "imp_raw": 231048
+   },
+   {
+    "sel": "logFilePath",
+    "types": "@16@0:8",
+    "imp": "0x38694",
+    "imp_raw": 231060
+   },
+   {
+    "sel": "setLogFilePath:",
+    "types": "v24@0:8@16",
+    "imp": "0x3869c",
+    "imp_raw": 231068
+   },
+   {
+    "sel": "processingConfigs",
+    "types": "@16@0:8",
+    "imp": "0x386a8",
+    "imp_raw": 231080
+   },
+   {
+    "sel": "setProcessingConfigs:",
+    "types": "v24@0:8@16",
+    "imp": "0x386b0",
+    "imp_raw": 231088
+   },
+   {
+    "sel": "processingQueue",
+    "types": "@16@0:8",
+    "imp": "0x386bc",
+    "imp_raw": 231100
+   },
+   {
+    "sel": "setProcessingQueue:",
+    "types": "v24@0:8@16",
+    "imp": "0x386c4",
+    "imp_raw": 231108
+   },
+   {
+    "sel": "md5ProbeLogQueue",
+    "types": "@16@0:8",
+    "imp": "0x386d0",
+    "imp_raw": 231120
+   },
+   {
+    "sel": "setMd5ProbeLogQueue:",
+    "types": "v24@0:8@16",
+    "imp": "0x386d8",
+    "imp_raw": 231128
+   },
+   {
+    "sel": "pendingDataTimer",
+    "types": "@16@0:8",
+    "imp": "0x386e4",
+    "imp_raw": 231140
+   },
+   {
+    "sel": "setPendingDataTimer:",
+    "types": "v24@0:8@16",
+    "imp": "0x386ec",
+    "imp_raw": 231148
+   },
+   {
+    "sel": "am_mutualFriendsConsumeBusy",
+    "types": "B16@0:8",
+    "imp": "0x386f8",
+    "imp_raw": 231160
+   },
+   {
+    "sel": "setAm_mutualFriendsConsumeBusy:",
+    "types": "v20@0:8B16",
+    "imp": "0x38700",
+    "imp_raw": 231168
+   },
+   {
+    "sel": "am_managerProcessingInFlight",
+    "types": "B16@0:8",
+    "imp": "0x38708",
+    "imp_raw": 231176
+   },
+   {
+    "sel": "setAm_managerProcessingInFlight:",
+    "types": "v20@0:8B16",
+    "imp": "0x38710",
+    "imp_raw": 231184
+   },
+   {
+    "sel": "am_autoSendRetryGeneration",
+    "types": "Q16@0:8",
+    "imp": "0x38718",
+    "imp_raw": 231192
+   },
+   {
+    "sel": "setAm_autoSendRetryGeneration:",
+    "types": "v24@0:8Q16",
+    "imp": "0x38720",
+    "imp_raw": 231200
+   },
+   {
+    "sel": "am_lastAutoSendScheduleTime",
+    "types": "d16@0:8",
+    "imp": "0x38728",
+    "imp_raw": 231208
+   },
+   {
+    "sel": "setAm_lastAutoSendScheduleTime:",
+    "types": "v24@0:8d16",
+    "imp": "0x38730",
+    "imp_raw": 231216
+   },
+   {
+    "sel": "am_didShowAllSentSummaryToastThisSession",
+    "types": "B16@0:8",
+    "imp": "0x38738",
+    "imp_raw": 231224
+   },
+   {
+    "sel": "setAm_didShowAllSentSummaryToastThisSession:",
+    "types": "v20@0:8B16",
+    "imp": "0x38740",
+    "imp_raw": 231232
+   },
+   {
+    "sel": "am_midnightDeferGeneration",
+    "types": "Q16@0:8",
+    "imp": "0x38748",
+    "imp_raw": 231240
+   },
+   {
+    "sel": "setAm_midnightDeferGeneration:",
+    "types": "v24@0:8Q16",
+    "imp": "0x38750",
+    "imp_raw": 231248
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x38758",
+    "imp_raw": 231256
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe80a8",
+  "data": "0xdd7d0",
+  "name": "AutoMessageSettingsStore",
+  "flags": "0x184",
+  "instance_size": 32,
+  "methods": [
+   {
+    "sel": "am_syncOnStoreQueue:",
+    "types": "v24@0:8@?16",
+    "imp": "0x38850",
+    "imp_raw": 231504
+   },
+   {
+    "sel": "initPrivate",
+    "types": "@16@0:8",
+    "imp": "0x3891c",
+    "imp_raw": 231708
+   },
+   {
+    "sel": "prepareFileURL",
+    "types": "v16@0:8",
+    "imp": "0x38a14",
+    "imp_raw": 231956
+   },
+   {
+    "sel": "loadRootFromDisk",
+    "types": "v16@0:8",
+    "imp": "0x38b1c",
+    "imp_raw": 232220
+   },
+   {
+    "sel": "persistLocked",
+    "types": "v16@0:8",
+    "imp": "0x38b8c",
+    "imp_raw": 232332
+   },
+   {
+    "sel": "migrateFromUserDefaultsIfNeededLocked",
+    "types": "v16@0:8",
+    "imp": "0x38bfc",
+    "imp_raw": 232444
+   },
+   {
+    "sel": "removeMigratedKeysFromUserDefaults:dynamicKeys:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x39550",
+    "imp_raw": 234832
+   },
+   {
+    "sel": "boolForKey:defaultIfMissing:",
+    "types": "B28@0:8@16B24",
+    "imp": "0x397b4",
+    "imp_raw": 235444
+   },
+   {
+    "sel": "setBool:forKey:",
+    "types": "v28@0:8B16@20",
+    "imp": "0x398e8",
+    "imp_raw": 235752
+   },
+   {
+    "sel": "integerForKey:defaultIfMissing:",
+    "types": "q32@0:8@16q24",
+    "imp": "0x399c4",
+    "imp_raw": 235972
+   },
+   {
+    "sel": "setInteger:forKey:",
+    "types": "v32@0:8q16@24",
+    "imp": "0x39ae8",
+    "imp_raw": 236264
+   },
+   {
+    "sel": "objectExistsForKey:",
+    "types": "B24@0:8@16",
+    "imp": "0x39bcc",
+    "imp_raw": 236492
+   },
+   {
+    "sel": "stringForKey:",
+    "types": "@24@0:8@16",
+    "imp": "0x39cc8",
+    "imp_raw": 236744
+   },
+   {
+    "sel": "setString:forKey:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x39e40",
+    "imp_raw": 237120
+   },
+   {
+    "sel": "dataForKey:",
+    "types": "@24@0:8@16",
+    "imp": "0x39f38",
+    "imp_raw": 237368
+   },
+   {
+    "sel": "setData:forKey:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x3a07c",
+    "imp_raw": 237692
+   },
+   {
+    "sel": "arrayForKey:",
+    "types": "@24@0:8@16",
+    "imp": "0x3a174",
+    "imp_raw": 237940
+   },
+   {
+    "sel": "setArray:forKey:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x3a2d4",
+    "imp_raw": 238292
+   },
+   {
+    "sel": "dictionaryForKey:",
+    "types": "@24@0:8@16",
+    "imp": "0x3a3cc",
+    "imp_raw": 238540
+   },
+   {
+    "sel": "setDictionary:forKey:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x3a52c",
+    "imp_raw": 238892
+   },
+   {
+    "sel": "mutableBucketLocked:",
+    "types": "@24@0:8@16",
+    "imp": "0x3a624",
+    "imp_raw": 239140
+   },
+   {
+    "sel": "saveBucketLocked:forKey:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x3a69c",
+    "imp_raw": 239260
+   },
+   {
+    "sel": "boolForBucket:innerKey:",
+    "types": "B32@0:8@16@24",
+    "imp": "0x3a6c4",
+    "imp_raw": 239300
+   },
+   {
+    "sel": "setBool:forBucket:innerKey:",
+    "types": "v36@0:8B16@20@28",
+    "imp": "0x3a83c",
+    "imp_raw": 239676
+   },
+   {
+    "sel": "stringForBucket:innerKey:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x3a97c",
+    "imp_raw": 239996
+   },
+   {
+    "sel": "setString:forBucket:innerKey:",
+    "types": "v40@0:8@16@24@32",
+    "imp": "0x3ab38",
+    "imp_raw": 240440
+   },
+   {
+    "sel": "removeInnerKey:fromBucket:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x3ace8",
+    "imp_raw": 240872
+   },
+   {
+    "sel": "clearBucket:",
+    "types": "v24@0:8@16",
+    "imp": "0x3ae28",
+    "imp_raw": 241192
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x3aeec",
+    "imp_raw": 241388
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe80f8",
+  "data": "0xdd900",
+  "name": "AutoMessageCell",
+  "flags": "0x184",
+  "instance_size": 32,
+  "methods": [
+   {
+    "sel": "initWithStyle:reuseIdentifier:",
+    "types": "@32@0:8q16@24",
+    "imp": "0x3af28",
+    "imp_raw": 241448
+   },
+   {
+    "sel": "setupUI",
+    "types": "v16@0:8",
+    "imp": "0x3af7c",
+    "imp_raw": 241532
+   },
+   {
+    "sel": "configureWithConfig:",
+    "types": "v24@0:8@16",
+    "imp": "0x3b0a0",
+    "imp_raw": 241824
+   },
+   {
+    "sel": "switchValueChanged:",
+    "types": "v24@0:8@16",
+    "imp": "0x3b3a0",
+    "imp_raw": 242592
+   },
+   {
+    "sel": "config",
+    "types": "@16@0:8",
+    "imp": "0x3b424",
+    "imp_raw": 242724
+   },
+   {
+    "sel": "setConfig:",
+    "types": "v24@0:8@16",
+    "imp": "0x3b434",
+    "imp_raw": 242740
+   },
+   {
+    "sel": "onToggleEnabled",
+    "types": "@?16@0:8",
+    "imp": "0x3b448",
+    "imp_raw": 242760
+   },
+   {
+    "sel": "setOnToggleEnabled:",
+    "types": "v24@0:8@?16",
+    "imp": "0x3b458",
+    "imp_raw": 242776
+   },
+   {
+    "sel": "onDelete",
+    "types": "@?16@0:8",
+    "imp": "0x3b464",
+    "imp_raw": 242788
+   },
+   {
+    "sel": "setOnDelete:",
+    "types": "v24@0:8@?16",
+    "imp": "0x3b474",
+    "imp_raw": 242804
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x3b480",
+    "imp_raw": 242816
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8148",
+  "data": "0xde798",
+  "name": "AutoMessageSettingView",
+  "flags": "0x184",
+  "instance_size": 32,
+  "methods": [
+   {
+    "sel": "init",
+    "types": "@16@0:8",
+    "imp": "0x3b768",
+    "imp_raw": 243560
+   },
+   {
+    "sel": "dealloc",
+    "types": "v16@0:8",
+    "imp": "0x3b924",
+    "imp_raw": 244004
+   },
+   {
+    "sel": "setupUI",
+    "types": "v16@0:8",
+    "imp": "0x3b98c",
+    "imp_raw": 244108
+   },
+   {
+    "sel": "setupConstraints:titleLabel:helpButton:buttonContainer:addButton:testButton:flameButton:closeButton:",
+    "types": "v80@0:8@16@24@32@40@48@56@64@72",
+    "imp": "0x3c344",
+    "imp_raw": 246596
+   },
+   {
+    "sel": "show",
+    "types": "v16@0:8",
+    "imp": "0x3d5c8",
+    "imp_raw": 251336
+   },
+   {
+    "sel": "hide",
+    "types": "v16@0:8",
+    "imp": "0x3d970",
+    "imp_raw": 252272
+   },
+   {
+    "sel": "loadConfigs",
+    "types": "v16@0:8",
+    "imp": "0x3da74",
+    "imp_raw": 252532
+   },
+   {
+    "sel": "showHelpDialog",
+    "types": "v16@0:8",
+    "imp": "0x3dc38",
+    "imp_raw": 252984
+   },
+   {
+    "sel": "showAddConfigDialog",
+    "types": "v16@0:8",
+    "imp": "0x3dc60",
+    "imp_raw": 253024
+   },
+   {
+    "sel": "showEditConfigDialog:atIndex:",
+    "types": "v32@0:8@16q24",
+    "imp": "0x3e088",
+    "imp_raw": 254088
+   },
+   {
+    "sel": "topViewController",
+    "types": "@16@0:8",
+    "imp": "0x3e588",
+    "imp_raw": 255368
+   },
+   {
+    "sel": "numberOfSectionsInTableView:",
+    "types": "q24@0:8@16",
+    "imp": "0x3e81c",
+    "imp_raw": 256028
+   },
+   {
+    "sel": "tableView:numberOfRowsInSection:",
+    "types": "q32@0:8@16q24",
+    "imp": "0x3e838",
+    "imp_raw": 256056
+   },
+   {
+    "sel": "tableView:cellForRowAtIndexPath:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x3e94c",
+    "imp_raw": 256332
+   },
+   {
+    "sel": "tableView:didSelectRowAtIndexPath:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x3ef60",
+    "imp_raw": 257888
+   },
+   {
+    "sel": "tableView:canEditRowAtIndexPath:",
+    "types": "B32@0:8@16@24",
+    "imp": "0x3f210",
+    "imp_raw": 258576
+   },
+   {
+    "sel": "tableView:commitEditingStyle:forRowAtIndexPath:",
+    "types": "v40@0:8@16q24@32",
+    "imp": "0x3f218",
+    "imp_raw": 258584
+   },
+   {
+    "sel": "tableView:titleForDeleteConfirmationButtonForRowAtIndexPath:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x3f49c",
+    "imp_raw": 259228
+   },
+   {
+    "sel": "addConfigButtonTapped",
+    "types": "v16@0:8",
+    "imp": "0x3f4a8",
+    "imp_raw": 259240
+   },
+   {
+    "sel": "testSendButtonTapped",
+    "types": "v16@0:8",
+    "imp": "0x3f4ac",
+    "imp_raw": 259244
+   },
+   {
+    "sel": "testSendMessage:",
+    "types": "v24@0:8@16",
+    "imp": "0x3f7b8",
+    "imp_raw": 260024
+   },
+   {
+    "sel": "closeButtonTapped",
+    "types": "v16@0:8",
+    "imp": "0x3f990",
+    "imp_raw": 260496
+   },
+   {
+    "sel": "am_retainForMutualFriendsPick",
+    "types": "v16@0:8",
+    "imp": "0x3f994",
+    "imp_raw": 260500
+   },
+   {
+    "sel": "am_releaseMutualFriendsPick",
+    "types": "v16@0:8",
+    "imp": "0x3f9a8",
+    "imp_raw": 260520
+   },
+   {
+    "sel": "mutualFriendsButtonTapped",
+    "types": "v16@0:8",
+    "imp": "0x3f9bc",
+    "imp_raw": 260540
+   },
+   {
+    "sel": "showMutualFriendsSelection:",
+    "types": "v24@0:8@16",
+    "imp": "0x3fe1c",
+    "imp_raw": 261660
+   },
+   {
+    "sel": "handleMutualFriendsDataStored:",
+    "types": "v24@0:8@16",
+    "imp": "0x3fe28",
+    "imp_raw": 261672
+   },
+   {
+    "sel": "handleMutualFriendsAddedSuccessfully:",
+    "types": "v24@0:8@16",
+    "imp": "0x3ff30",
+    "imp_raw": 261936
+   },
+   {
+    "sel": "processStoredMutualFriendsData",
+    "types": "v16@0:8",
+    "imp": "0x40008",
+    "imp_raw": 262152
+   },
+   {
+    "sel": "handleMutualFriendsDidSelect:",
+    "types": "v24@0:8@16",
+    "imp": "0x40068",
+    "imp_raw": 262248
+   },
+   {
+    "sel": "handleMutualFriendsDidCancel",
+    "types": "v16@0:8",
+    "imp": "0x40704",
+    "imp_raw": 263940
+   },
+   {
+    "sel": "removeNotificationObservers",
+    "types": "v16@0:8",
+    "imp": "0x407b4",
+    "imp_raw": 264116
+   },
+   {
+    "sel": "showFlameFriendsList:",
+    "types": "v24@0:8@16",
+    "imp": "0x40838",
+    "imp_raw": 264248
+   },
+   {
+    "sel": "addSelectedFriendsConfigs:",
+    "types": "v24@0:8@16",
+    "imp": "0x40aa4",
+    "imp_raw": 264868
+   },
+   {
+    "sel": "getCurrentTopViewController",
+    "types": "@16@0:8",
+    "imp": "0x40d00",
+    "imp_raw": 265472
+   },
+   {
+    "sel": "showNoSendTimeSettings",
+    "types": "v16@0:8",
+    "imp": "0x410b0",
+    "imp_raw": 266416
+   },
+   {
+    "sel": "addNoSendTime",
+    "types": "v16@0:8",
+    "imp": "0x41f94",
+    "imp_raw": 270228
+   },
+   {
+    "sel": "addNoSendTimeButtonTapped:",
+    "types": "v24@0:8@16",
+    "imp": "0x42510",
+    "imp_raw": 271632
+   },
+   {
+    "sel": "showEditNoSendTimeDialog:startHour:endHour:",
+    "types": "v40@0:8q16q24q32",
+    "imp": "0x4253c",
+    "imp_raw": 271676
+   },
+   {
+    "sel": "closeNoSendTimeButtonTapped:",
+    "types": "v24@0:8@16",
+    "imp": "0x42acc",
+    "imp_raw": 273100
+   },
+   {
+    "sel": "closeNoSendTimeSettings:",
+    "types": "v24@0:8@16",
+    "imp": "0x42c04",
+    "imp_raw": 273412
+   },
+   {
+    "sel": "showQuickAddConfigDialogWithUserId:",
+    "types": "v24@0:8@16",
+    "imp": "0x42cf8",
+    "imp_raw": 273656
+   },
+   {
+    "sel": "noSendTimeSwitchChanged:",
+    "types": "v24@0:8@16",
+    "imp": "0x43044",
+    "imp_raw": 274500
+   },
+   {
+    "sel": "containerView",
+    "types": "@16@0:8",
+    "imp": "0x433e8",
+    "imp_raw": 275432
+   },
+   {
+    "sel": "setContainerView:",
+    "types": "v24@0:8@16",
+    "imp": "0x433f8",
+    "imp_raw": 275448
+   },
+   {
+    "sel": "tableView",
+    "types": "@16@0:8",
+    "imp": "0x4340c",
+    "imp_raw": 275468
+   },
+   {
+    "sel": "setTableView:",
+    "types": "v24@0:8@16",
+    "imp": "0x4341c",
+    "imp_raw": 275484
+   },
+   {
+    "sel": "configs",
+    "types": "@16@0:8",
+    "imp": "0x43430",
+    "imp_raw": 275504
+   },
+   {
+    "sel": "setConfigs:",
+    "types": "v24@0:8@16",
+    "imp": "0x43440",
+    "imp_raw": 275520
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x43454",
+    "imp_raw": 275540
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8198",
+  "data": "0xdec28",
+  "name": "AutoMessageConfigDetailView",
+  "flags": "0x184",
+  "instance_size": 176,
+  "methods": [
+   {
+    "sel": "setupUI",
+    "types": "v16@0:8",
+    "imp": "0x437a8",
+    "imp_raw": 276392
+   },
+   {
+    "sel": "sectionLabel:",
+    "types": "@24@0:8@16",
+    "imp": "0x463a8",
+    "imp_raw": 287656
+   },
+   {
+    "sel": "formatPresetButton:format:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x46404",
+    "imp_raw": 287748
+   },
+   {
+    "sel": "tokenChipButton:token:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x4657c",
+    "imp_raw": 288124
+   },
+   {
+    "sel": "tokenChipRow:",
+    "types": "@24@0:8@16",
+    "imp": "0x46728",
+    "imp_raw": 288552
+   },
+   {
+    "sel": "tokenChipTapped:",
+    "types": "v24@0:8@16",
+    "imp": "0x46970",
+    "imp_raw": 289136
+   },
+   {
+    "sel": "insertTokenIntoMessageView:",
+    "types": "v24@0:8@16",
+    "imp": "0x469bc",
+    "imp_raw": 289212
+   },
+   {
+    "sel": "formatPresetTapped:",
+    "types": "v24@0:8@16",
+    "imp": "0x46aec",
+    "imp_raw": 289516
+   },
+   {
+    "sel": "dismissKeyboard",
+    "types": "v16@0:8",
+    "imp": "0x46b64",
+    "imp_raw": 289636
+   },
+   {
+    "sel": "reloadFromConfig",
+    "types": "v16@0:8",
+    "imp": "0x46b6c",
+    "imp_raw": 289644
+   },
+   {
+    "sel": "textModeChanged",
+    "types": "v16@0:8",
+    "imp": "0x46eec",
+    "imp_raw": 290540
+   },
+   {
+    "sel": "templateMetaChanged",
+    "types": "v16@0:8",
+    "imp": "0x46f58",
+    "imp_raw": 290648
+   },
+   {
+    "sel": "messageTextChanged",
+    "types": "v16@0:8",
+    "imp": "0x46f5c",
+    "imp_raw": 290652
+   },
+   {
+    "sel": "applyTemplateFieldsToConfig",
+    "types": "v16@0:8",
+    "imp": "0x46f60",
+    "imp_raw": 290656
+   },
+   {
+    "sel": "updateTextPreview",
+    "types": "v16@0:8",
+    "imp": "0x47180",
+    "imp_raw": 291200
+   },
+   {
+    "sel": "refreshPreview",
+    "types": "v16@0:8",
+    "imp": "0x47534",
+    "imp_raw": 292148
+   },
+   {
+    "sel": "modeChanged",
+    "types": "v16@0:8",
+    "imp": "0x477f4",
+    "imp_raw": 292852
+   },
+   {
+    "sel": "updateModeUI",
+    "types": "v16@0:8",
+    "imp": "0x47860",
+    "imp_raw": 292960
+   },
+   {
+    "sel": "pickImage",
+    "types": "v16@0:8",
+    "imp": "0x478f8",
+    "imp_raw": 293112
+   },
+   {
+    "sel": "clearImage",
+    "types": "v16@0:8",
+    "imp": "0x47bbc",
+    "imp_raw": 293820
+   },
+   {
+    "sel": "applyFieldsToConfig",
+    "types": "B16@0:8",
+    "imp": "0x47cf4",
+    "imp_raw": 294132
+   },
+   {
+    "sel": "saveConfig",
+    "types": "v16@0:8",
+    "imp": "0x48074",
+    "imp_raw": 295028
+   },
+   {
+    "sel": "testSend",
+    "types": "v16@0:8",
+    "imp": "0x481ac",
+    "imp_raw": 295340
+   },
+   {
+    "sel": "present",
+    "types": "v16@0:8",
+    "imp": "0x48514",
+    "imp_raw": 296212
+   },
+   {
+    "sel": "dismiss",
+    "types": "v16@0:8",
+    "imp": "0x48664",
+    "imp_raw": 296548
+   },
+   {
+    "sel": "config",
+    "types": "@16@0:8",
+    "imp": "0x487d4",
+    "imp_raw": 296916
+   },
+   {
+    "sel": "setConfig:",
+    "types": "v24@0:8@16",
+    "imp": "0x487e4",
+    "imp_raw": 296932
+   },
+   {
+    "sel": "onUpdated",
+    "types": "@?16@0:8",
+    "imp": "0x487f8",
+    "imp_raw": 296952
+   },
+   {
+    "sel": "setOnUpdated:",
+    "types": "v24@0:8@?16",
+    "imp": "0x48808",
+    "imp_raw": 296968
+   },
+   {
+    "sel": "cardView",
+    "types": "@16@0:8",
+    "imp": "0x48814",
+    "imp_raw": 296980
+   },
+   {
+    "sel": "setCardView:",
+    "types": "v24@0:8@16",
+    "imp": "0x48824",
+    "imp_raw": 296996
+   },
+   {
+    "sel": "scrollView",
+    "types": "@16@0:8",
+    "imp": "0x48838",
+    "imp_raw": 297016
+   },
+   {
+    "sel": "setScrollView:",
+    "types": "v24@0:8@16",
+    "imp": "0x48848",
+    "imp_raw": 297032
+   },
+   {
+    "sel": "stackView",
+    "types": "@16@0:8",
+    "imp": "0x4885c",
+    "imp_raw": 297052
+   },
+   {
+    "sel": "setStackView:",
+    "types": "v24@0:8@16",
+    "imp": "0x4886c",
+    "imp_raw": 297068
+   },
+   {
+    "sel": "userIdLabel",
+    "types": "@16@0:8",
+    "imp": "0x48880",
+    "imp_raw": 297088
+   },
+   {
+    "sel": "setUserIdLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x48890",
+    "imp_raw": 297104
+   },
+   {
+    "sel": "usernameField",
+    "types": "@16@0:8",
+    "imp": "0x488a4",
+    "imp_raw": 297124
+   },
+   {
+    "sel": "setUsernameField:",
+    "types": "v24@0:8@16",
+    "imp": "0x488b4",
+    "imp_raw": 297140
+   },
+   {
+    "sel": "messageView",
+    "types": "@16@0:8",
+    "imp": "0x488c8",
+    "imp_raw": 297160
+   },
+   {
+    "sel": "setMessageView:",
+    "types": "v24@0:8@16",
+    "imp": "0x488d8",
+    "imp_raw": 297176
+   },
+   {
+    "sel": "textModeControl",
+    "types": "@16@0:8",
+    "imp": "0x488ec",
+    "imp_raw": 297196
+   },
+   {
+    "sel": "setTextModeControl:",
+    "types": "v24@0:8@16",
+    "imp": "0x488fc",
+    "imp_raw": 297212
+   },
+   {
+    "sel": "sequenceStartField",
+    "types": "@16@0:8",
+    "imp": "0x48910",
+    "imp_raw": 297232
+   },
+   {
+    "sel": "setSequenceStartField:",
+    "types": "v24@0:8@16",
+    "imp": "0x48920",
+    "imp_raw": 297248
+   },
+   {
+    "sel": "dateAnchorField",
+    "types": "@16@0:8",
+    "imp": "0x48934",
+    "imp_raw": 297268
+   },
+   {
+    "sel": "setDateAnchorField:",
+    "types": "v24@0:8@16",
+    "imp": "0x48944",
+    "imp_raw": 297284
+   },
+   {
+    "sel": "dateTimeFormatField",
+    "types": "@16@0:8",
+    "imp": "0x48958",
+    "imp_raw": 297304
+   },
+   {
+    "sel": "setDateTimeFormatField:",
+    "types": "v24@0:8@16",
+    "imp": "0x48968",
+    "imp_raw": 297320
+   },
+   {
+    "sel": "templateHelpLabel",
+    "types": "@16@0:8",
+    "imp": "0x4897c",
+    "imp_raw": 297340
+   },
+   {
+    "sel": "setTemplateHelpLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x4898c",
+    "imp_raw": 297356
+   },
+   {
+    "sel": "previewLabel",
+    "types": "@16@0:8",
+    "imp": "0x489a0",
+    "imp_raw": 297376
+   },
+   {
+    "sel": "setPreviewLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x489b0",
+    "imp_raw": 297392
+   },
+   {
+    "sel": "modeControl",
+    "types": "@16@0:8",
+    "imp": "0x489c4",
+    "imp_raw": 297412
+   },
+   {
+    "sel": "setModeControl:",
+    "types": "v24@0:8@16",
+    "imp": "0x489d4",
+    "imp_raw": 297428
+   },
+   {
+    "sel": "textSectionStack",
+    "types": "@16@0:8",
+    "imp": "0x489e8",
+    "imp_raw": 297448
+   },
+   {
+    "sel": "setTextSectionStack:",
+    "types": "v24@0:8@16",
+    "imp": "0x489f8",
+    "imp_raw": 297464
+   },
+   {
+    "sel": "imageSectionStack",
+    "types": "@16@0:8",
+    "imp": "0x48a0c",
+    "imp_raw": 297484
+   },
+   {
+    "sel": "setImageSectionStack:",
+    "types": "v24@0:8@16",
+    "imp": "0x48a1c",
+    "imp_raw": 297500
+   },
+   {
+    "sel": "previewView",
+    "types": "@16@0:8",
+    "imp": "0x48a30",
+    "imp_raw": 297520
+   },
+   {
+    "sel": "setPreviewView:",
+    "types": "v24@0:8@16",
+    "imp": "0x48a40",
+    "imp_raw": 297536
+   },
+   {
+    "sel": "imageMetaLabel",
+    "types": "@16@0:8",
+    "imp": "0x48a54",
+    "imp_raw": 297556
+   },
+   {
+    "sel": "setImageMetaLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x48a64",
+    "imp_raw": 297572
+   },
+   {
+    "sel": "pendingImage",
+    "types": "@16@0:8",
+    "imp": "0x48a78",
+    "imp_raw": 297592
+   },
+   {
+    "sel": "setPendingImage:",
+    "types": "v24@0:8@16",
+    "imp": "0x48a88",
+    "imp_raw": 297608
+   },
+   {
+    "sel": "imageDirty",
+    "types": "B16@0:8",
+    "imp": "0x48a9c",
+    "imp_raw": 297628
+   },
+   {
+    "sel": "setImageDirty:",
+    "types": "v20@0:8B16",
+    "imp": "0x48aac",
+    "imp_raw": 297644
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x48abc",
+    "imp_raw": 297660
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe81e8",
+  "data": "0xdef38",
+  "name": "PetFeedFriendConfigDetailView",
+  "flags": "0x184",
+  "instance_size": 112,
+  "methods": [
+   {
+    "sel": "setupUI",
+    "types": "v16@0:8",
+    "imp": "0x48d5c",
+    "imp_raw": 298332
+   },
+   {
+    "sel": "sectionLabel:",
+    "types": "@24@0:8@16",
+    "imp": "0x4a504",
+    "imp_raw": 304388
+   },
+   {
+    "sel": "valueLabel:",
+    "types": "@24@0:8@16",
+    "imp": "0x4a59c",
+    "imp_raw": 304540
+   },
+   {
+    "sel": "switchRowWithTitle:switchControl:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x4a640",
+    "imp_raw": 304704
+   },
+   {
+    "sel": "rowButtonWithTitle:valueLabel:action:",
+    "types": "@40@0:8@16@24:32",
+    "imp": "0x4aa54",
+    "imp_raw": 305748
+   },
+   {
+    "sel": "presentingHostViewController",
+    "types": "@16@0:8",
+    "imp": "0x4b19c",
+    "imp_raw": 307612
+   },
+   {
+    "sel": "friendConfig",
+    "types": "@16@0:8",
+    "imp": "0x4b24c",
+    "imp_raw": 307788
+   },
+   {
+    "sel": "updateFriendConfig:",
+    "types": "v24@0:8@?16",
+    "imp": "0x4b358",
+    "imp_raw": 308056
+   },
+   {
+    "sel": "globalFrequencyMode",
+    "types": "@16@0:8",
+    "imp": "0x4b618",
+    "imp_raw": 308760
+   },
+   {
+    "sel": "globalFrequencyLabel",
+    "types": "@16@0:8",
+    "imp": "0x4b68c",
+    "imp_raw": 308876
+   },
+   {
+    "sel": "effectiveFrequencyMode",
+    "types": "@16@0:8",
+    "imp": "0x4b6ec",
+    "imp_raw": 308972
+   },
+   {
+    "sel": "isDailyEffectiveFrequency",
+    "types": "B16@0:8",
+    "imp": "0x4b768",
+    "imp_raw": 309096
+   },
+   {
+    "sel": "frequencySegmentIndexForConfig",
+    "types": "q16@0:8",
+    "imp": "0x4b7ac",
+    "imp_raw": 309164
+   },
+   {
+    "sel": "reloadFrequencySection",
+    "types": "v16@0:8",
+    "imp": "0x4b888",
+    "imp_raw": 309384
+   },
+   {
+    "sel": "reloadAfterFeedMsgSection",
+    "types": "v16@0:8",
+    "imp": "0x4ba04",
+    "imp_raw": 309764
+   },
+   {
+    "sel": "reloadFromStore",
+    "types": "v16@0:8",
+    "imp": "0x4bc88",
+    "imp_raw": 310408
+   },
+   {
+    "sel": "frequencyChanged",
+    "types": "v16@0:8",
+    "imp": "0x4bef0",
+    "imp_raw": 311024
+   },
+   {
+    "sel": "afterFeedMsgSwitchChanged:",
+    "types": "v24@0:8@16",
+    "imp": "0x4c00c",
+    "imp_raw": 311308
+   },
+   {
+    "sel": "pickPrimaryFood",
+    "types": "v16@0:8",
+    "imp": "0x4c120",
+    "imp_raw": 311584
+   },
+   {
+    "sel": "pickBackupFood",
+    "types": "v16@0:8",
+    "imp": "0x4c134",
+    "imp_raw": 311604
+   },
+   {
+    "sel": "pickFoodForConfigKey:title:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x4c148",
+    "imp_raw": 311624
+   },
+   {
+    "sel": "editAfterFeedMsg",
+    "types": "v16@0:8",
+    "imp": "0x4c908",
+    "imp_raw": 313608
+   },
+   {
+    "sel": "clearAllSettings",
+    "types": "v16@0:8",
+    "imp": "0x4cbd0",
+    "imp_raw": 314320
+   },
+   {
+    "sel": "dismissKeyboard",
+    "types": "v16@0:8",
+    "imp": "0x4cc90",
+    "imp_raw": 314512
+   },
+   {
+    "sel": "present",
+    "types": "v16@0:8",
+    "imp": "0x4cc98",
+    "imp_raw": 314520
+   },
+   {
+    "sel": "dismiss",
+    "types": "v16@0:8",
+    "imp": "0x4ce18",
+    "imp_raw": 314904
+   },
+   {
+    "sel": "uid",
+    "types": "@16@0:8",
+    "imp": "0x4cf1c",
+    "imp_raw": 315164
+   },
+   {
+    "sel": "setUid:",
+    "types": "v24@0:8@16",
+    "imp": "0x4cf2c",
+    "imp_raw": 315180
+   },
+   {
+    "sel": "displayName",
+    "types": "@16@0:8",
+    "imp": "0x4cf38",
+    "imp_raw": 315192
+   },
+   {
+    "sel": "setDisplayName:",
+    "types": "v24@0:8@16",
+    "imp": "0x4cf48",
+    "imp_raw": 315208
+   },
+   {
+    "sel": "onUpdated",
+    "types": "@?16@0:8",
+    "imp": "0x4cf54",
+    "imp_raw": 315220
+   },
+   {
+    "sel": "setOnUpdated:",
+    "types": "v24@0:8@?16",
+    "imp": "0x4cf64",
+    "imp_raw": 315236
+   },
+   {
+    "sel": "cardView",
+    "types": "@16@0:8",
+    "imp": "0x4cf70",
+    "imp_raw": 315248
+   },
+   {
+    "sel": "setCardView:",
+    "types": "v24@0:8@16",
+    "imp": "0x4cf80",
+    "imp_raw": 315264
+   },
+   {
+    "sel": "scrollView",
+    "types": "@16@0:8",
+    "imp": "0x4cf94",
+    "imp_raw": 315284
+   },
+   {
+    "sel": "setScrollView:",
+    "types": "v24@0:8@16",
+    "imp": "0x4cfa4",
+    "imp_raw": 315300
+   },
+   {
+    "sel": "stackView",
+    "types": "@16@0:8",
+    "imp": "0x4cfb8",
+    "imp_raw": 315320
+   },
+   {
+    "sel": "setStackView:",
+    "types": "v24@0:8@16",
+    "imp": "0x4cfc8",
+    "imp_raw": 315336
+   },
+   {
+    "sel": "frequencyHintLabel",
+    "types": "@16@0:8",
+    "imp": "0x4cfdc",
+    "imp_raw": 315356
+   },
+   {
+    "sel": "setFrequencyHintLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x4cfec",
+    "imp_raw": 315372
+   },
+   {
+    "sel": "frequencyControl",
+    "types": "@16@0:8",
+    "imp": "0x4d000",
+    "imp_raw": 315392
+   },
+   {
+    "sel": "setFrequencyControl:",
+    "types": "v24@0:8@16",
+    "imp": "0x4d010",
+    "imp_raw": 315408
+   },
+   {
+    "sel": "primaryFoodValueLabel",
+    "types": "@16@0:8",
+    "imp": "0x4d024",
+    "imp_raw": 315428
+   },
+   {
+    "sel": "setPrimaryFoodValueLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x4d034",
+    "imp_raw": 315444
+   },
+   {
+    "sel": "backupFoodValueLabel",
+    "types": "@16@0:8",
+    "imp": "0x4d048",
+    "imp_raw": 315464
+   },
+   {
+    "sel": "setBackupFoodValueLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x4d058",
+    "imp_raw": 315480
+   },
+   {
+    "sel": "afterFeedMsgSwitch",
+    "types": "@16@0:8",
+    "imp": "0x4d06c",
+    "imp_raw": 315500
+   },
+   {
+    "sel": "setAfterFeedMsgSwitch:",
+    "types": "v24@0:8@16",
+    "imp": "0x4d07c",
+    "imp_raw": 315516
+   },
+   {
+    "sel": "afterFeedMsgContentRow",
+    "types": "@16@0:8",
+    "imp": "0x4d090",
+    "imp_raw": 315536
+   },
+   {
+    "sel": "setAfterFeedMsgContentRow:",
+    "types": "v24@0:8@16",
+    "imp": "0x4d0a0",
+    "imp_raw": 315552
+   },
+   {
+    "sel": "afterFeedMsgValueLabel",
+    "types": "@16@0:8",
+    "imp": "0x4d0b4",
+    "imp_raw": 315572
+   },
+   {
+    "sel": "setAfterFeedMsgValueLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x4d0c4",
+    "imp_raw": 315588
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x4d0d8",
+    "imp_raw": 315608
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8238",
+  "data": "0xdf038",
+  "name": "AutoMessageToast",
+  "flags": "0x184",
+  "instance_size": 24,
+  "methods": [
+   {
+    "sel": "init",
+    "types": "@16@0:8",
+    "imp": "0x4d260",
+    "imp_raw": 316000
+   },
+   {
+    "sel": "addToastToQueue:type:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x4d3e4",
+    "imp_raw": 316388
+   },
+   {
+    "sel": "processToastQueue",
+    "types": "v16@0:8",
+    "imp": "0x4d58c",
+    "imp_raw": 316812
+   },
+   {
+    "sel": "am_addStatusIconToView:type:accentColor:",
+    "types": "v40@0:8@16@24@32",
+    "imp": "0x4d864",
+    "imp_raw": 317540
+   },
+   {
+    "sel": "showToastWithInfo:",
+    "types": "v24@0:8@16",
+    "imp": "0x4dba0",
+    "imp_raw": 318368
+   },
+   {
+    "sel": "getKeyWindow",
+    "types": "@16@0:8",
+    "imp": "0x4e934",
+    "imp_raw": 321844
+   },
+   {
+    "sel": "toastQueue",
+    "types": "@16@0:8",
+    "imp": "0x4ebb4",
+    "imp_raw": 322484
+   },
+   {
+    "sel": "setToastQueue:",
+    "types": "v24@0:8@16",
+    "imp": "0x4ebbc",
+    "imp_raw": 322492
+   },
+   {
+    "sel": "isShowingToast",
+    "types": "B16@0:8",
+    "imp": "0x4ebc8",
+    "imp_raw": 322504
+   },
+   {
+    "sel": "setIsShowingToast:",
+    "types": "v20@0:8B16",
+    "imp": "0x4ebd0",
+    "imp_raw": 322512
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x4ebd8",
+    "imp_raw": 322520
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe82b0",
+  "data": "0xdf0c8",
+  "name": "AutoMessageGlassUI",
+  "flags": "0x80",
+  "instance_size": 8,
+  "methods": [],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8300",
+  "data": "0xdf578",
+  "name": "AutoMessageBackupPickerDelegate",
+  "flags": "0x184",
+  "instance_size": 24,
+  "methods": [
+   {
+    "sel": "documentPicker:didPickDocumentsAtURLs:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x51c70",
+    "imp_raw": 334960
+   },
+   {
+    "sel": "documentPickerWasCancelled:",
+    "types": "v24@0:8@16",
+    "imp": "0x51d18",
+    "imp_raw": 335128
+   },
+   {
+    "sel": "cleanupTempFile",
+    "types": "v16@0:8",
+    "imp": "0x51d1c",
+    "imp_raw": 335132
+   },
+   {
+    "sel": "completionBlock",
+    "types": "@?16@0:8",
+    "imp": "0x51e4c",
+    "imp_raw": 335436
+   },
+   {
+    "sel": "setCompletionBlock:",
+    "types": "v24@0:8@?16",
+    "imp": "0x51e54",
+    "imp_raw": 335444
+   },
+   {
+    "sel": "tempFilePath",
+    "types": "@16@0:8",
+    "imp": "0x51e5c",
+    "imp_raw": 335452
+   },
+   {
+    "sel": "setTempFilePath:",
+    "types": "v24@0:8@16",
+    "imp": "0x51e64",
+    "imp_raw": 335460
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x51e6c",
+    "imp_raw": 335468
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8350",
+  "data": "0xdfae0",
+  "name": "AutoMessageImagePickerDelegate",
+  "flags": "0x184",
+  "instance_size": 16,
+  "methods": [
+   {
+    "sel": "imagePickerController:didFinishPickingMediaWithInfo:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x51e9c",
+    "imp_raw": 335516
+   },
+   {
+    "sel": "imagePickerControllerDidCancel:",
+    "types": "v24@0:8@16",
+    "imp": "0x51f50",
+    "imp_raw": 335696
+   },
+   {
+    "sel": "completionBlock",
+    "types": "@?16@0:8",
+    "imp": "0x51fd8",
+    "imp_raw": 335832
+   },
+   {
+    "sel": "setCompletionBlock:",
+    "types": "v24@0:8@?16",
+    "imp": "0x51fe0",
+    "imp_raw": 335840
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x51fe8",
+    "imp_raw": 335848
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe83a0",
+  "data": "0xdfb70",
+  "name": "AutoMessageBottomAlertView",
+  "flags": "0x80",
+  "instance_size": 8,
+  "methods": [],
+  "ivars": []
+ },
+ {
+  "addr": "0xe83c8",
+  "data": "0xe02c0",
+  "name": "AutoMessageCustomInputView",
+  "flags": "0x184",
+  "instance_size": 112,
+  "methods": [
+   {
+    "sel": "initWithTitle:message:defaultText:placeholder:",
+    "types": "@48@0:8@16@24@32@40",
+    "imp": "0x5279c",
+    "imp_raw": 337820
+   },
+   {
+    "sel": "initWithTitle:message:defaultText:placeholder:confirmTitle:",
+    "types": "@56@0:8@16@24@32@40@48",
+    "imp": "0x527a4",
+    "imp_raw": 337828
+   },
+   {
+    "sel": "dealloc",
+    "types": "v16@0:8",
+    "imp": "0x53a04",
+    "imp_raw": 342532
+   },
+   {
+    "sel": "backgroundTapped:",
+    "types": "v24@0:8@16",
+    "imp": "0x53a6c",
+    "imp_raw": 342636
+   },
+   {
+    "sel": "contentBackgroundTapped",
+    "types": "v16@0:8",
+    "imp": "0x53afc",
+    "imp_raw": 342780
+   },
+   {
+    "sel": "keyboardWillShow:",
+    "types": "v24@0:8@16",
+    "imp": "0x53b04",
+    "imp_raw": 342788
+   },
+   {
+    "sel": "keyboardWillHide:",
+    "types": "v24@0:8@16",
+    "imp": "0x53cf8",
+    "imp_raw": 343288
+   },
+   {
+    "sel": "show",
+    "types": "v16@0:8",
+    "imp": "0x53e28",
+    "imp_raw": 343592
+   },
+   {
+    "sel": "dismiss",
+    "types": "v16@0:8",
+    "imp": "0x53f9c",
+    "imp_raw": 343964
+   },
+   {
+    "sel": "confirmTapped",
+    "types": "v16@0:8",
+    "imp": "0x540ec",
+    "imp_raw": 344300
+   },
+   {
+    "sel": "cancelTapped",
+    "types": "v16@0:8",
+    "imp": "0x54198",
+    "imp_raw": 344472
+   },
+   {
+    "sel": "textFieldShouldReturn:",
+    "types": "B24@0:8@16",
+    "imp": "0x541f4",
+    "imp_raw": 344564
+   },
+   {
+    "sel": "onConfirm",
+    "types": "@?16@0:8",
+    "imp": "0x5420c",
+    "imp_raw": 344588
+   },
+   {
+    "sel": "setOnConfirm:",
+    "types": "v24@0:8@?16",
+    "imp": "0x5421c",
+    "imp_raw": 344604
+   },
+   {
+    "sel": "onCancel",
+    "types": "@?16@0:8",
+    "imp": "0x54228",
+    "imp_raw": 344616
+   },
+   {
+    "sel": "setOnCancel:",
+    "types": "v24@0:8@?16",
+    "imp": "0x54238",
+    "imp_raw": 344632
+   },
+   {
+    "sel": "blurView",
+    "types": "@16@0:8",
+    "imp": "0x54244",
+    "imp_raw": 344644
+   },
+   {
+    "sel": "setBlurView:",
+    "types": "v24@0:8@16",
+    "imp": "0x54254",
+    "imp_raw": 344660
+   },
+   {
+    "sel": "contentView",
+    "types": "@16@0:8",
+    "imp": "0x54268",
+    "imp_raw": 344680
+   },
+   {
+    "sel": "setContentView:",
+    "types": "v24@0:8@16",
+    "imp": "0x54278",
+    "imp_raw": 344696
+   },
+   {
+    "sel": "titleLabel",
+    "types": "@16@0:8",
+    "imp": "0x5428c",
+    "imp_raw": 344716
+   },
+   {
+    "sel": "setTitleLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x5429c",
+    "imp_raw": 344732
+   },
+   {
+    "sel": "messageLabel",
+    "types": "@16@0:8",
+    "imp": "0x542b0",
+    "imp_raw": 344752
+   },
+   {
+    "sel": "setMessageLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x542c0",
+    "imp_raw": 344768
+   },
+   {
+    "sel": "inputTextField",
+    "types": "@16@0:8",
+    "imp": "0x542d4",
+    "imp_raw": 344788
+   },
+   {
+    "sel": "setInputTextField:",
+    "types": "v24@0:8@16",
+    "imp": "0x542e4",
+    "imp_raw": 344804
+   },
+   {
+    "sel": "confirmButton",
+    "types": "@16@0:8",
+    "imp": "0x542f8",
+    "imp_raw": 344824
+   },
+   {
+    "sel": "setConfirmButton:",
+    "types": "v24@0:8@16",
+    "imp": "0x54308",
+    "imp_raw": 344840
+   },
+   {
+    "sel": "cancelButton",
+    "types": "@16@0:8",
+    "imp": "0x5431c",
+    "imp_raw": 344860
+   },
+   {
+    "sel": "setCancelButton:",
+    "types": "v24@0:8@16",
+    "imp": "0x5432c",
+    "imp_raw": 344876
+   },
+   {
+    "sel": "restingFrame",
+    "types": "{CGRect={CGPoint=dd}{CGSize=dd}}16@0:8",
+    "imp": "0x54340",
+    "imp_raw": 344896
+   },
+   {
+    "sel": "setRestingFrame:",
+    "types": "v48@0:8{CGRect={CGPoint=dd}{CGSize=dd}}16",
+    "imp": "0x54358",
+    "imp_raw": 344920
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x54370",
+    "imp_raw": 344944
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8418",
+  "data": "0xe03c0",
+  "name": "AutoMessageDialogAction",
+  "flags": "0x184",
+  "instance_size": 24,
+  "methods": [
+   {
+    "sel": "title",
+    "types": "@16@0:8",
+    "imp": "0x544d0",
+    "imp_raw": 345296
+   },
+   {
+    "sel": "handler",
+    "types": "@?16@0:8",
+    "imp": "0x544d8",
+    "imp_raw": 345304
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x544e0",
+    "imp_raw": 345312
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8468",
+  "data": "0xe05e0",
+  "name": "AutoMessageAboutDialogView",
+  "flags": "0x184",
+  "instance_size": 72,
+  "methods": [
+   {
+    "sel": "initWithTitle:message:actions:confirmTitle:",
+    "types": "@48@0:8@16@24@32@40",
+    "imp": "0x54510",
+    "imp_raw": 345360
+   },
+   {
+    "sel": "backgroundTapped:",
+    "types": "v24@0:8@16",
+    "imp": "0x554cc",
+    "imp_raw": 349388
+   },
+   {
+    "sel": "actionTapped:",
+    "types": "v24@0:8@16",
+    "imp": "0x556b0",
+    "imp_raw": 349872
+   },
+   {
+    "sel": "show",
+    "types": "v16@0:8",
+    "imp": "0x5578c",
+    "imp_raw": 350092
+   },
+   {
+    "sel": "dismiss",
+    "types": "v16@0:8",
+    "imp": "0x558ac",
+    "imp_raw": 350380
+   },
+   {
+    "sel": "confirmTapped",
+    "types": "v16@0:8",
+    "imp": "0x559ec",
+    "imp_raw": 350700
+   },
+   {
+    "sel": "onConfirm",
+    "types": "@?16@0:8",
+    "imp": "0x55a48",
+    "imp_raw": 350792
+   },
+   {
+    "sel": "setOnConfirm:",
+    "types": "v24@0:8@?16",
+    "imp": "0x55a58",
+    "imp_raw": 350808
+   },
+   {
+    "sel": "blurView",
+    "types": "@16@0:8",
+    "imp": "0x55a64",
+    "imp_raw": 350820
+   },
+   {
+    "sel": "setBlurView:",
+    "types": "v24@0:8@16",
+    "imp": "0x55a74",
+    "imp_raw": 350836
+   },
+   {
+    "sel": "contentView",
+    "types": "@16@0:8",
+    "imp": "0x55a88",
+    "imp_raw": 350856
+   },
+   {
+    "sel": "setContentView:",
+    "types": "v24@0:8@16",
+    "imp": "0x55a98",
+    "imp_raw": 350872
+   },
+   {
+    "sel": "titleLabel",
+    "types": "@16@0:8",
+    "imp": "0x55aac",
+    "imp_raw": 350892
+   },
+   {
+    "sel": "setTitleLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x55abc",
+    "imp_raw": 350908
+   },
+   {
+    "sel": "messageTextView",
+    "types": "@16@0:8",
+    "imp": "0x55ad0",
+    "imp_raw": 350928
+   },
+   {
+    "sel": "setMessageTextView:",
+    "types": "v24@0:8@16",
+    "imp": "0x55ae0",
+    "imp_raw": 350944
+   },
+   {
+    "sel": "confirmButton",
+    "types": "@16@0:8",
+    "imp": "0x55af4",
+    "imp_raw": 350964
+   },
+   {
+    "sel": "setConfirmButton:",
+    "types": "v24@0:8@16",
+    "imp": "0x55b04",
+    "imp_raw": 350980
+   },
+   {
+    "sel": "confirmTitle",
+    "types": "@16@0:8",
+    "imp": "0x55b18",
+    "imp_raw": 351000
+   },
+   {
+    "sel": "setConfirmTitle:",
+    "types": "v24@0:8@16",
+    "imp": "0x55b28",
+    "imp_raw": 351016
+   },
+   {
+    "sel": "dialogActions",
+    "types": "@16@0:8",
+    "imp": "0x55b34",
+    "imp_raw": 351028
+   },
+   {
+    "sel": "setDialogActions:",
+    "types": "v24@0:8@16",
+    "imp": "0x55b44",
+    "imp_raw": 351044
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x55b50",
+    "imp_raw": 351056
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe84b8",
+  "data": "0xe0710",
+  "name": "AutoMessageSheetAction",
+  "flags": "0x184",
+  "instance_size": 32,
+  "methods": [
+   {
+    "sel": "title",
+    "types": "@16@0:8",
+    "imp": "0x55cbc",
+    "imp_raw": 351420
+   },
+   {
+    "sel": "handler",
+    "types": "@?16@0:8",
+    "imp": "0x55cc4",
+    "imp_raw": 351428
+   },
+   {
+    "sel": "destructive",
+    "types": "B16@0:8",
+    "imp": "0x55ccc",
+    "imp_raw": 351436
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x55cd4",
+    "imp_raw": 351444
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8530",
+  "data": "0xe07a0",
+  "name": "AutoMessageActionSheetView",
+  "flags": "0x80",
+  "instance_size": 8,
+  "methods": [],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8558",
+  "data": "0xe08d0",
+  "name": "AutoMessageFormFieldSpec",
+  "flags": "0x184",
+  "instance_size": 32,
+  "methods": [
+   {
+    "sel": "placeholder",
+    "types": "@16@0:8",
+    "imp": "0x576c0",
+    "imp_raw": 358080
+   },
+   {
+    "sel": "setPlaceholder:",
+    "types": "v24@0:8@16",
+    "imp": "0x576c8",
+    "imp_raw": 358088
+   },
+   {
+    "sel": "defaultText",
+    "types": "@16@0:8",
+    "imp": "0x576d0",
+    "imp_raw": 358096
+   },
+   {
+    "sel": "setDefaultText:",
+    "types": "v24@0:8@16",
+    "imp": "0x576d8",
+    "imp_raw": 358104
+   },
+   {
+    "sel": "keyboardType",
+    "types": "q16@0:8",
+    "imp": "0x576e0",
+    "imp_raw": 358112
+   },
+   {
+    "sel": "setKeyboardType:",
+    "types": "v24@0:8q16",
+    "imp": "0x576e8",
+    "imp_raw": 358120
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x576f0",
+    "imp_raw": 358128
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe85a8",
+  "data": "0xe1020",
+  "name": "AutoMessageFormInputView",
+  "flags": "0x184",
+  "instance_size": 112,
+  "methods": [
+   {
+    "sel": "initWithTitle:message:fields:confirmTitle:",
+    "types": "@48@0:8@16@24@32@40",
+    "imp": "0x57720",
+    "imp_raw": 358176
+   },
+   {
+    "sel": "dealloc",
+    "types": "v16@0:8",
+    "imp": "0x58a30",
+    "imp_raw": 363056
+   },
+   {
+    "sel": "backgroundTapped:",
+    "types": "v24@0:8@16",
+    "imp": "0x58a98",
+    "imp_raw": 363160
+   },
+   {
+    "sel": "contentBackgroundTapped",
+    "types": "v16@0:8",
+    "imp": "0x58b28",
+    "imp_raw": 363304
+   },
+   {
+    "sel": "keyboardWillShow:",
+    "types": "v24@0:8@16",
+    "imp": "0x58b30",
+    "imp_raw": 363312
+   },
+   {
+    "sel": "keyboardWillHide:",
+    "types": "v24@0:8@16",
+    "imp": "0x58d24",
+    "imp_raw": 363812
+   },
+   {
+    "sel": "show",
+    "types": "v16@0:8",
+    "imp": "0x58e54",
+    "imp_raw": 364116
+   },
+   {
+    "sel": "dismiss",
+    "types": "v16@0:8",
+    "imp": "0x58fe0",
+    "imp_raw": 364512
+   },
+   {
+    "sel": "confirmTapped",
+    "types": "v16@0:8",
+    "imp": "0x59130",
+    "imp_raw": 364848
+   },
+   {
+    "sel": "cancelTapped",
+    "types": "v16@0:8",
+    "imp": "0x592cc",
+    "imp_raw": 365260
+   },
+   {
+    "sel": "textFieldShouldReturn:",
+    "types": "B24@0:8@16",
+    "imp": "0x59328",
+    "imp_raw": 365352
+   },
+   {
+    "sel": "onConfirm",
+    "types": "@?16@0:8",
+    "imp": "0x59410",
+    "imp_raw": 365584
+   },
+   {
+    "sel": "setOnConfirm:",
+    "types": "v24@0:8@?16",
+    "imp": "0x59420",
+    "imp_raw": 365600
+   },
+   {
+    "sel": "onCancel",
+    "types": "@?16@0:8",
+    "imp": "0x5942c",
+    "imp_raw": 365612
+   },
+   {
+    "sel": "setOnCancel:",
+    "types": "v24@0:8@?16",
+    "imp": "0x5943c",
+    "imp_raw": 365628
+   },
+   {
+    "sel": "blurView",
+    "types": "@16@0:8",
+    "imp": "0x59448",
+    "imp_raw": 365640
+   },
+   {
+    "sel": "setBlurView:",
+    "types": "v24@0:8@16",
+    "imp": "0x59458",
+    "imp_raw": 365656
+   },
+   {
+    "sel": "contentView",
+    "types": "@16@0:8",
+    "imp": "0x5946c",
+    "imp_raw": 365676
+   },
+   {
+    "sel": "setContentView:",
+    "types": "v24@0:8@16",
+    "imp": "0x5947c",
+    "imp_raw": 365692
+   },
+   {
+    "sel": "titleLabel",
+    "types": "@16@0:8",
+    "imp": "0x59490",
+    "imp_raw": 365712
+   },
+   {
+    "sel": "setTitleLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x594a0",
+    "imp_raw": 365728
+   },
+   {
+    "sel": "messageLabel",
+    "types": "@16@0:8",
+    "imp": "0x594b4",
+    "imp_raw": 365748
+   },
+   {
+    "sel": "setMessageLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x594c4",
+    "imp_raw": 365764
+   },
+   {
+    "sel": "inputFields",
+    "types": "@16@0:8",
+    "imp": "0x594d8",
+    "imp_raw": 365784
+   },
+   {
+    "sel": "setInputFields:",
+    "types": "v24@0:8@16",
+    "imp": "0x594e8",
+    "imp_raw": 365800
+   },
+   {
+    "sel": "confirmButton",
+    "types": "@16@0:8",
+    "imp": "0x594fc",
+    "imp_raw": 365820
+   },
+   {
+    "sel": "setConfirmButton:",
+    "types": "v24@0:8@16",
+    "imp": "0x5950c",
+    "imp_raw": 365836
+   },
+   {
+    "sel": "cancelButton",
+    "types": "@16@0:8",
+    "imp": "0x59520",
+    "imp_raw": 365856
+   },
+   {
+    "sel": "setCancelButton:",
+    "types": "v24@0:8@16",
+    "imp": "0x59530",
+    "imp_raw": 365872
+   },
+   {
+    "sel": "restingFrame",
+    "types": "{CGRect={CGPoint=dd}{CGSize=dd}}16@0:8",
+    "imp": "0x59544",
+    "imp_raw": 365892
+   },
+   {
+    "sel": "setRestingFrame:",
+    "types": "v48@0:8{CGRect={CGPoint=dd}{CGSize=dd}}16",
+    "imp": "0x5955c",
+    "imp_raw": 365916
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x59574",
+    "imp_raw": 365940
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe85f8",
+  "data": "0xe2380",
+  "name": "MutualFriendsSelectionView",
+  "flags": "0x184",
+  "instance_size": 160,
+  "methods": [
+   {
+    "sel": "initWithFriends:",
+    "types": "@24@0:8@16",
+    "imp": "0x59640",
+    "imp_raw": 366144
+   },
+   {
+    "sel": "setupUI",
+    "types": "v16@0:8",
+    "imp": "0x59878",
+    "imp_raw": 366712
+   },
+   {
+    "sel": "setupConstraints",
+    "types": "v16@0:8",
+    "imp": "0x5a048",
+    "imp_raw": 368712
+   },
+   {
+    "sel": "showInViewController:",
+    "types": "v24@0:8@16",
+    "imp": "0x5b40c",
+    "imp_raw": 373772
+   },
+   {
+    "sel": "showInView:alertPresenter:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x5b48c",
+    "imp_raw": 373900
+   },
+   {
+    "sel": "hide",
+    "types": "v16@0:8",
+    "imp": "0x5b828",
+    "imp_raw": 374824
+   },
+   {
+    "sel": "writeLog:",
+    "types": "v24@0:8@16",
+    "imp": "0x5b92c",
+    "imp_raw": 375084
+   },
+   {
+    "sel": "sortFriendsForDisplay",
+    "types": "v16@0:8",
+    "imp": "0x5b980",
+    "imp_raw": 375168
+   },
+   {
+    "sel": "friendMatchesSearch:",
+    "types": "B24@0:8@16",
+    "imp": "0x5bb5c",
+    "imp_raw": 375644
+   },
+   {
+    "sel": "rebuildFilteredLists",
+    "types": "v16@0:8",
+    "imp": "0x5bc6c",
+    "imp_raw": 375916
+   },
+   {
+    "sel": "am_numberOfSections",
+    "types": "q16@0:8",
+    "imp": "0x5bde8",
+    "imp_raw": 376296
+   },
+   {
+    "sel": "am_friendsInSection:",
+    "types": "@24@0:8q16",
+    "imp": "0x5be38",
+    "imp_raw": 376376
+   },
+   {
+    "sel": "am_titleForSection:",
+    "types": "@24@0:8q16",
+    "imp": "0x5beac",
+    "imp_raw": 376492
+   },
+   {
+    "sel": "filterFriendsWithSearchText:",
+    "types": "v24@0:8@16",
+    "imp": "0x5bf20",
+    "imp_raw": 376608
+   },
+   {
+    "sel": "selectAllButtonTapped",
+    "types": "v16@0:8",
+    "imp": "0x5bf90",
+    "imp_raw": 376720
+   },
+   {
+    "sel": "deselectAllButtonTapped",
+    "types": "v16@0:8",
+    "imp": "0x5c108",
+    "imp_raw": 377096
+   },
+   {
+    "sel": "addButtonTapped",
+    "types": "v16@0:8",
+    "imp": "0x5c238",
+    "imp_raw": 377400
+   },
+   {
+    "sel": "cancelButtonTapped",
+    "types": "v16@0:8",
+    "imp": "0x5c548",
+    "imp_raw": 378184
+   },
+   {
+    "sel": "updateAddButtonState",
+    "types": "v16@0:8",
+    "imp": "0x5c59c",
+    "imp_raw": 378268
+   },
+   {
+    "sel": "numberOfSectionsInTableView:",
+    "types": "q24@0:8@16",
+    "imp": "0x5c808",
+    "imp_raw": 378888
+   },
+   {
+    "sel": "tableView:titleForHeaderInSection:",
+    "types": "@32@0:8@16q24",
+    "imp": "0x5c80c",
+    "imp_raw": 378892
+   },
+   {
+    "sel": "tableView:willDisplayHeaderView:forSection:",
+    "types": "v40@0:8@16@24q32",
+    "imp": "0x5c814",
+    "imp_raw": 378900
+   },
+   {
+    "sel": "tableView:numberOfRowsInSection:",
+    "types": "q32@0:8@16q24",
+    "imp": "0x5c914",
+    "imp_raw": 379156
+   },
+   {
+    "sel": "tableView:cellForRowAtIndexPath:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x5c954",
+    "imp_raw": 379220
+   },
+   {
+    "sel": "setupAvatarForCell:withFriend:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x5d008",
+    "imp_raw": 380936
+   },
+   {
+    "sel": "tableView:didSelectRowAtIndexPath:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x5d514",
+    "imp_raw": 382228
+   },
+   {
+    "sel": "tableView:heightForRowAtIndexPath:",
+    "types": "d32@0:8@16@24",
+    "imp": "0x5d6ec",
+    "imp_raw": 382700
+   },
+   {
+    "sel": "searchBar:textDidChange:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x5d6f8",
+    "imp_raw": 382712
+   },
+   {
+    "sel": "searchBarSearchButtonClicked:",
+    "types": "v24@0:8@16",
+    "imp": "0x5d700",
+    "imp_raw": 382720
+   },
+   {
+    "sel": "searchBarCancelButtonClicked:",
+    "types": "v24@0:8@16",
+    "imp": "0x5d708",
+    "imp_raw": 382728
+   },
+   {
+    "sel": "settingsButtonTapped",
+    "types": "v16@0:8",
+    "imp": "0x5d760",
+    "imp_raw": 382816
+   },
+   {
+    "sel": "delegate",
+    "types": "@16@0:8",
+    "imp": "0x5d9a8",
+    "imp_raw": 383400
+   },
+   {
+    "sel": "setDelegate:",
+    "types": "v24@0:8@16",
+    "imp": "0x5d9c8",
+    "imp_raw": 383432
+   },
+   {
+    "sel": "friends",
+    "types": "@16@0:8",
+    "imp": "0x5d9dc",
+    "imp_raw": 383452
+   },
+   {
+    "sel": "setFriends:",
+    "types": "v24@0:8@16",
+    "imp": "0x5d9ec",
+    "imp_raw": 383468
+   },
+   {
+    "sel": "selectionConfirmedBlock",
+    "types": "@?16@0:8",
+    "imp": "0x5da00",
+    "imp_raw": 383488
+   },
+   {
+    "sel": "setSelectionConfirmedBlock:",
+    "types": "v24@0:8@?16",
+    "imp": "0x5da10",
+    "imp_raw": 383504
+   },
+   {
+    "sel": "backgroundView",
+    "types": "@16@0:8",
+    "imp": "0x5da1c",
+    "imp_raw": 383516
+   },
+   {
+    "sel": "setBackgroundView:",
+    "types": "v24@0:8@16",
+    "imp": "0x5da2c",
+    "imp_raw": 383532
+   },
+   {
+    "sel": "containerView",
+    "types": "@16@0:8",
+    "imp": "0x5da40",
+    "imp_raw": 383552
+   },
+   {
+    "sel": "setContainerView:",
+    "types": "v24@0:8@16",
+    "imp": "0x5da50",
+    "imp_raw": 383568
+   },
+   {
+    "sel": "titleLabel",
+    "types": "@16@0:8",
+    "imp": "0x5da64",
+    "imp_raw": 383588
+   },
+   {
+    "sel": "setTitleLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x5da74",
+    "imp_raw": 383604
+   },
+   {
+    "sel": "settingsButton",
+    "types": "@16@0:8",
+    "imp": "0x5da88",
+    "imp_raw": 383624
+   },
+   {
+    "sel": "setSettingsButton:",
+    "types": "v24@0:8@16",
+    "imp": "0x5da98",
+    "imp_raw": 383640
+   },
+   {
+    "sel": "searchBar",
+    "types": "@16@0:8",
+    "imp": "0x5daac",
+    "imp_raw": 383660
+   },
+   {
+    "sel": "setSearchBar:",
+    "types": "v24@0:8@16",
+    "imp": "0x5dabc",
+    "imp_raw": 383676
+   },
+   {
+    "sel": "selectAllButton",
+    "types": "@16@0:8",
+    "imp": "0x5dad0",
+    "imp_raw": 383696
+   },
+   {
+    "sel": "setSelectAllButton:",
+    "types": "v24@0:8@16",
+    "imp": "0x5dae0",
+    "imp_raw": 383712
+   },
+   {
+    "sel": "deselectAllButton",
+    "types": "@16@0:8",
+    "imp": "0x5daf4",
+    "imp_raw": 383732
+   },
+   {
+    "sel": "setDeselectAllButton:",
+    "types": "v24@0:8@16",
+    "imp": "0x5db04",
+    "imp_raw": 383748
+   },
+   {
+    "sel": "tableView",
+    "types": "@16@0:8",
+    "imp": "0x5db18",
+    "imp_raw": 383768
+   },
+   {
+    "sel": "setTableView:",
+    "types": "v24@0:8@16",
+    "imp": "0x5db28",
+    "imp_raw": 383784
+   },
+   {
+    "sel": "addButton",
+    "types": "@16@0:8",
+    "imp": "0x5db3c",
+    "imp_raw": 383804
+   },
+   {
+    "sel": "setAddButton:",
+    "types": "v24@0:8@16",
+    "imp": "0x5db4c",
+    "imp_raw": 383820
+   },
+   {
+    "sel": "cancelButton",
+    "types": "@16@0:8",
+    "imp": "0x5db60",
+    "imp_raw": 383840
+   },
+   {
+    "sel": "setCancelButton:",
+    "types": "v24@0:8@16",
+    "imp": "0x5db70",
+    "imp_raw": 383856
+   },
+   {
+    "sel": "mutableFriends",
+    "types": "@16@0:8",
+    "imp": "0x5db84",
+    "imp_raw": 383876
+   },
+   {
+    "sel": "setMutableFriends:",
+    "types": "v24@0:8@16",
+    "imp": "0x5db94",
+    "imp_raw": 383892
+   },
+   {
+    "sel": "filteredFlameFriends",
+    "types": "@16@0:8",
+    "imp": "0x5dba8",
+    "imp_raw": 383912
+   },
+   {
+    "sel": "setFilteredFlameFriends:",
+    "types": "v24@0:8@16",
+    "imp": "0x5dbb8",
+    "imp_raw": 383928
+   },
+   {
+    "sel": "filteredOtherFriends",
+    "types": "@16@0:8",
+    "imp": "0x5dbcc",
+    "imp_raw": 383948
+   },
+   {
+    "sel": "setFilteredOtherFriends:",
+    "types": "v24@0:8@16",
+    "imp": "0x5dbdc",
+    "imp_raw": 383964
+   },
+   {
+    "sel": "searchText",
+    "types": "@16@0:8",
+    "imp": "0x5dbf0",
+    "imp_raw": 383984
+   },
+   {
+    "sel": "setSearchText:",
+    "types": "v24@0:8@16",
+    "imp": "0x5dc00",
+    "imp_raw": 384000
+   },
+   {
+    "sel": "presentingViewController",
+    "types": "@16@0:8",
+    "imp": "0x5dc14",
+    "imp_raw": 384020
+   },
+   {
+    "sel": "setPresentingViewController:",
+    "types": "v24@0:8@16",
+    "imp": "0x5dc24",
+    "imp_raw": 384036
+   },
+   {
+    "sel": "ignoreAlreadyAddedState",
+    "types": "B16@0:8",
+    "imp": "0x5dc38",
+    "imp_raw": 384056
+   },
+   {
+    "sel": "setIgnoreAlreadyAddedState:",
+    "types": "v20@0:8B16",
+    "imp": "0x5dc48",
+    "imp_raw": 384072
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x5dc58",
+    "imp_raw": 384088
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8648",
+  "data": "0xe24e0",
+  "name": "ShareGroup",
+  "flags": "0x184",
+  "instance_size": 40,
+  "methods": [
+   {
+    "sel": "dictionaryRepresentation",
+    "types": "@16@0:8",
+    "imp": "0x5ddd4",
+    "imp_raw": 384468
+   },
+   {
+    "sel": "memberUserIds",
+    "types": "@16@0:8",
+    "imp": "0x5e1f8",
+    "imp_raw": 385528
+   },
+   {
+    "sel": "groupId",
+    "types": "@16@0:8",
+    "imp": "0x5e430",
+    "imp_raw": 386096
+   },
+   {
+    "sel": "setGroupId:",
+    "types": "v24@0:8@16",
+    "imp": "0x5e438",
+    "imp_raw": 386104
+   },
+   {
+    "sel": "title",
+    "types": "@16@0:8",
+    "imp": "0x5e440",
+    "imp_raw": 386112
+   },
+   {
+    "sel": "setTitle:",
+    "types": "v24@0:8@16",
+    "imp": "0x5e448",
+    "imp_raw": 386120
+   },
+   {
+    "sel": "members",
+    "types": "@16@0:8",
+    "imp": "0x5e450",
+    "imp_raw": 386128
+   },
+   {
+    "sel": "setMembers:",
+    "types": "v24@0:8@16",
+    "imp": "0x5e458",
+    "imp_raw": 386136
+   },
+   {
+    "sel": "createdAt",
+    "types": "d16@0:8",
+    "imp": "0x5e464",
+    "imp_raw": 386148
+   },
+   {
+    "sel": "setCreatedAt:",
+    "types": "v24@0:8d16",
+    "imp": "0x5e46c",
+    "imp_raw": 386156
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x5e474",
+    "imp_raw": 386164
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8670",
+  "data": "0xe25b8",
+  "name": "ShareGroupManager",
+  "flags": "0x184",
+  "instance_size": 24,
+  "methods": [
+   {
+    "sel": "initPrivate",
+    "types": "@16@0:8",
+    "imp": "0x5e520",
+    "imp_raw": 386336
+   },
+   {
+    "sel": "loadFromStore",
+    "types": "v16@0:8",
+    "imp": "0x5e5b4",
+    "imp_raw": 386484
+   },
+   {
+    "sel": "persistLocked",
+    "types": "v16@0:8",
+    "imp": "0x5e774",
+    "imp_raw": 386932
+   },
+   {
+    "sel": "sortGroups:",
+    "types": "v24@0:8@16",
+    "imp": "0x5e8f8",
+    "imp_raw": 387320
+   },
+   {
+    "sel": "allGroups",
+    "types": "@16@0:8",
+    "imp": "0x5e9a0",
+    "imp_raw": 387488
+   },
+   {
+    "sel": "groupWithId:",
+    "types": "@24@0:8@16",
+    "imp": "0x5eaa8",
+    "imp_raw": 387752
+   },
+   {
+    "sel": "createGroupWithTitle:",
+    "types": "@24@0:8@16",
+    "imp": "0x5ece4",
+    "imp_raw": 388324
+   },
+   {
+    "sel": "renameGroup:toTitle:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x5eecc",
+    "imp_raw": 388812
+   },
+   {
+    "sel": "removeGroup:",
+    "types": "v24@0:8@16",
+    "imp": "0x5f12c",
+    "imp_raw": 389420
+   },
+   {
+    "sel": "setMembers:forGroup:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x5f268",
+    "imp_raw": 389736
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x5f9a8",
+    "imp_raw": 391592
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe86e8",
+  "data": "0xe3578",
+  "name": "ShareGroupListView",
+  "flags": "0x184",
+  "instance_size": 64,
+  "methods": [
+   {
+    "sel": "init",
+    "types": "@16@0:8",
+    "imp": "0x5fa90",
+    "imp_raw": 391824
+   },
+   {
+    "sel": "reloadGroups",
+    "types": "v16@0:8",
+    "imp": "0x5fb58",
+    "imp_raw": 392024
+   },
+   {
+    "sel": "setupUI",
+    "types": "v16@0:8",
+    "imp": "0x5fbdc",
+    "imp_raw": 392156
+   },
+   {
+    "sel": "present",
+    "types": "v16@0:8",
+    "imp": "0x60e1c",
+    "imp_raw": 396828
+   },
+   {
+    "sel": "hide",
+    "types": "v16@0:8",
+    "imp": "0x60f70",
+    "imp_raw": 397168
+   },
+   {
+    "sel": "alertPresenter",
+    "types": "@16@0:8",
+    "imp": "0x61070",
+    "imp_raw": 397424
+   },
+   {
+    "sel": "showHelpDialog",
+    "types": "v16@0:8",
+    "imp": "0x6111c",
+    "imp_raw": 397596
+   },
+   {
+    "sel": "closeTapped",
+    "types": "v16@0:8",
+    "imp": "0x61144",
+    "imp_raw": 397636
+   },
+   {
+    "sel": "newGroupTapped",
+    "types": "v16@0:8",
+    "imp": "0x611b8",
+    "imp_raw": 397752
+   },
+   {
+    "sel": "showActionsForGroup:",
+    "types": "v24@0:8@16",
+    "imp": "0x61328",
+    "imp_raw": 398120
+   },
+   {
+    "sel": "renameGroup:",
+    "types": "v24@0:8@16",
+    "imp": "0x61700",
+    "imp_raw": 399104
+   },
+   {
+    "sel": "editMembersForGroup:",
+    "types": "v24@0:8@16",
+    "imp": "0x618e4",
+    "imp_raw": 399588
+   },
+   {
+    "sel": "shareGroupMemberSelectionView:didConfirmMembers:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x61d0c",
+    "imp_raw": 400652
+   },
+   {
+    "sel": "shareGroupMemberSelectionViewDidCancel:",
+    "types": "v24@0:8@16",
+    "imp": "0x61e1c",
+    "imp_raw": 400924
+   },
+   {
+    "sel": "tableView:numberOfRowsInSection:",
+    "types": "q32@0:8@16q24",
+    "imp": "0x61e24",
+    "imp_raw": 400932
+   },
+   {
+    "sel": "tableView:cellForRowAtIndexPath:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x61e60",
+    "imp_raw": 400992
+   },
+   {
+    "sel": "tableView:didSelectRowAtIndexPath:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x61ff4",
+    "imp_raw": 401396
+   },
+   {
+    "sel": "tableView:heightForRowAtIndexPath:",
+    "types": "d32@0:8@16@24",
+    "imp": "0x620e4",
+    "imp_raw": 401636
+   },
+   {
+    "sel": "containerView",
+    "types": "@16@0:8",
+    "imp": "0x620f0",
+    "imp_raw": 401648
+   },
+   {
+    "sel": "setContainerView:",
+    "types": "v24@0:8@16",
+    "imp": "0x62100",
+    "imp_raw": 401664
+   },
+   {
+    "sel": "tableView",
+    "types": "@16@0:8",
+    "imp": "0x62114",
+    "imp_raw": 401684
+   },
+   {
+    "sel": "setTableView:",
+    "types": "v24@0:8@16",
+    "imp": "0x62124",
+    "imp_raw": 401700
+   },
+   {
+    "sel": "groups",
+    "types": "@16@0:8",
+    "imp": "0x62138",
+    "imp_raw": 401720
+   },
+   {
+    "sel": "setGroups:",
+    "types": "v24@0:8@16",
+    "imp": "0x62148",
+    "imp_raw": 401736
+   },
+   {
+    "sel": "editingGroupId",
+    "types": "@16@0:8",
+    "imp": "0x6215c",
+    "imp_raw": 401756
+   },
+   {
+    "sel": "setEditingGroupId:",
+    "types": "v24@0:8@16",
+    "imp": "0x6216c",
+    "imp_raw": 401772
+   },
+   {
+    "sel": "pickMode",
+    "types": "B16@0:8",
+    "imp": "0x62178",
+    "imp_raw": 401784
+   },
+   {
+    "sel": "setPickMode:",
+    "types": "v20@0:8B16",
+    "imp": "0x62188",
+    "imp_raw": 401800
+   },
+   {
+    "sel": "pickCompletion",
+    "types": "@?16@0:8",
+    "imp": "0x62198",
+    "imp_raw": 401816
+   },
+   {
+    "sel": "setPickCompletion:",
+    "types": "v24@0:8@?16",
+    "imp": "0x621a8",
+    "imp_raw": 401832
+   },
+   {
+    "sel": "titleLabel",
+    "types": "@16@0:8",
+    "imp": "0x621b4",
+    "imp_raw": 401844
+   },
+   {
+    "sel": "setTitleLabel:",
+    "types": "v24@0:8@16",
+    "imp": "0x621c4",
+    "imp_raw": 401860
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x621d8",
+    "imp_raw": 401880
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8710",
+  "data": "0xe3990",
+  "name": "ShareGroupMemberSelectionView",
+  "flags": "0x184",
+  "instance_size": 64,
+  "methods": [
+   {
+    "sel": "initWithFriends:preselectedUserIds:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x62268",
+    "imp_raw": 402024
+   },
+   {
+    "sel": "setupUI",
+    "types": "v16@0:8",
+    "imp": "0x625dc",
+    "imp_raw": 402908
+   },
+   {
+    "sel": "showInView:alertPresenter:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x638b0",
+    "imp_raw": 407728
+   },
+   {
+    "sel": "hide",
+    "types": "v16@0:8",
+    "imp": "0x63c28",
+    "imp_raw": 408616
+   },
+   {
+    "sel": "selectedCount",
+    "types": "q16@0:8",
+    "imp": "0x63cc0",
+    "imp_raw": 408768
+   },
+   {
+    "sel": "updateConfirmTitle",
+    "types": "v16@0:8",
+    "imp": "0x63dfc",
+    "imp_raw": 409084
+   },
+   {
+    "sel": "selectAllTapped",
+    "types": "v16@0:8",
+    "imp": "0x63e7c",
+    "imp_raw": 409212
+   },
+   {
+    "sel": "deselectAllTapped",
+    "types": "v16@0:8",
+    "imp": "0x63fb8",
+    "imp_raw": 409528
+   },
+   {
+    "sel": "confirmTapped",
+    "types": "v16@0:8",
+    "imp": "0x640f4",
+    "imp_raw": 409844
+   },
+   {
+    "sel": "cancelTapped",
+    "types": "v16@0:8",
+    "imp": "0x642dc",
+    "imp_raw": 410332
+   },
+   {
+    "sel": "searchBar:textDidChange:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x64354",
+    "imp_raw": 410452
+   },
+   {
+    "sel": "searchBarSearchButtonClicked:",
+    "types": "v24@0:8@16",
+    "imp": "0x645a8",
+    "imp_raw": 411048
+   },
+   {
+    "sel": "tableView:numberOfRowsInSection:",
+    "types": "q32@0:8@16q24",
+    "imp": "0x645b0",
+    "imp_raw": 411056
+   },
+   {
+    "sel": "tableView:cellForRowAtIndexPath:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x645ec",
+    "imp_raw": 411116
+   },
+   {
+    "sel": "tableView:didSelectRowAtIndexPath:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x64de0",
+    "imp_raw": 413152
+   },
+   {
+    "sel": "tableView:heightForRowAtIndexPath:",
+    "types": "d32@0:8@16@24",
+    "imp": "0x64f6c",
+    "imp_raw": 413548
+   },
+   {
+    "sel": "delegate",
+    "types": "@16@0:8",
+    "imp": "0x64f78",
+    "imp_raw": 413560
+   },
+   {
+    "sel": "setDelegate:",
+    "types": "v24@0:8@16",
+    "imp": "0x64f98",
+    "imp_raw": 413592
+   },
+   {
+    "sel": "containerView",
+    "types": "@16@0:8",
+    "imp": "0x64fac",
+    "imp_raw": 413612
+   },
+   {
+    "sel": "setContainerView:",
+    "types": "v24@0:8@16",
+    "imp": "0x64fbc",
+    "imp_raw": 413628
+   },
+   {
+    "sel": "tableView",
+    "types": "@16@0:8",
+    "imp": "0x64fd0",
+    "imp_raw": 413648
+   },
+   {
+    "sel": "setTableView:",
+    "types": "v24@0:8@16",
+    "imp": "0x64fe0",
+    "imp_raw": 413664
+   },
+   {
+    "sel": "confirmButton",
+    "types": "@16@0:8",
+    "imp": "0x64ff4",
+    "imp_raw": 413684
+   },
+   {
+    "sel": "setConfirmButton:",
+    "types": "v24@0:8@16",
+    "imp": "0x65004",
+    "imp_raw": 413700
+   },
+   {
+    "sel": "allMembers",
+    "types": "@16@0:8",
+    "imp": "0x65018",
+    "imp_raw": 413720
+   },
+   {
+    "sel": "setAllMembers:",
+    "types": "v24@0:8@16",
+    "imp": "0x65028",
+    "imp_raw": 413736
+   },
+   {
+    "sel": "filtered",
+    "types": "@16@0:8",
+    "imp": "0x6503c",
+    "imp_raw": 413756
+   },
+   {
+    "sel": "setFiltered:",
+    "types": "v24@0:8@16",
+    "imp": "0x6504c",
+    "imp_raw": 413772
+   },
+   {
+    "sel": "alertPresenter",
+    "types": "@16@0:8",
+    "imp": "0x65060",
+    "imp_raw": 413792
+   },
+   {
+    "sel": "setAlertPresenter:",
+    "types": "v24@0:8@16",
+    "imp": "0x65080",
+    "imp_raw": 413824
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x65094",
+    "imp_raw": 413844
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8788",
+  "data": "0xe3a20",
+  "name": "ShareGroupSender",
+  "flags": "0x80",
+  "instance_size": 8,
+  "methods": [],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8800",
+  "data": "0xe3be0",
+  "name": "PetFeedFoodChoice",
+  "flags": "0x184",
+  "instance_size": 56,
+  "methods": [
+   {
+    "sel": "foodId",
+    "types": "q16@0:8",
+    "imp": "0x69764",
+    "imp_raw": 431972
+   },
+   {
+    "sel": "setFoodId:",
+    "types": "v24@0:8q16",
+    "imp": "0x6976c",
+    "imp_raw": 431980
+   },
+   {
+    "sel": "foodPrice",
+    "types": "q16@0:8",
+    "imp": "0x69774",
+    "imp_raw": 431988
+   },
+   {
+    "sel": "setFoodPrice:",
+    "types": "v24@0:8q16",
+    "imp": "0x6977c",
+    "imp_raw": 431996
+   },
+   {
+    "sel": "usePostFree",
+    "types": "B16@0:8",
+    "imp": "0x69784",
+    "imp_raw": 432004
+   },
+   {
+    "sel": "setUsePostFree:",
+    "types": "v20@0:8B16",
+    "imp": "0x6978c",
+    "imp_raw": 432012
+   },
+   {
+    "sel": "foodName",
+    "types": "@16@0:8",
+    "imp": "0x69794",
+    "imp_raw": 432020
+   },
+   {
+    "sel": "setFoodName:",
+    "types": "v24@0:8@16",
+    "imp": "0x6979c",
+    "imp_raw": 432028
+   },
+   {
+    "sel": "gainCloseness",
+    "types": "q16@0:8",
+    "imp": "0x697a4",
+    "imp_raw": 432036
+   },
+   {
+    "sel": "setGainCloseness:",
+    "types": "v24@0:8q16",
+    "imp": "0x697ac",
+    "imp_raw": 432044
+   },
+   {
+    "sel": "foodTime",
+    "types": "q16@0:8",
+    "imp": "0x697b4",
+    "imp_raw": 432052
+   },
+   {
+    "sel": "setFoodTime:",
+    "types": "v24@0:8q16",
+    "imp": "0x697bc",
+    "imp_raw": 432060
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x697c4",
+    "imp_raw": 432068
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8850",
+  "data": "0xe3e00",
+  "name": "PetFeedContext",
+  "flags": "0x184",
+  "instance_size": 72,
+  "methods": [
+   {
+    "sel": "conversationShortId",
+    "types": "@16@0:8",
+    "imp": "0x697d0",
+    "imp_raw": 432080
+   },
+   {
+    "sel": "setConversationShortId:",
+    "types": "v24@0:8@16",
+    "imp": "0x697d8",
+    "imp_raw": 432088
+   },
+   {
+    "sel": "conversationId",
+    "types": "@16@0:8",
+    "imp": "0x697e0",
+    "imp_raw": 432096
+   },
+   {
+    "sel": "setConversationId:",
+    "types": "v24@0:8@16",
+    "imp": "0x697e8",
+    "imp_raw": 432104
+   },
+   {
+    "sel": "userId",
+    "types": "@16@0:8",
+    "imp": "0x697f0",
+    "imp_raw": 432112
+   },
+   {
+    "sel": "setUserId:",
+    "types": "v24@0:8@16",
+    "imp": "0x697f8",
+    "imp_raw": 432120
+   },
+   {
+    "sel": "deviceId",
+    "types": "@16@0:8",
+    "imp": "0x69800",
+    "imp_raw": 432128
+   },
+   {
+    "sel": "setDeviceId:",
+    "types": "v24@0:8@16",
+    "imp": "0x69808",
+    "imp_raw": 432136
+   },
+   {
+    "sel": "aid",
+    "types": "@16@0:8",
+    "imp": "0x69810",
+    "imp_raw": 432144
+   },
+   {
+    "sel": "setAid:",
+    "types": "v24@0:8@16",
+    "imp": "0x69818",
+    "imp_raw": 432152
+   },
+   {
+    "sel": "scmVersion",
+    "types": "@16@0:8",
+    "imp": "0x69820",
+    "imp_raw": 432160
+   },
+   {
+    "sel": "setScmVersion:",
+    "types": "v24@0:8@16",
+    "imp": "0x69828",
+    "imp_raw": 432168
+   },
+   {
+    "sel": "peerUid",
+    "types": "@16@0:8",
+    "imp": "0x69830",
+    "imp_raw": 432176
+   },
+   {
+    "sel": "setPeerUid:",
+    "types": "v24@0:8@16",
+    "imp": "0x69838",
+    "imp_raw": 432184
+   },
+   {
+    "sel": "displayName",
+    "types": "@16@0:8",
+    "imp": "0x69840",
+    "imp_raw": 432192
+   },
+   {
+    "sel": "setDisplayName:",
+    "types": "v24@0:8@16",
+    "imp": "0x69848",
+    "imp_raw": 432200
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x69850",
+    "imp_raw": 432208
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8878",
+  "data": "0xe4080",
+  "name": "PetFeedService",
+  "flags": "0x184",
+  "instance_size": 64,
+  "methods": [
+   {
+    "sel": "init",
+    "types": "@16@0:8",
+    "imp": "0x6cfc8",
+    "imp_raw": 446408
+   },
+   {
+    "sel": "migratePetFeedModeExtraDefaultsIfNeeded",
+    "types": "v16@0:8",
+    "imp": "0x6d068",
+    "imp_raw": 446568
+   },
+   {
+    "sel": "feedFirstFlameFriendWithCompletion:",
+    "types": "v24@0:8@?16",
+    "imp": "0x6d37c",
+    "imp_raw": 447356
+   },
+   {
+    "sel": "claimRewardsForPreferredFriendsWithCompletion:",
+    "types": "v24@0:8@?16",
+    "imp": "0x6d630",
+    "imp_raw": 448048
+   },
+   {
+    "sel": "claimPeerUid:displayName:preferredShortId:preferredConversationId:completion:",
+    "types": "v56@0:8@16@24@32@40@?48",
+    "imp": "0x6d844",
+    "imp_raw": 448580
+   },
+   {
+    "sel": "tryClaimCandidates:index:successCount:failCount:completion:",
+    "types": "v56@0:8@16Q24q32q40@?48",
+    "imp": "0x6ddf0",
+    "imp_raw": 450032
+   },
+   {
+    "sel": "loadAvailableFoodsWithCompletion:",
+    "types": "v24@0:8@?16",
+    "imp": "0x6e510",
+    "imp_raw": 451856
+   },
+   {
+    "sel": "feedPeerUid:displayName:completion:",
+    "types": "v40@0:8@16@24@?32",
+    "imp": "0x6ee38",
+    "imp_raw": 454200
+   },
+   {
+    "sel": "feedPeerUid:displayName:preferredShortId:preferredConversationId:completion:",
+    "types": "v56@0:8@16@24@32@40@?48",
+    "imp": "0x6ee48",
+    "imp_raw": 454216
+   },
+   {
+    "sel": "preferredFeedTargets",
+    "types": "@16@0:8",
+    "imp": "0x710e4",
+    "imp_raw": 463076
+   },
+   {
+    "sel": "buildContextFromFeedTarget:",
+    "types": "@24@0:8@16",
+    "imp": "0x714b4",
+    "imp_raw": 464052
+   },
+   {
+    "sel": "prefetchSparkAchieveTasksForCandidates:maxWait:",
+    "types": "v32@0:8@16d24",
+    "imp": "0x71900",
+    "imp_raw": 465152
+   },
+   {
+    "sel": "tryFeedCandidates:index:completion:",
+    "types": "v40@0:8@16Q24@?32",
+    "imp": "0x71f4c",
+    "imp_raw": 466764
+   },
+   {
+    "sel": "tryFeedCandidates:index:successCount:failCount:actualFeedCount:claimOnlyCount:lastSuccessMsg:completion:",
+    "types": "v80@0:8@16Q24q32q40q48q56@64@?72",
+    "imp": "0x71f7c",
+    "imp_raw": 466812
+   },
+   {
+    "sel": "shouldTryNextCandidateForMessage:",
+    "types": "B24@0:8@16",
+    "imp": "0x72808",
+    "imp_raw": 469000
+   },
+   {
+    "sel": "buildContextForPeerUid:displayName:preferredShortId:preferredConversationId:",
+    "types": "@48@0:8@16@24@32@40",
+    "imp": "0x7292c",
+    "imp_raw": 469292
+   },
+   {
+    "sel": "trackerProxy",
+    "types": "@16@0:8",
+    "imp": "0x73150",
+    "imp_raw": 471376
+   },
+   {
+    "sel": "conversationForConversationID:",
+    "types": "@24@0:8@16",
+    "imp": "0x731ac",
+    "imp_raw": 471468
+   },
+   {
+    "sel": "syncPOST:body:context:",
+    "types": "@40@0:8@16@24@32",
+    "imp": "0x73458",
+    "imp_raw": 472152
+   },
+   {
+    "sel": "syncPOST:params:body:context:",
+    "types": "@48@0:8@16@24@32@40",
+    "imp": "0x73468",
+    "imp_raw": 472168
+   },
+   {
+    "sel": "syncPOST:params:body:context:addCommonParams:onMainThread:",
+    "types": "@60@0:8@16@24@32@40@48B56",
+    "imp": "0x73474",
+    "imp_raw": 472180
+   },
+   {
+    "sel": "asyncPOST:body:context:completion:",
+    "types": "v48@0:8@16@24@32@?40",
+    "imp": "0x73a24",
+    "imp_raw": 473636
+   },
+   {
+    "sel": "asyncPOST:params:body:context:completion:",
+    "types": "v56@0:8@16@24@32@40@?48",
+    "imp": "0x73a3c",
+    "imp_raw": 473660
+   },
+   {
+    "sel": "asyncPOST:params:body:context:addCommonParams:completion:",
+    "types": "v64@0:8@16@24@32@40@48@?56",
+    "imp": "0x73a48",
+    "imp_raw": 473672
+   },
+   {
+    "sel": "payloadFromBridgeResult:",
+    "types": "@24@0:8@16",
+    "imp": "0x741b4",
+    "imp_raw": 475572
+   },
+   {
+    "sel": "queryParamsForContext:",
+    "types": "@24@0:8@16",
+    "imp": "0x74300",
+    "imp_raw": 475904
+   },
+   {
+    "sel": "baseBodyForContext:extra:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x745f4",
+    "imp_raw": 476660
+   },
+   {
+    "sel": "preflightFeedGetWithContext:",
+    "types": "@24@0:8@16",
+    "imp": "0x748e0",
+    "imp_raw": 477408
+   },
+   {
+    "sel": "prewarmFeedSceneForContext:",
+    "types": "@24@0:8@16",
+    "imp": "0x74df8",
+    "imp_raw": 478712
+   },
+   {
+    "sel": "stateSummaryFromHomePayload:",
+    "types": "@24@0:8@16",
+    "imp": "0x755e4",
+    "imp_raw": 480740
+   },
+   {
+    "sel": "friendHasFedUsFromPreData:",
+    "types": "B24@0:8@16",
+    "imp": "0x75e08",
+    "imp_raw": 482824
+   },
+   {
+    "sel": "messageConversationIdForPeerUid:preferredConversationId:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x75ef4",
+    "imp_raw": 483060
+   },
+   {
+    "sel": "sendFriendMsgForUid:displayName:conversationId:configKey:",
+    "types": "v48@0:8@16@24@32@40",
+    "imp": "0x75ff8",
+    "imp_raw": 483320
+   },
+   {
+    "sel": "feedInfoFromPreData:",
+    "types": "@24@0:8@16",
+    "imp": "0x76274",
+    "imp_raw": 483956
+   },
+   {
+    "sel": "normalizedFeedTimestamp:",
+    "types": "q24@0:8@16",
+    "imp": "0x76378",
+    "imp_raw": 484216
+   },
+   {
+    "sel": "estimatedFeedWindowEndTsForSideInfo:foodTime:",
+    "types": "q32@0:8@16q24",
+    "imp": "0x763bc",
+    "imp_raw": 484284
+   },
+   {
+    "sel": "isFeedWindowActiveForSideInfo:foodTime:",
+    "types": "B32@0:8@16q24",
+    "imp": "0x76518",
+    "imp_raw": 484632
+   },
+   {
+    "sel": "feedWindowStatusDescriptionForSideInfo:foodTime:label:",
+    "types": "@40@0:8@16q24@32",
+    "imp": "0x7657c",
+    "imp_raw": 484732
+   },
+   {
+    "sel": "isSelfFedTodayInPreData:",
+    "types": "B24@0:8@16",
+    "imp": "0x766ec",
+    "imp_raw": 485100
+   },
+   {
+    "sel": "feedDurationDescriptionForFoodTime:",
+    "types": "@24@0:8q16",
+    "imp": "0x767c8",
+    "imp_raw": 485320
+   },
+   {
+    "sel": "nextFeedAvailableDescriptionFromEndTs:",
+    "types": "@24@0:8q16",
+    "imp": "0x76864",
+    "imp_raw": 485476
+   },
+   {
+    "sel": "remainingDurationDotTextFromEndTs:",
+    "types": "@24@0:8q16",
+    "imp": "0x769c0",
+    "imp_raw": 485824
+   },
+   {
+    "sel": "remainingDurationLabelFromEndTs:",
+    "types": "@24@0:8q16",
+    "imp": "0x76aa4",
+    "imp_raw": 486052
+   },
+   {
+    "sel": "feedWindowSideSummaryFromPreData:foodTime:fallbackShortId:",
+    "types": "@40@0:8@16q24@32",
+    "imp": "0x76b88",
+    "imp_raw": 486280
+   },
+   {
+    "sel": "eatingWindowDisplayTextFromPreData:fallbackShortId:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x76edc",
+    "imp_raw": 487132
+   },
+   {
+    "sel": "claimDisplayDotTextFromResult:",
+    "types": "@24@0:8@16",
+    "imp": "0x76ee8",
+    "imp_raw": 487144
+   },
+   {
+    "sel": "estimatedActiveFeedWindowEndTsFromPreData:food:",
+    "types": "q32@0:8@16@24",
+    "imp": "0x76fa8",
+    "imp_raw": 487336
+   },
+   {
+    "sel": "selfFeedWindowEndTsFromInfo:foodTime:",
+    "types": "q32@0:8@16q24",
+    "imp": "0x77060",
+    "imp_raw": 487520
+   },
+   {
+    "sel": "maxFeedWindowEndTsFromInfo:foodTime:",
+    "types": "q32@0:8@16q24",
+    "imp": "0x77148",
+    "imp_raw": 487752
+   },
+   {
+    "sel": "skipReasonFromPreData:",
+    "types": "@24@0:8@16",
+    "imp": "0x772b0",
+    "imp_raw": 488112
+   },
+   {
+    "sel": "isSelfFeedWindowActiveInPreData:foodTime:",
+    "types": "B32@0:8@16q24",
+    "imp": "0x7755c",
+    "imp_raw": 488796
+   },
+   {
+    "sel": "configurePaymentModeForFood:preData:havePostFree:clearedStaleLocalWindow:context:",
+    "types": "v48@0:8@16@24B32B36@40",
+    "imp": "0x77630",
+    "imp_raw": 489008
+   },
+   {
+    "sel": "logFeedStateFromPreData:context:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x7797c",
+    "imp_raw": 489852
+   },
+   {
+    "sel": "shouldSkipBecauseAlreadyFed:context:",
+    "types": "B32@0:8@16@24",
+    "imp": "0x77fc4",
+    "imp_raw": 491460
+   },
+   {
+    "sel": "isFeedTimestampToday:",
+    "types": "B24@0:8@16",
+    "imp": "0x78600",
+    "imp_raw": 493056
+   },
+   {
+    "sel": "friendFoodConfigForPeerUid:",
+    "types": "@24@0:8@16",
+    "imp": "0x78708",
+    "imp_raw": 493320
+   },
+   {
+    "sel": "selectFoodFromPreflightData:context:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x787f0",
+    "imp_raw": 493552
+   },
+   {
+    "sel": "backupFoodChoiceFromPreflightData:context:excludingFoodId:",
+    "types": "@40@0:8@16@24q32",
+    "imp": "0x78c50",
+    "imp_raw": 494672
+   },
+   {
+    "sel": "availableFoodChoicesFromPreflightData:",
+    "types": "@24@0:8@16",
+    "imp": "0x78fbc",
+    "imp_raw": 495548
+   },
+   {
+    "sel": "availableFoodOptionDictionariesFromPreflightData:",
+    "types": "@24@0:8@16",
+    "imp": "0x796cc",
+    "imp_raw": 497356
+   },
+   {
+    "sel": "foodChoiceFromConfig:availableChoices:havePostFree:",
+    "types": "@36@0:8@16@24B32",
+    "imp": "0x799a8",
+    "imp_raw": 498088
+   },
+   {
+    "sel": "submitFeedWithContext:foodChoice:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x79bcc",
+    "imp_raw": 498636
+   },
+   {
+    "sel": "shouldRetryWithBackupFoodForCode:message:",
+    "types": "B32@0:8q16@24",
+    "imp": "0x79e14",
+    "imp_raw": 499220
+   },
+   {
+    "sel": "petFeedFriendlyErrorDescriptionForCode:serverMessage:",
+    "types": "@32@0:8q16@24",
+    "imp": "0x79f38",
+    "imp_raw": 499512
+   },
+   {
+    "sel": "petFeedDisplayFailMessageForFriend:code:serverMessage:foodName:",
+    "types": "@48@0:8@16q24@32@40",
+    "imp": "0x7a02c",
+    "imp_raw": 499756
+   },
+   {
+    "sel": "isSubmitCodeFeedingInProgress:message:",
+    "types": "B32@0:8q16@24",
+    "imp": "0x7a140",
+    "imp_raw": 500032
+   },
+   {
+    "sel": "finishClaimOnlyForFeedingInProgressWithContext:preData:homeData:food:submitCode:submitMsg:completion:",
+    "types": "v72@0:8@16@24@32@40q48@56@?64",
+    "imp": "0x7a1dc",
+    "imp_raw": 500188
+   },
+   {
+    "sel": "normalizedFoodDict:",
+    "types": "@24@0:8@16",
+    "imp": "0x7a5ac",
+    "imp_raw": 501164
+   },
+   {
+    "sel": "intFromObject:",
+    "types": "q24@0:8@16",
+    "imp": "0x7a6a4",
+    "imp_raw": 501412
+   },
+   {
+    "sel": "firstValueForCandidateKeys:inObject:maxDepth:",
+    "types": "@40@0:8@16@24q32",
+    "imp": "0x7a808",
+    "imp_raw": 501768
+   },
+   {
+    "sel": "numberForKeyword:inText:",
+    "types": "q32@0:8@16@24",
+    "imp": "0x7abfc",
+    "imp_raw": 502780
+   },
+   {
+    "sel": "parsedCfgDictFromFoodDict:",
+    "types": "@24@0:8@16",
+    "imp": "0x7ad58",
+    "imp_raw": 503128
+   },
+   {
+    "sel": "foodNameFromFoodDict:foodId:",
+    "types": "@32@0:8@16q24",
+    "imp": "0x7ae74",
+    "imp_raw": 503412
+   },
+   {
+    "sel": "foodPriceFromFoodDict:",
+    "types": "q24@0:8@16",
+    "imp": "0x7b020",
+    "imp_raw": 503840
+   },
+   {
+    "sel": "foodGainClosenessFromFoodDict:",
+    "types": "q24@0:8@16",
+    "imp": "0x7b178",
+    "imp_raw": 504184
+   },
+   {
+    "sel": "runPostFeedSideEffectsForContext:submitData:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x7b2d0",
+    "imp_raw": 504528
+   },
+   {
+    "sel": "runClaimOnlySideEffectsForContext:primaryData:fallbackData:reason:",
+    "types": "@48@0:8@16@24@32@40",
+    "imp": "0x7b624",
+    "imp_raw": 505380
+   },
+   {
+    "sel": "defaultClaimBehaviorItemsFromPrimaryData:fallbackData:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x7bb68",
+    "imp_raw": 506728
+   },
+   {
+    "sel": "closenessAmountForBehaviorId:inData:",
+    "types": "q32@0:8q16@24",
+    "imp": "0x7bca0",
+    "imp_raw": 507040
+   },
+   {
+    "sel": "claimableBehaviorItemsFromData:",
+    "types": "@24@0:8@16",
+    "imp": "0x7bf74",
+    "imp_raw": 507764
+   },
+   {
+    "sel": "claimableBehaviorIdsFromData:",
+    "types": "@24@0:8@16",
+    "imp": "0x7c344",
+    "imp_raw": 508740
+   },
+   {
+    "sel": "claimBehaviorItems:context:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x7c390",
+    "imp_raw": 508816
+   },
+   {
+    "sel": "claimClosenessBehaviors:context:",
+    "types": "q32@0:8@16@24",
+    "imp": "0x7c840",
+    "imp_raw": 510016
+   },
+   {
+    "sel": "claimSummaryTextFromResult:",
+    "types": "@24@0:8@16",
+    "imp": "0x7ca30",
+    "imp_raw": 510512
+   },
+   {
+    "sel": "claimSuffixFromResult:",
+    "types": "@24@0:8@16",
+    "imp": "0x7cb94",
+    "imp_raw": 510868
+   },
+   {
+    "sel": "sparkTaskDictLooksClaimable:",
+    "types": "B24@0:8@16",
+    "imp": "0x7cc08",
+    "imp_raw": 510984
+   },
+   {
+    "sel": "sparkClaimableTasksFromAchieveData:",
+    "types": "@24@0:8@16",
+    "imp": "0x7cf0c",
+    "imp_raw": 511756
+   },
+   {
+    "sel": "sparkTokenFromAchieveTask:",
+    "types": "@24@0:8@16",
+    "imp": "0x7d380",
+    "imp_raw": 512896
+   },
+   {
+    "sel": "sparkExpectedRewardFromAchieveTask:",
+    "types": "q24@0:8@16",
+    "imp": "0x7d674",
+    "imp_raw": 513652
+   },
+   {
+    "sel": "sparkClaimDeltaFromTaskRewardResponse:expectedReward:taskItem:",
+    "types": "q40@0:8@16q24@32",
+    "imp": "0x7d90c",
+    "imp_raw": 514316
+   },
+   {
+    "sel": "sparkTaskRewardsFromAchieveCacheForContext:",
+    "types": "@24@0:8@16",
+    "imp": "0x7db68",
+    "imp_raw": 514920
+   },
+   {
+    "sel": "sparkTaskRewardsFromAchieveCachePollForContext:maxWait:",
+    "types": "@32@0:8@16d24",
+    "imp": "0x7dd84",
+    "imp_raw": 515460
+   },
+   {
+    "sel": "achieveDataDictionaryFromResponse:",
+    "types": "@24@0:8@16",
+    "imp": "0x7de60",
+    "imp_raw": 515680
+   },
+   {
+    "sel": "sparkTaskRewardsFromAchieveFetcherForContext:",
+    "types": "@24@0:8@16",
+    "imp": "0x7df94",
+    "imp_raw": 515988
+   },
+   {
+    "sel": "triggerAchieveFetcherPrefetchForContext:",
+    "types": "v24@0:8@16",
+    "imp": "0x7e04c",
+    "imp_raw": 516172
+   },
+   {
+    "sel": "claimSparkRewardsForContext:primaryData:fallbackData:",
+    "types": "@40@0:8@16@24@32",
+    "imp": "0x7e884",
+    "imp_raw": 518276
+   },
+   {
+    "sel": "sparkTaskRewardsFromData:",
+    "types": "@24@0:8@16",
+    "imp": "0x7ee54",
+    "imp_raw": 519764
+   },
+   {
+    "sel": "collectSparkTaskRewardsFromObject:results:seenTaskIds:",
+    "types": "v40@0:8@16@24@32",
+    "imp": "0x7eee0",
+    "imp_raw": 519904
+   },
+   {
+    "sel": "collectSparkTaskRewardsFromString:results:seenTaskIds:",
+    "types": "v40@0:8@16@24@32",
+    "imp": "0x7f5a8",
+    "imp_raw": 521640
+   },
+   {
+    "sel": "sparkTaskRewardsFromGuideForContext:",
+    "types": "@24@0:8@16",
+    "imp": "0x7f8b4",
+    "imp_raw": 522420
+   },
+   {
+    "sel": "sparkTaskRewardsFromStreakServiceForContext:",
+    "types": "@24@0:8@16",
+    "imp": "0x7fbb0",
+    "imp_raw": 523184
+   },
+   {
+    "sel": "sparkTaskRewardsFromNativeServiceForContext:",
+    "types": "@24@0:8@16",
+    "imp": "0x800d0",
+    "imp_raw": 524496
+   },
+   {
+    "sel": "claimSparkTaskRewards:context:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x8052c",
+    "imp_raw": 525612
+   },
+   {
+    "sel": "taskRewardBodyForContext:taskId:token:",
+    "types": "@40@0:8@16q24@32",
+    "imp": "0x80ff8",
+    "imp_raw": 528376
+   },
+   {
+    "sel": "postTaskRewardWithParams:body:context:addCommonParams:",
+    "types": "@48@0:8@16@24@32@40",
+    "imp": "0x811d4",
+    "imp_raw": 528852
+   },
+   {
+    "sel": "sparkResponseDiagString:",
+    "types": "@24@0:8@16",
+    "imp": "0x812a8",
+    "imp_raw": 529064
+   },
+   {
+    "sel": "sparkSummaryTextFromResult:",
+    "types": "@24@0:8@16",
+    "imp": "0x81380",
+    "imp_raw": 529280
+   },
+   {
+    "sel": "sparkDisplayDotTextFromResult:",
+    "types": "@24@0:8@16",
+    "imp": "0x8172c",
+    "imp_raw": 530220
+   },
+   {
+    "sel": "stringFromObject:",
+    "types": "@24@0:8@16",
+    "imp": "0x817a0",
+    "imp_raw": 530336
+   },
+   {
+    "sel": "apiCodeFromPayload:",
+    "types": "q24@0:8@16",
+    "imp": "0x81830",
+    "imp_raw": 530480
+   },
+   {
+    "sel": "apiMessageFromPayload:",
+    "types": "@24@0:8@16",
+    "imp": "0x81aec",
+    "imp_raw": 531180
+   },
+   {
+    "sel": "apiDataFromPayload:",
+    "types": "@24@0:8@16",
+    "imp": "0x81c60",
+    "imp_raw": 531552
+   },
+   {
+    "sel": "fedTodayInnerKey:",
+    "types": "@24@0:8@16",
+    "imp": "0x81ce8",
+    "imp_raw": 531688
+   },
+   {
+    "sel": "petFeedFrequencyMode",
+    "types": "@16@0:8",
+    "imp": "0x81dc4",
+    "imp_raw": 531908
+   },
+   {
+    "sel": "petFeedAllowPaid",
+    "types": "B16@0:8",
+    "imp": "0x81e48",
+    "imp_raw": 532040
+   },
+   {
+    "sel": "globalPetFeedAllowPaidSetting",
+    "types": "B16@0:8",
+    "imp": "0x81e4c",
+    "imp_raw": 532044
+   },
+   {
+    "sel": "effectiveFrequencyModeForPeerUid:",
+    "types": "@24@0:8@16",
+    "imp": "0x81e90",
+    "imp_raw": 532112
+   },
+   {
+    "sel": "effectiveAllowPaidForPeerUid:",
+    "types": "B24@0:8@16",
+    "imp": "0x81f80",
+    "imp_raw": 532352
+   },
+   {
+    "sel": "effectiveClaimOnRelaunchForPeerUid:",
+    "types": "B24@0:8@16",
+    "imp": "0x81fc4",
+    "imp_raw": 532420
+   },
+   {
+    "sel": "afterFeedMessageForPeerUid:",
+    "types": "@24@0:8@16",
+    "imp": "0x82008",
+    "imp_raw": 532488
+   },
+   {
+    "sel": "petFeedTodayDateString",
+    "types": "@16@0:8",
+    "imp": "0x82254",
+    "imp_raw": 533076
+   },
+   {
+    "sel": "shouldRunAutoFeedOnLaunch",
+    "types": "B16@0:8",
+    "imp": "0x822f4",
+    "imp_raw": 533236
+   },
+   {
+    "sel": "markAutoFeedRanForToday",
+    "types": "v16@0:8",
+    "imp": "0x823d4",
+    "imp_raw": 533460
+   },
+   {
+    "sel": "shouldRunAutoClaimOnLaunch",
+    "types": "B16@0:8",
+    "imp": "0x82488",
+    "imp_raw": 533640
+   },
+   {
+    "sel": "shouldRunPerLaunchFriendsAutoFeedOnLaunch",
+    "types": "B16@0:8",
+    "imp": "0x82754",
+    "imp_raw": 534356
+   },
+   {
+    "sel": "runPostDailyAutoRoundWithCompletion:",
+    "types": "v24@0:8@?16",
+    "imp": "0x829fc",
+    "imp_raw": 535036
+   },
+   {
+    "sel": "feedWindowExpiryInnerKey:",
+    "types": "@24@0:8@16",
+    "imp": "0x83278",
+    "imp_raw": 537208
+   },
+   {
+    "sel": "storeFeedWindowExpiry:forShortId:",
+    "types": "v32@0:8q16@24",
+    "imp": "0x832b8",
+    "imp_raw": 537272
+   },
+   {
+    "sel": "feedWindowExpiryForShortId:",
+    "types": "q24@0:8@16",
+    "imp": "0x83394",
+    "imp_raw": 537492
+   },
+   {
+    "sel": "isFeedWindowActiveForShortId:",
+    "types": "B24@0:8@16",
+    "imp": "0x8346c",
+    "imp_raw": 537708
+   },
+   {
+    "sel": "recordFeedWindowExpiryFromSubmitData:preData:food:forShortId:",
+    "types": "v48@0:8@16@24@32@40",
+    "imp": "0x834d4",
+    "imp_raw": 537812
+   },
+   {
+    "sel": "syncFeedWindowExpiryFromPreData:forShortId:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x8376c",
+    "imp_raw": 538476
+   },
+   {
+    "sel": "hasFedTodayForShortId:",
+    "types": "B24@0:8@16",
+    "imp": "0x83838",
+    "imp_raw": 538680
+   },
+   {
+    "sel": "markFedTodayForShortId:",
+    "types": "v24@0:8@16",
+    "imp": "0x838d8",
+    "imp_raw": 538840
+   },
+   {
+    "sel": "hasFedThisLaunchForShortId:",
+    "types": "B24@0:8@16",
+    "imp": "0x83970",
+    "imp_raw": 538992
+   },
+   {
+    "sel": "markFedThisLaunchForShortId:",
+    "types": "v24@0:8@16",
+    "imp": "0x83a0c",
+    "imp_raw": 539148
+   },
+   {
+    "sel": "isFeedBlockedByLocalPolicyForShortId:peerUid:",
+    "types": "B32@0:8@16@24",
+    "imp": "0x83ac0",
+    "imp_raw": 539328
+   },
+   {
+    "sel": "isFeedBlockedByLocalPolicyForShortId:",
+    "types": "B24@0:8@16",
+    "imp": "0x83b88",
+    "imp_raw": 539528
+   },
+   {
+    "sel": "localPolicyBlockedReasonForShortId:peerUid:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x83b90",
+    "imp_raw": 539536
+   },
+   {
+    "sel": "localPolicyBlockedReasonForShortId:",
+    "types": "@24@0:8@16",
+    "imp": "0x83cbc",
+    "imp_raw": 539836
+   },
+   {
+    "sel": "markFedByLocalPolicyForShortId:peerUid:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x83cc4",
+    "imp_raw": 539844
+   },
+   {
+    "sel": "markFedByLocalPolicyForShortId:",
+    "types": "v24@0:8@16",
+    "imp": "0x83d6c",
+    "imp_raw": 540012
+   },
+   {
+    "sel": "log:",
+    "types": "v24@0:8@16",
+    "imp": "0x83d74",
+    "imp_raw": 540020
+   },
+   {
+    "sel": "logVerbose:",
+    "types": "v24@0:8@16",
+    "imp": "0x83dac",
+    "imp_raw": 540076
+   },
+   {
+    "sel": "logBlock:content:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x83db0",
+    "imp_raw": 540080
+   },
+   {
+    "sel": "jsonString:",
+    "types": "@24@0:8@16",
+    "imp": "0x83df0",
+    "imp_raw": 540144
+   },
+   {
+    "sel": "displayNameForFoodChoice:",
+    "types": "@24@0:8@16",
+    "imp": "0x83f2c",
+    "imp_raw": 540460
+   },
+   {
+    "sel": "friendNameFromDisplayMessage:",
+    "types": "@24@0:8@16",
+    "imp": "0x83fec",
+    "imp_raw": 540652
+   },
+   {
+    "sel": "recordItem:matchesFriendUid:friendName:",
+    "types": "B40@0:8@16@24@32",
+    "imp": "0x840c0",
+    "imp_raw": 540864
+   },
+   {
+    "sel": "autoActionTriggerCountForFriendUid:friendName:records:claimOnly:",
+    "types": "q44@0:8@16@24@32B40",
+    "imp": "0x84354",
+    "imp_raw": 541524
+   },
+   {
+    "sel": "finishOnMain:success:message:",
+    "types": "v36@0:8@?16B24@28",
+    "imp": "0x84608",
+    "imp_raw": 542216
+   },
+   {
+    "sel": "finishOnMain:success:message:foodName:",
+    "types": "v44@0:8@?16B24@28@36",
+    "imp": "0x84610",
+    "imp_raw": 542224
+   },
+   {
+    "sel": "appendTodayDisplayRecordWithSuccess:message:foodName:",
+    "types": "v36@0:8B16@20@28",
+    "imp": "0x84730",
+    "imp_raw": 542512
+   },
+   {
+    "sel": "friendlyDisplayMessageFromRawMessage:success:",
+    "types": "@28@0:8@16B24",
+    "imp": "0x85348",
+    "imp_raw": 545608
+   },
+   {
+    "sel": "workQueue",
+    "types": "@16@0:8",
+    "imp": "0x8551c",
+    "imp_raw": 546076
+   },
+   {
+    "sel": "setWorkQueue:",
+    "types": "v24@0:8@16",
+    "imp": "0x85524",
+    "imp_raw": 546084
+   },
+   {
+    "sel": "busy",
+    "types": "B16@0:8",
+    "imp": "0x85530",
+    "imp_raw": 546096
+   },
+   {
+    "sel": "setBusy:",
+    "types": "v20@0:8B16",
+    "imp": "0x85538",
+    "imp_raw": 546104
+   },
+   {
+    "sel": "lastResultWasActualFeed",
+    "types": "B16@0:8",
+    "imp": "0x85540",
+    "imp_raw": 546112
+   },
+   {
+    "sel": "setLastResultWasActualFeed:",
+    "types": "v20@0:8B16",
+    "imp": "0x85548",
+    "imp_raw": 546120
+   },
+   {
+    "sel": "nextTriggerSource",
+    "types": "@16@0:8",
+    "imp": "0x85550",
+    "imp_raw": 546128
+   },
+   {
+    "sel": "setNextTriggerSource:",
+    "types": "v24@0:8@16",
+    "imp": "0x85558",
+    "imp_raw": 546136
+   },
+   {
+    "sel": "currentTriggerSource",
+    "types": "@16@0:8",
+    "imp": "0x85560",
+    "imp_raw": 546144
+   },
+   {
+    "sel": "setCurrentTriggerSource:",
+    "types": "v24@0:8@16",
+    "imp": "0x85568",
+    "imp_raw": 546152
+   },
+   {
+    "sel": "currentFeedFriendUid",
+    "types": "@16@0:8",
+    "imp": "0x85570",
+    "imp_raw": 546160
+   },
+   {
+    "sel": "setCurrentFeedFriendUid:",
+    "types": "v24@0:8@16",
+    "imp": "0x85578",
+    "imp_raw": 546168
+   },
+   {
+    "sel": "currentFeedFriendName",
+    "types": "@16@0:8",
+    "imp": "0x85580",
+    "imp_raw": 546176
+   },
+   {
+    "sel": "setCurrentFeedFriendName:",
+    "types": "v24@0:8@16",
+    "imp": "0x85588",
+    "imp_raw": 546184
+   },
+   {
+    "sel": "currentRecordIsClaimIntent",
+    "types": "B16@0:8",
+    "imp": "0x85590",
+    "imp_raw": 546192
+   },
+   {
+    "sel": "setCurrentRecordIsClaimIntent:",
+    "types": "v20@0:8B16",
+    "imp": "0x85598",
+    "imp_raw": 546200
+   },
+   {
+    "sel": "lastSparkResultForRecord",
+    "types": "@16@0:8",
+    "imp": "0x855a0",
+    "imp_raw": 546208
+   },
+   {
+    "sel": "setLastSparkResultForRecord:",
+    "types": "v24@0:8@16",
+    "imp": "0x855a8",
+    "imp_raw": 546216
+   },
+   {
+    "sel": "sparkBatchPrefetchActive",
+    "types": "B16@0:8",
+    "imp": "0x855b0",
+    "imp_raw": 546224
+   },
+   {
+    "sel": "setSparkBatchPrefetchActive:",
+    "types": "v20@0:8B16",
+    "imp": "0x855b8",
+    "imp_raw": 546232
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x855c0",
+    "imp_raw": 546240
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe88c8",
+  "data": "0xe4360",
+  "name": "FriendShareFeedService",
+  "flags": "0x184",
+  "instance_size": 88,
+  "methods": [
+   {
+    "sel": "initPrivate",
+    "types": "@16@0:8",
+    "imp": "0x85690",
+    "imp_raw": 546448
+   },
+   {
+    "sel": "fsf_sync:",
+    "types": "v24@0:8@?16",
+    "imp": "0x857c4",
+    "imp_raw": 546756
+   },
+   {
+    "sel": "scheduleScanAfterLaunch",
+    "types": "v16@0:8",
+    "imp": "0x85b34",
+    "imp_raw": 547636
+   },
+   {
+    "sel": "scanNowWithToast:",
+    "types": "v20@0:8B16",
+    "imp": "0x85cb4",
+    "imp_raw": 548020
+   },
+   {
+    "sel": "bindHotListDataController:",
+    "types": "v24@0:8@16",
+    "imp": "0x85eb0",
+    "imp_raw": 548528
+   },
+   {
+    "sel": "friendNameForAweme:",
+    "types": "@24@0:8@16",
+    "imp": "0x85ebc",
+    "imp_raw": 548540
+   },
+   {
+    "sel": "retryInsertIntoFeedIfNeeded",
+    "types": "v16@0:8",
+    "imp": "0x8611c",
+    "imp_raw": 549148
+   },
+   {
+    "sel": "injectIntoFeedList:isInitFetch:",
+    "types": "@28@0:8@16B24",
+    "imp": "0x86120",
+    "imp_raw": 549152
+   },
+   {
+    "sel": "markDisplayedAwemeIfNeeded:",
+    "types": "v24@0:8@16",
+    "imp": "0x86784",
+    "imp_raw": 550788
+   },
+   {
+    "sel": "readyModelCount",
+    "types": "q16@0:8",
+    "imp": "0x86994",
+    "imp_raw": 551316
+   },
+   {
+    "sel": "pendingItemCount",
+    "types": "q16@0:8",
+    "imp": "0x86a78",
+    "imp_raw": 551544
+   },
+   {
+    "sel": "clearWatchedRecords",
+    "types": "v16@0:8",
+    "imp": "0x86b5c",
+    "imp_raw": 551772
+   },
+   {
+    "sel": "fsf_buildURLModelWithURLString:",
+    "types": "@24@0:8@16",
+    "imp": "0x86cd0",
+    "imp_raw": 552144
+   },
+   {
+    "sel": "fsf_avatarURLFromIMUser:",
+    "types": "@24@0:8@16",
+    "imp": "0x86eb0",
+    "imp_raw": 552624
+   },
+   {
+    "sel": "fsf_displayNameFromIMUser:fallback:",
+    "types": "@32@0:8@16@24",
+    "imp": "0x8740c",
+    "imp_raw": 553996
+   },
+   {
+    "sel": "fsf_enrichMetaFromIMCache:",
+    "types": "@24@0:8@16",
+    "imp": "0x875b0",
+    "imp_raw": 554416
+   },
+   {
+    "sel": "fsf_buildAWEUserFromMeta:",
+    "types": "@24@0:8@16",
+    "imp": "0x87e4c",
+    "imp_raw": 556620
+   },
+   {
+    "sel": "fsf_buildRelationLabelFromMeta:",
+    "types": "@24@0:8@16",
+    "imp": "0x88098",
+    "imp_raw": 557208
+   },
+   {
+    "sel": "fsf_prepareModelForNativeUnreadShareTag:meta:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x881b4",
+    "imp_raw": 557492
+   },
+   {
+    "sel": "applyNativeUnreadShareTagOnView:forAweme:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x885a0",
+    "imp_raw": 558496
+   },
+   {
+    "sel": "forceFullNicknameOnTagView:fullName:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x88944",
+    "imp_raw": 559428
+   },
+   {
+    "sel": "fsf_forceFullNicknameOnTagView:fullName:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x88948",
+    "imp_raw": 559432
+   },
+   {
+    "sel": "fsf_scheduleAutoRefreshAfterModelsReady",
+    "types": "v16@0:8",
+    "imp": "0x891f0",
+    "imp_raw": 561648
+   },
+   {
+    "sel": "fsf_performFeedInsertOrRefresh",
+    "types": "v16@0:8",
+    "imp": "0x8932c",
+    "imp_raw": 561964
+   },
+   {
+    "sel": "fsf_findFeedTableViewController",
+    "types": "@16@0:8",
+    "imp": "0x89d4c",
+    "imp_raw": 564556
+   },
+   {
+    "sel": "fsf_findHotListDataController",
+    "types": "@16@0:8",
+    "imp": "0x8a060",
+    "imp_raw": 565344
+   },
+   {
+    "sel": "fsf_findChildOfClass:from:",
+    "types": "@32@0:8#16@24",
+    "imp": "0x8a204",
+    "imp_raw": 565764
+   },
+   {
+    "sel": "fsf_scanFriends:showToast:",
+    "types": "v28@0:8@16B24",
+    "imp": "0x8a44c",
+    "imp_raw": 566348
+   },
+   {
+    "sel": "fsf_onModelsUpdated",
+    "types": "v16@0:8",
+    "imp": "0x8b1b0",
+    "imp_raw": 569776
+   },
+   {
+    "sel": "fsf_storeReadyModel:forItemId:",
+    "types": "v32@0:8@16@24",
+    "imp": "0x8b210",
+    "imp_raw": 569872
+   },
+   {
+    "sel": "fsf_requestModelsForItemIds:",
+    "types": "v24@0:8@16",
+    "imp": "0x8b304",
+    "imp_raw": 570116
+   },
+   {
+    "sel": "fsf_resolveConversationIdForPeer:myUid:friend:",
+    "types": "@40@0:8@16@24@32",
+    "imp": "0x8bd48",
+    "imp_raw": 572744
+   },
+   {
+    "sel": "fsf_unreadCountForConversationId:",
+    "types": "q24@0:8@16",
+    "imp": "0x8c024",
+    "imp_raw": 573476
+   },
+   {
+    "sel": "fsf_conversationShortIdForCid:",
+    "types": "@24@0:8@16",
+    "imp": "0x8c2a8",
+    "imp_raw": 574120
+   },
+   {
+    "sel": "fsf_messageIdsFromMessage:",
+    "types": "@24@0:8@16",
+    "imp": "0x8c508",
+    "imp_raw": 574728
+   },
+   {
+    "sel": "fsf_fetchMessages:limit:",
+    "types": "@32@0:8@16q24",
+    "imp": "0x8c860",
+    "imp_raw": 575584
+   },
+   {
+    "sel": "fsf_isMessageFromMe:myUid:",
+    "types": "B32@0:8@16@24",
+    "imp": "0x8cb80",
+    "imp_raw": 576384
+   },
+   {
+    "sel": "fsf_extractItemIdsFromMessage:",
+    "types": "@24@0:8@16",
+    "imp": "0x8ccf4",
+    "imp_raw": 576756
+   },
+   {
+    "sel": "fsf_collectItemIdsInObject:into:seen:depth:",
+    "types": "v48@0:8@16@24@32q40",
+    "imp": "0x8d2f8",
+    "imp_raw": 578296
+   },
+   {
+    "sel": "fsf_watchedSet",
+    "types": "@16@0:8",
+    "imp": "0x8d774",
+    "imp_raw": 579444
+   },
+   {
+    "sel": "fsf_markWatchedLocked:",
+    "types": "v24@0:8@16",
+    "imp": "0x8d820",
+    "imp_raw": 579616
+   },
+   {
+    "sel": "fsf_itemIdFromAweme:",
+    "types": "@24@0:8@16",
+    "imp": "0x8d948",
+    "imp_raw": 579912
+   },
+   {
+    "sel": "fsf_stringFrom:",
+    "types": "@24@0:8@16",
+    "imp": "0x8dacc",
+    "imp_raw": 580300
+   },
+   {
+    "sel": "fsf_normalizeItemId:",
+    "types": "@24@0:8@16",
+    "imp": "0x8db90",
+    "imp_raw": 580496
+   },
+   {
+    "sel": "queue",
+    "types": "@16@0:8",
+    "imp": "0x8dc60",
+    "imp_raw": 580704
+   },
+   {
+    "sel": "setQueue:",
+    "types": "v24@0:8@16",
+    "imp": "0x8dc68",
+    "imp_raw": 580712
+   },
+   {
+    "sel": "pendingItemIds",
+    "types": "@16@0:8",
+    "imp": "0x8dc74",
+    "imp_raw": 580724
+   },
+   {
+    "sel": "setPendingItemIds:",
+    "types": "v24@0:8@16",
+    "imp": "0x8dc7c",
+    "imp_raw": 580732
+   },
+   {
+    "sel": "readyModels",
+    "types": "@16@0:8",
+    "imp": "0x8dc88",
+    "imp_raw": 580744
+   },
+   {
+    "sel": "setReadyModels:",
+    "types": "v24@0:8@16",
+    "imp": "0x8dc90",
+    "imp_raw": 580752
+   },
+   {
+    "sel": "injectedIds",
+    "types": "@16@0:8",
+    "imp": "0x8dc9c",
+    "imp_raw": 580764
+   },
+   {
+    "sel": "setInjectedIds:",
+    "types": "v24@0:8@16",
+    "imp": "0x8dca4",
+    "imp_raw": 580772
+   },
+   {
+    "sel": "itemMeta",
+    "types": "@16@0:8",
+    "imp": "0x8dcb0",
+    "imp_raw": 580784
+   },
+   {
+    "sel": "setItemMeta:",
+    "types": "v24@0:8@16",
+    "imp": "0x8dcb8",
+    "imp_raw": 580792
+   },
+   {
+    "sel": "uiInsertedIds",
+    "types": "@16@0:8",
+    "imp": "0x8dcc4",
+    "imp_raw": 580804
+   },
+   {
+    "sel": "setUiInsertedIds:",
+    "types": "v24@0:8@16",
+    "imp": "0x8dccc",
+    "imp_raw": 580812
+   },
+   {
+    "sel": "hotListDataController",
+    "types": "@16@0:8",
+    "imp": "0x8dcd8",
+    "imp_raw": 580824
+   },
+   {
+    "sel": "setHotListDataController:",
+    "types": "v24@0:8@16",
+    "imp": "0x8dcf0",
+    "imp_raw": 580848
+   },
+   {
+    "sel": "feedTableViewController",
+    "types": "@16@0:8",
+    "imp": "0x8dcfc",
+    "imp_raw": 580860
+   },
+   {
+    "sel": "setFeedTableViewController:",
+    "types": "v24@0:8@16",
+    "imp": "0x8dd14",
+    "imp_raw": 580884
+   },
+   {
+    "sel": "scanning",
+    "types": "B16@0:8",
+    "imp": "0x8dd20",
+    "imp_raw": 580896
+   },
+   {
+    "sel": "setScanning:",
+    "types": "v20@0:8B16",
+    "imp": "0x8dd28",
+    "imp_raw": 580904
+   },
+   {
+    "sel": "didToastThisLaunch",
+    "types": "B16@0:8",
+    "imp": "0x8dd30",
+    "imp_raw": 580912
+   },
+   {
+    "sel": "setDidToastThisLaunch:",
+    "types": "v20@0:8B16",
+    "imp": "0x8dd38",
+    "imp_raw": 580920
+   },
+   {
+    "sel": "insertScheduled",
+    "types": "B16@0:8",
+    "imp": "0x8dd40",
+    "imp_raw": 580928
+   },
+   {
+    "sel": "setInsertScheduled:",
+    "types": "v20@0:8B16",
+    "imp": "0x8dd48",
+    "imp_raw": 580936
+   },
+   {
+    "sel": "insertRetryLeft",
+    "types": "q16@0:8",
+    "imp": "0x8dd50",
+    "imp_raw": 580944
+   },
+   {
+    "sel": "setInsertRetryLeft:",
+    "types": "v24@0:8q16",
+    "imp": "0x8dd58",
+    "imp_raw": 580952
+   },
+   {
+    "sel": ".cxx_destruct",
+    "types": "v16@0:8",
+    "imp": "0x8dd60",
+    "imp_raw": 580960
+   }
+  ],
+  "ivars": []
+ },
+ {
+  "addr": "0xe8940",
+  "data": "0xe43f0",
+  "name": "SGVideoSharePanelBridge",
+  "flags": "0x80",
+  "instance_size": 8,
+  "methods": [],
+  "ivars": []
+ }
+]

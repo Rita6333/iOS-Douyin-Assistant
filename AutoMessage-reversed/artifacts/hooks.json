@@ -1,0 +1,470 @@
+[
+ {
+  "site": "0x11c6c",
+  "call": "0x11e9c",
+  "class": "AWESettingBaseViewController",
+  "sel": "useCardUIStyle",
+  "repl": "0x11f8c",
+  "orig": "0xe8e80",
+  "repl_sel": null
+ },
+ {
+  "site": "0x11c8c",
+  "call": "0x11e9c",
+  "class": "AWESettingBaseViewController",
+  "sel": "viewModel",
+  "repl": "0x11f94",
+  "orig": "0xe8e88",
+  "repl_sel": null
+ },
+ {
+  "site": "0x11cc8",
+  "call": "0x11e9c",
+  "class": "BDXBridgeRequestMethod",
+  "sel": "callWithParamModel:completionHandler:",
+  "repl": "0x12000",
+  "orig": "0xe8e98",
+  "repl_sel": null
+ },
+ {
+  "site": "0x11d04",
+  "call": "0x11e9c",
+  "class": "AWEIMStreakAchieveServerDataFetcher",
+  "sel": "fetchAchieveServerDataWithRequest:preCompletion:postCompletion:",
+  "repl": "0x121f0",
+  "orig": "0xe8ea8",
+  "repl_sel": null
+ },
+ {
+  "site": "0x11d40",
+  "call": "0x11e9c",
+  "class": "AWEIMStreakServerDataPrefetchComponent",
+  "sel": "p_asyncHandleAchieveServerDataResponse:success:trackDataChangeAfterPageOpen:updateExtKeyAndDataModules:fetchStartTime:dayChangePartUpdateKeyArray:",
+  "repl": "0x123c8",
+  "orig": "0xe8eb8",
+  "repl_sel": null
+ },
+ {
+  "site": "0x11d80",
+  "call": "0x11e9c",
+  "class": "TIMXOSendMessage",
+  "sel": "setMessageType:",
+  "repl": "0x124f8",
+  "orig": "0xe8ec8",
+  "repl_sel": null
+ },
+ {
+  "site": "0x11da0",
+  "call": "0x11e9c",
+  "class": "TIMXOSendMessage",
+  "sel": "topViewController",
+  "repl": "0x127b8",
+  "orig": "0xe8ed0",
+  "repl_sel": null
+ },
+ {
+  "site": "0x11ddc",
+  "call": "0x11e9c",
+  "class": "TIMXSenderMessageTemplate",
+  "sel": "setContent:",
+  "repl": "0x12abc",
+  "orig": "0xe8ee0",
+  "repl_sel": null
+ },
+ {
+  "site": "0x11dfc",
+  "call": "0x11e9c",
+  "class": "TIMXSenderMessageTemplate",
+  "sel": "setConversation:",
+  "repl": "0x12bdc",
+  "orig": "0xe8ee8",
+  "repl_sel": null
+ },
+ {
+  "site": "0x11e18",
+  "call": "0x11e9c",
+  "class": "TIMXSenderMessageTemplate",
+  "sel": "setMessageType:",
+  "repl": "0x12c70",
+  "orig": "0xe8ef0",
+  "repl_sel": null
+ },
+ {
+  "site": "0x11e54",
+  "call": "0x11e9c",
+  "class": "AppDelegate",
+  "sel": "application:didFinishLaunchingWithOptions:",
+  "repl": "0x12f30",
+  "orig": "0xe8f00",
+  "repl_sel": null
+ },
+ {
+  "site": "0x11e98",
+  "call": "0x11e9c",
+  "class": "AWESettingsViewModel",
+  "sel": "sectionDataArray",
+  "repl": "0x1302c",
+  "orig": "0xe8f10",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8df70",
+  "call": "0x8e10c",
+  "class": "AWEIMShareAndForwardAwemeImpl",
+  "sel": "setShareContext:",
+  "repl": "0x8e1fc",
+  "orig": "0xe9098",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8df90",
+  "call": "0x8e10c",
+  "class": "AWEIMShareAndForwardAwemeImpl",
+  "sel": "willTransferToShareListVC:",
+  "repl": "0x8e28c",
+  "orig": "0xe90a0",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8dfb0",
+  "call": "0x8e10c",
+  "class": "AWEIMShareAndForwardAwemeImpl",
+  "sel": "shareMessage",
+  "repl": "0x8e31c",
+  "orig": "0xe90a8",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8dfd0",
+  "call": "0x8e10c",
+  "class": "AWEIMShareAndForwardAwemeImpl",
+  "sel": "aweModel",
+  "repl": "0x8e390",
+  "orig": "0xe90b0",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8e00c",
+  "call": "0x8e10c",
+  "class": "AWEShareContext",
+  "sel": "setTarget:",
+  "repl": "0x8e404",
+  "orig": "0xe90c0",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8e048",
+  "call": "0x8e10c",
+  "class": "AWEIMShareModel",
+  "sel": "setToSessionID:",
+  "repl": "0x8e494",
+  "orig": "0xe90d0",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8e084",
+  "call": "0x8e10c",
+  "class": "AWESharePanelViewModel",
+  "sel": "setAweme:",
+  "repl": "0x8e524",
+  "orig": "0xe90e0",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8e0a4",
+  "call": "0x8e10c",
+  "class": "AWESharePanelViewModel",
+  "sel": "setContext:",
+  "repl": "0x8e6a0",
+  "orig": "0xe90e8",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8e0e0",
+  "call": "0x8e10c",
+  "class": "UIViewController",
+  "sel": "viewWillAppear:",
+  "repl": "0x8e730",
+  "orig": "0xe90f8",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8e108",
+  "call": "0x8e10c",
+  "class": "UIViewController",
+  "sel": "viewDidAppear:",
+  "repl": "0x8e804",
+  "orig": "0xe9100",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8f378",
+  "call": "0x8f520",
+  "class": "AWECommentLongPressPanelAdaptar",
+  "sel": "showLongPressPanelWithParam:config:showSheetCompletion:dismissSheetCompletion:",
+  "repl": "0x8f610",
+  "orig": "0xe9118",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8f398",
+  "call": "0x8f520",
+  "class": "AWECommentLongPressPanelAdaptar",
+  "sel": "dismissLongPressPanel:",
+  "repl": "0x8f72c",
+  "orig": "0xe9120",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8f3d4",
+  "call": "0x8f520",
+  "class": "_TtC33AWECommentLongPressPanelSwiftImpl35CommentLongPressPanelViewController",
+  "sel": "viewDidAppear:",
+  "repl": "0x8f7c8",
+  "orig": "0xe9130",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8f3f4",
+  "call": "0x8f520",
+  "class": "_TtC33AWECommentLongPressPanelSwiftImpl35CommentLongPressPanelViewController",
+  "sel": "viewWillDisappear:",
+  "repl": "0x8fdcc",
+  "orig": "0xe9138",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8f45c",
+  "call": "0x8f520",
+  "class": "AWEIMShareAndForwardCommentShareImpl",
+  "sel": "setCommentShareModel:",
+  "repl": "0x8ffa4",
+  "orig": "0xe9148",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8f47c",
+  "call": "0x8f520",
+  "class": "AWEIMShareAndForwardCommentShareImpl",
+  "sel": "shareMessage",
+  "repl": "0x90040",
+  "orig": "0xe9150",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8f4b4",
+  "call": "0x8f520",
+  "class": "AWEIMShareAndForwardEntertainmentCommentShareImpl",
+  "sel": "setCommentShareModel:",
+  "repl": "0x9008c",
+  "orig": "0xe9160",
+  "repl_sel": null
+ },
+ {
+  "site": "0x8f4ec",
+  "call": "0x8f520",
+  "class": "AWEIMShareAndForwardHotSpotCommentShareImpl",
+  "sel": "setCommentShareModel:",
+  "repl": "0x90128",
+  "orig": "0xe9170",
+  "repl_sel": null
+ },
+ {
+  "site": "0x903b8",
+  "call": "0x90668",
+  "class": "AWEHotListDataController",
+  "sel": "transferAwemeListIfNeededWithArray:isInitFetch:",
+  "repl": "0x90758",
+  "orig": "0xe9180",
+  "repl_sel": null
+ },
+ {
+  "site": "0x903f4",
+  "call": "0x90668",
+  "class": "AWEIMEntryService",
+  "sel": "shouldEnableIMUnreadSharedVideoFeature",
+  "repl": "0x908ec",
+  "orig": "0xe9190",
+  "repl_sel": null
+ },
+ {
+  "site": "0x90414",
+  "call": "0x90668",
+  "class": "AWEIMEntryService",
+  "sel": "shouldEnableIMUnreadSharedVideoShowInFeed:",
+  "repl": "0x9093c",
+  "orig": "0xe9198",
+  "repl_sel": null
+ },
+ {
+  "site": "0x90434",
+  "call": "0x90668",
+  "class": "AWEIMEntryService",
+  "sel": "showIMUnreadSharedTagInFeedFailedReason:",
+  "repl": "0x909c8",
+  "orig": "0xe91a0",
+  "repl_sel": null
+ },
+ {
+  "site": "0x90454",
+  "call": "0x90668",
+  "class": "AWEIMEntryService",
+  "sel": "showIMFeedUnreadShareTagFailedBaseConditionWithAweme:referString:",
+  "repl": "0x90a5c",
+  "orig": "0xe91a8",
+  "repl_sel": null
+ },
+ {
+  "site": "0x90474",
+  "call": "0x90668",
+  "class": "AWEIMEntryService",
+  "sel": "refactorShouldShowUnreadShareWithContext:",
+  "repl": "0x90b14",
+  "orig": "0xe91b0",
+  "repl_sel": null
+ },
+ {
+  "site": "0x904b0",
+  "call": "0x90668",
+  "class": "AWEPlayInteractionContext",
+  "sel": "shouldShowIMUnreadShareTag",
+  "repl": "0x90bd8",
+  "orig": "0xe91c0",
+  "repl_sel": null
+ },
+ {
+  "site": "0x904ec",
+  "call": "0x90668",
+  "class": "AWEPlayInteractionGeneralTagView",
+  "sel": "p_generateAttributeStringWithAttributeString:font:color:trailString:maxWidth:",
+  "repl": "0x90c6c",
+  "orig": "0xe91d0",
+  "repl_sel": null
+ },
+ {
+  "site": "0x9050c",
+  "call": "0x90668",
+  "class": "AWEPlayInteractionGeneralTagView",
+  "sel": "layoutSubviews",
+  "repl": "0x90e6c",
+  "orig": "0xe91d8",
+  "repl_sel": null
+ },
+ {
+  "site": "0x90548",
+  "call": "0x90668",
+  "class": "AWEPlayInteractionTagsElement",
+  "sel": "unreadShareView_willDisplay",
+  "repl": "0x90f48",
+  "orig": "0xe91e8",
+  "repl_sel": null
+ },
+ {
+  "site": "0x90568",
+  "call": "0x90668",
+  "class": "AWEPlayInteractionTagsElement",
+  "sel": "viewController_willDisplay",
+  "repl": "0x90f88",
+  "orig": "0xe91f0",
+  "repl_sel": null
+ },
+ {
+  "site": "0x90588",
+  "call": "0x90668",
+  "class": "AWEPlayInteractionTagsElement",
+  "sel": "viewController_didDisplay",
+  "repl": "0x90fc8",
+  "orig": "0xe91f8",
+  "repl_sel": null
+ },
+ {
+  "site": "0x905a8",
+  "call": "0x90668",
+  "class": "AWEPlayInteractionTagsElement",
+  "sel": "updateTagsView",
+  "repl": "0x91008",
+  "orig": "0xe9200",
+  "repl_sel": null
+ },
+ {
+  "site": "0x905e8",
+  "call": "0x90668",
+  "class": "AWEAwemePlayVideoViewController",
+  "sel": "prepareForDisplay",
+  "repl": "0x91048",
+  "orig": "0xe9210",
+  "repl_sel": null
+ },
+ {
+  "site": "0x90620",
+  "call": "0x90668",
+  "class": "AWEFeedCellViewController",
+  "sel": "prepareForDisplay",
+  "repl": "0x91088",
+  "orig": "0xe9220",
+  "repl_sel": null
+ },
+ {
+  "site": "0x90664",
+  "call": "0x90668",
+  "class": "AWEFeedTableViewController",
+  "sel": "viewDidAppear:",
+  "repl": "0x910c8",
+  "orig": "0xe9230",
+  "repl_sel": null
+ },
+ {
+  "site": "0x91654",
+  "call": "0x916bc",
+  "class": "AFDLeftExtensionPopoverSheetView",
+  "sel": "showForView:sourceRect:direction:",
+  "repl": "0x917ac",
+  "orig": "0xe9248",
+  "repl_sel": null
+ },
+ {
+  "site": "0x91674",
+  "call": "0x916bc",
+  "class": "AFDLeftExtensionPopoverSheetView",
+  "sel": "clickAction:",
+  "repl": "0x91894",
+  "orig": "0xe9250",
+  "repl_sel": null
+ },
+ {
+  "site": "0x916b8",
+  "call": "0x916bc",
+  "class": "AWEIMMessageTabPlusButtonComponent",
+  "sel": "p_showBarPlusList:",
+  "repl": "0x91a24",
+  "orig": "0xe9260",
+  "repl_sel": null
+ },
+ {
+  "site": "0x92428",
+  "call": "0x924a4",
+  "class": "AWEIMCustomMenuComponent",
+  "sel": "msg_showMenuForBubbleFrameInScreen:tapLocationInScreen:menuItemList:moreEmoticon:onCell:extra:",
+  "repl": "0x92594",
+  "orig": "0xe9278",
+  "repl_sel": null
+ },
+ {
+  "site": "0x92460",
+  "call": "0x924a4",
+  "class": "AWEIMCustomMenuComponent",
+  "sel": "msg_showMenuForBubbleFrameInScreen:tapLocationInScreen:menuItemList:menuPanelOptions:moreEmoticon:onCell:extra:",
+  "repl": "0x926ac",
+  "orig": "0xe9288",
+  "repl_sel": null
+ },
+ {
+  "site": "0x924a0",
+  "call": "0x924a4",
+  "class": "AWEIMCustomMenuComponent",
+  "sel": "msg_showMenuForBubbleFrameInScreen:highLocationInScreen:lowLocationInScreen:tryHighLocationFirst:menuItemList:menuPanelOptions:onCell:extra:",
+  "repl": "0x927d4",
+  "orig": "0xe9298",
+  "repl_sel": null
+ }
+]

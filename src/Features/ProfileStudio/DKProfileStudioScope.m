@@ -72,28 +72,37 @@ static BOOL DKPScopePageController(UIViewController *controller) {
         [name containsString:@"UserProfile"] || [name containsString:@"UserHome"];
 }
 
+BOOL DKProfileStudioCanDescend(UIView *scope, UIView *child) {
+    UIResponder *responder = child.nextResponder;
+    if (![responder isKindOfClass:UIViewController.class] || ((UIViewController *)responder).viewIfLoaded != child) return YES;
+    UIViewController *controller = (id)responder;
+    for (UIViewController *parent = DKPScopeController(scope); parent; parent = parent.parentViewController)
+        if (parent == controller) return YES;
+    // A nested profile is a separate presentation, even for the same account.
+    return !DKPScopePageController(controller) && DKPScopeOwner(controller) != 0;
+}
+
 BOOL DKProfileStudioSamePage(UIView *scope, UIView *view) {
-    if (!scope || !view || ![view isDescendantOfView:scope]) return NO;
-    UIViewController *owner = DKPScopeController(scope);
-    for (UIView *node = view; node && node != scope; node = node.superview) {
-        UIResponder *responder = node.nextResponder;
-        if (![responder isKindOfClass:UIViewController.class] || ((UIViewController *)responder).viewIfLoaded != node) continue;
-        UIViewController *controller = (id)responder;
-        BOOL ancestor = NO;
-        for (UIViewController *parent = owner; parent; parent = parent.parentViewController)
-            if (parent == controller) { ancestor = YES; break; }
-        if (ancestor) continue;
-        NSInteger identity = DKPScopeOwner(controller);
-        // Another profile controller owns a separate presentation even if it
-        // currently displays the same signed-in account. Never let an outer
-        // page's wallpaper/cleared backgrounds cross that ownership boundary.
-        if (identity == 0 || DKPScopePageController(controller)) return NO;
+    if (!scope) return NO;
+    for (UIView *node = view; node; node = node.superview) {
+        if (node == scope) return YES;
+        if (!DKProfileStudioCanDescend(scope, node)) return NO;
     }
-    return YES;
+    return NO;
+}
+
+static __weak UIView *DKPScopeVerifiedHeader;
+void DKProfileStudioWithVerifiedHeader(UIView *header, void (^apply)(void)) {
+    if (!NSThread.isMainThread || !apply) return;
+    UIView *previous = DKPScopeVerifiedHeader;
+    DKPScopeVerifiedHeader = header;
+    @try { apply(); }
+    @finally { DKPScopeVerifiedHeader = previous; }
 }
 
 BOOL DKProfileStudioIsOwnHeader(UIView *header) {
     if (!NSThread.isMainThread || !header.window) return NO;
+    if (header == DKPScopeVerifiedHeader) return YES;
     BOOL confirmed = NO;
     NSInteger identity = DKPScopeOwner(header);
     if (identity == 0) return NO;
@@ -106,14 +115,15 @@ BOOL DKProfileStudioIsOwnHeader(UIView *header) {
         confirmed |= identity == 1;
         if (DKPScopePageController(controller)) break;
     }
-    NSArray *classes = @[@"AWEProfileHeaderSocialStatisticCollectionViewCellV2", @"AWEProfileHeaderNameAreaSectionCell_New",
-        @"AWEProfileHeaderNameLabelContainerView", @"AWEProfileHeaderHomeShortcutCell"];
+    Class classes[] = {NSClassFromString(@"AWEProfileHeaderSocialStatisticCollectionViewCellV2"),
+        NSClassFromString(@"AWEProfileHeaderNameAreaSectionCell_New"),
+        NSClassFromString(@"AWEProfileHeaderNameLabelContainerView"), NSClassFromString(@"AWEProfileHeaderHomeShortcutCell")};
     NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:header];
     for (NSUInteger i = 0; i < queue.count && i < 600; i++) {
         UIView *view = queue[i];
-        if (view.hidden || view.alpha <= .01 || !DKProfileStudioSamePage(header, view)) continue;
-        for (NSString *name in classes) {
-            Class cls = NSClassFromString(name);
+        if (view.hidden || view.alpha <= .01 || (view != header && !DKProfileStudioCanDescend(header, view))) continue;
+        for (NSUInteger j = 0; j < sizeof(classes) / sizeof(classes[0]); j++) {
+            Class cls = classes[j];
             if (!cls || ![view isKindOfClass:cls]) continue;
             identity = DKPScopeOwner(view);
             if (identity == 0) return NO;

@@ -7,6 +7,7 @@
 #import "DY778ArchiveNative.h"
 #import "DY778MessageLayout.h"
 #import "DY778Avatar.h"
+#import "DY778AIMessage.h"
 #import <QuartzCore/QuartzCore.h>
 #import <math.h>
 
@@ -967,6 +968,8 @@ static void DY778WillDisplay(id controller, SEL selector, UITableView *table, UI
     if (![cell isKindOfClass:UITableViewCell.class]) return;
     [[DY778MessageUICoordinator shared].controllers addObject:controller];
     DY778CellState(cell, YES).controller = controller;
+    id message = DY778MessageForCell(cell);
+    DY778AIMessageHandleIncoming(message);
     DY778QueueCellUpdate(cell);
 }
 static void DY778InstallLifecycleHook(NSString *name) {

@@ -371,6 +371,8 @@ static NSString *const DKKeyChatPlayEntryMode           = @"DYKillerChatPlayEntr
 static NSString *const DKKeyChatRemovePlusPhotos        = @"DYKillerChatRemovePlusPhotos";
 static NSString *const DKKeyChatInputGlass              = @"DYKillerChatInputGlass";
 static NSString *const DKKeyChatInputGlassClear         = @"DYKillerChatInputGlassClear";
+// DYins message bubble material: 0 native / 1 clear / 2 regular, includes older-system faux material.
+static NSString *const DKKeyChatLiquidBubble            = @"DYKillerChatLiquidBubble";
 // 图文详情页液态玻璃的材质单选（DKMakeGlassChoice）：总开关 + 清透档两个 BOOL，清透档关即系统 Regular。
 static NSString *const DKKeyNoteDetailGlass      = @"DYKillerNoteDetailGlass";
 static NSString *const DKKeyNoteDetailGlassClear = @"DYKillerNoteDetailGlassClear";
@@ -645,6 +647,7 @@ static NSString *const DKKeyDY778SuspectedAds        = @"DYKillerDY778SuspectedA
 static NSString *const DKKeyDY778Cache               = @"DYKillerDY778Cache";
 // 本地消息主页装扮，账号配置由独立模块保存，此键只作设置入口标识。
 static NSString *const DKKeyMessageStudioSettings     = @"DYKillerMessageStudioSettings";
+static NSString *const DKKeyAIMessageSettings         = @"DYKillerAIMessageSettings";
 static NSString *const DKKeyProfileStudioSettings     = @"DYKillerProfileStudioSettings";
 
 // 三段式液态玻璃底栏（iOS 26+）：主三图标胶囊 + 中间「⚡ ✈」快捷双胶囊 + 右侧个人头像圆钮。

@@ -13,3 +13,4 @@ FOUNDATION_EXPORT NSString *DY778AutoSparkTimeText(NSInteger minute);
 FOUNDATION_EXPORT NSString *DY778AutoSparkStatus(NSString *account, NSString *uid);
 FOUNDATION_EXPORT NSString *DY778AutoSparkRuntimeStatus(void);
 FOUNDATION_EXPORT UIViewController *DY778AutoSparkSettingsController(void);
+FOUNDATION_EXPORT BOOL DY778AutoSparkSendTextToConversation(NSString *account, NSString *conversationID, NSString *text);

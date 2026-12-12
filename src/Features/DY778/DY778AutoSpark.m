@@ -150,6 +150,7 @@ NSString *DY778AutoSparkRuntimeStatus(void) {
     if ([DY778AutoSparkBackgroundStatusAccount isEqual:DY778CurrentAccountID()]) return DY778AutoSparkBackgroundStatus;
     return @"等待回到前台";
 }
+
 static NSSet *DY778AutoSparkBackgroundWork(NSString *account) {
     NSDictionary *config = DY778AutoSparkConfig(account), *recipients = DY778AutoSparkRecipients(config);
     NSMutableSet *work = [NSMutableSet set];
@@ -511,6 +512,60 @@ static void DY778AutoSparkSubmit(NSString *account, NSString *uid, NSString *tex
         if (DY778AutoSparkInFlight[flightKey] == flight) [DY778AutoSparkInFlight removeObjectForKey:flightKey];
     }
 }
+
+BOOL DY778AutoSparkSendTextToConversation(NSString *account, NSString *conversationID, NSString *text) {
+    if (!NSThread.isMainThread || !DKLicenseIsAuthorized() || UIApplication.sharedApplication.applicationState != UIApplicationStateActive ||
+        !account.length || ![account isEqual:DY778CurrentAccountID()] || ![text isKindOfClass:NSString.class] ||
+        !text.length || text.length > 500 || !DY778AutoSparkPlainEnvelope(@{@"text":text}) || !conversationID.length) return NO;
+    char peer[33] = {0};
+    if (!DY778SparkSingleChatPeer(conversationID.UTF8String, account.UTF8String, peer, sizeof(peer))) return NO;
+    id sender = nil, manager = nil, root = nil;
+    for (id candidate in DY778AutoSparkSenders.allObjects) {
+        id candidateRoot = DY778AutoSparkRoot(candidate);
+        if (![DY778AutoSparkRootAccount(candidateRoot) isEqual:account] ||
+            !DY778AutoSparkCan(candidate,@"sendMessage:",'@',"@") ||
+            (!DY778AutoSparkCan(candidate,@"message:inConversation:didReceiveResponse:error:",'v',"@@@@") &&
+             !DY778AutoSparkCan(candidate,@"message:inConversation:didReceiveAsyncResponse:error:",'v',"@@@@"))) continue;
+        for (id service in DY778AutoSparkManagers.allObjects) {
+            if (DY778AutoSparkRoot(service) == candidateRoot &&
+                DY778AutoSparkCan(service,@"fetchConversationsWithIdentifiers:",'@',"@")) {
+                sender = candidate; manager = service; root = candidateRoot; break;
+            }
+        }
+        if (sender) break;
+    }
+    if (!sender || !manager || !root || ![DY778AutoSparkRootAccount(root) isEqual:account] ||
+        !DY778SparkSingleChatBindingMatches(conversationID.UTF8String,account.UTF8String,account.UTF8String,peer)) return NO;
+    NSNumber *type = DY778AutoSparkDictionary([DY778Preferences() objectForKey:DY778AutoSparkFormatKey()])[account];
+    if (![type isKindOfClass:NSNumber.class] || type.longLongValue <= 0) return NO;
+    id conversation = nil;
+    @try {
+        id result = ((id (*)(id,SEL,id))objc_msgSend)(manager,NSSelectorFromString(@"fetchConversationsWithIdentifiers:"),@[conversationID]);
+        conversation = DY778AutoSparkFindConversation(result,conversationID,0);
+    } @catch (__unused NSException *exception) { return NO; }
+    if (!conversation || DY778AutoSparkRoot(conversation) != root ||
+        !DY778AutoSparkFlag(DY778Read(conversation,@"isCurrentUserAParticipant")) ||
+        ![DY778Identifier(DY778Read(conversation,@"identifier")) isEqual:conversationID]) return NO;
+    Class cls = NSClassFromString(@"IESIMSendMessageModel");
+    SEL init = NSSelectorFromString(@"initWithConversationId:"), setType = NSSelectorFromString(@"setMessageType:"),
+        setContent = NSSelectorFromString(@"setMessageContentDict:"), setPreferred = NSSelectorFromString(@"setPreferMessageId:");
+    if (!DY778AutoSparkMethod(cls,init,'@',"@") || !DY778AutoSparkMethod(cls,setType,'v',"q") ||
+        !DY778AutoSparkMethod(cls,setContent,'v',"@") || !DY778AutoSparkMethod(cls,setPreferred,'v',"@")) return NO;
+    NSString *requestID = NSUUID.UUID.UUIDString; id model = nil;
+    @try {
+        model = [(id<DY778AutoSparkModelInitializable>)[cls alloc] initWithConversationId:conversationID];
+        if (!model) return NO;
+        ((void (*)(id,SEL,long long))objc_msgSend)(model,setType,type.longLongValue);
+        ((void (*)(id,SEL,id))objc_msgSend)(model,setContent,@{@"text":text});
+        ((void (*)(id,SEL,id))objc_msgSend)(model,setPreferred,requestID);
+        if (![account isEqual:DY778CurrentAccountID()] || !DKLicenseIsAuthorized() ||
+            ![DY778AutoSparkRootAccount(DY778AutoSparkRoot(sender)) isEqual:account] ||
+            !DY778SparkSingleChatBindingMatches(conversationID.UTF8String,account.UTF8String,account.UTF8String,peer)) return NO;
+        ((id (*)(id,SEL,id))objc_msgSend)(sender,NSSelectorFromString(@"sendMessage:"),model);
+    } @catch (__unused NSException *exception) { return NO; }
+    return YES;
+}
+
 static void DY778AutoSparkTick(void) {
     if (DY778AutoSparkBackgroundAccount.length && (!DY778AutoSparkCanRun() || !DY778AutoSparkBackgroundWork(DY778AutoSparkBackgroundAccount).count)) {
         DY778AutoSparkStopBackground(@"后台处理已停止，等待回到前台"); return;

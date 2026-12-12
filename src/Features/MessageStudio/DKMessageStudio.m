@@ -1,8 +1,10 @@
 #import "DKMessageStudio.h"
+#import "DKMessageStudioGlassView.h"
 #import "DKMessageStudioDatePolicy.h"
 #import "DKMessageStudioRowPolicy.h"
 #import "DY778Core.h"
 #import "DKLicense.h"
+#import "DKRuntimeLog.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 #include <string.h>
@@ -12,15 +14,50 @@ static NSString *const DKStudioAccountsKey = @"message.studio.accounts";
 static NSHashTable *DKStudioStates;
 static NSString *DKStudioHookStatus = @"尚未打开消息主页";
 static BOOL DKStudioFilterHooksReady;
-static char DKStudioStateKey, DKStudioCellKey;
+static char DKStudioStateKey, DKStudioCellKey, DKStudioCanvasKey;
+
+// The wallpaper canvas covers the whole message page. Native containers above
+// the table paint opaque surfaces that would hide it; clearing is tracked per
+// view so leaving the page restores exactly what we changed.
+@interface DKStudioCanvasState : NSObject
+@property(nonatomic, strong) UIColor *background;
+@end
+@implementation DKStudioCanvasState @end
+static void DKStudioClearCanvas(UIView *view) {
+    if (!view || [view.backgroundColor isEqual:UIColor.clearColor]) return;
+    DKStudioCanvasState *saved = objc_getAssociatedObject(view, &DKStudioCanvasKey);
+    if (!saved) {
+        saved = [DKStudioCanvasState new]; saved.background = view.backgroundColor;
+        objc_setAssociatedObject(view, &DKStudioCanvasKey, saved, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    view.backgroundColor = UIColor.clearColor;
+}
+static void DKStudioRestoreCanvas(UIView *view) {
+    DKStudioCanvasState *saved = objc_getAssociatedObject(view, &DKStudioCanvasKey); if (!saved) return;
+    if ([view.backgroundColor isEqual:UIColor.clearColor]) view.backgroundColor = saved.background;
+    objc_setAssociatedObject(view, &DKStudioCanvasKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+static BOOL DKStudioCanvas(UIView *view) {
+    // Only plain opaque containers become wallpaper windows. Real content,
+    // controls, effects, lists and plugin material keep their own surfaces.
+    return ![view isKindOfClass:UIControl.class] && ![view isKindOfClass:UIImageView.class] &&
+        ![view isKindOfClass:UILabel.class] && ![view isKindOfClass:UITextView.class] &&
+        ![view isKindOfClass:UIVisualEffectView.class] && ![view isKindOfClass:UIScrollView.class] &&
+        ![view isKindOfClass:UITableViewCell.class] && ![view isKindOfClass:UICollectionViewCell.class] &&
+        ![view isKindOfClass:DKMessageStudioGlassView.class];
+}
 static void DKStudioUpdate(id state, BOOL reload);
 
 static NSDictionary *DKStudioDictionary(id value) { return [value isKindOfClass:NSDictionary.class] ? value : @{}; }
+static NSDictionary *DKStudioDefaults(void) {
+    return @{@"enabled":@NO, @"anniversaryEnabled":@NO, @"meetingEnabled":@NO,
+        @"title":@"相恋纪念", @"selfName":@"我", @"peerName":@"对方", @"selfAvatar":@"", @"peerAvatar":@"",
+        @"anniversaryDate":@"", @"meetingDate":@"", @"showAvatars":@YES, @"gradient":@YES,
+        @"glassStyle":@"clear", @"wallpaper":@""};
+}
 NSDictionary *DKMessageStudioConfig(void) {
     NSString *account = DY778CurrentAccountID();
-    NSMutableDictionary *config = [@{@"enabled":@NO, @"anniversaryEnabled":@NO, @"meetingEnabled":@NO,
-        @"title":@"相恋纪念", @"selfName":@"我", @"peerName":@"对方", @"selfAvatar":@"", @"peerAvatar":@"",
-        @"anniversaryDate":@"", @"meetingDate":@"", @"showAvatars":@YES, @"gradient":@YES} mutableCopy];
+    NSMutableDictionary *config = [DKStudioDefaults() mutableCopy];
     if (account.length) [config addEntriesFromDictionary:DKStudioDictionary(DKStudioDictionary([DY778Preferences() objectForKey:DKStudioAccountsKey])[account])];
     config[@"account"] = account ?: @"";
     return config;
@@ -29,9 +66,8 @@ BOOL DKMessageStudioSaveConfig(NSDictionary *config) {
     NSString *account = DY778CurrentAccountID();
     if (!NSThread.isMainThread || !account.length || ![config isKindOfClass:NSDictionary.class]) return NO;
     if (config[@"account"] && ![config[@"account"] isEqual:account]) return NO;
-    NSDictionary *defaults = @{@"enabled":@NO, @"anniversaryEnabled":@NO, @"meetingEnabled":@NO,
-        @"title":@"相恋纪念", @"selfName":@"我", @"peerName":@"对方", @"selfAvatar":@"", @"peerAvatar":@"",
-        @"anniversaryDate":@"", @"meetingDate":@"", @"showAvatars":@YES, @"gradient":@YES};
+    NSDictionary *defaults = DKStudioDefaults();
+    id previousWallpaper = DKStudioDictionary(DKStudioDictionary([DY778Preferences() objectForKey:DKStudioAccountsKey])[account])[@"wallpaper"];
     NSMutableDictionary *clean = [NSMutableDictionary dictionary];
     for (NSString *key in defaults) {
         id value = config[key] ?: defaults[key];
@@ -39,8 +75,17 @@ BOOL DKMessageStudioSaveConfig(NSDictionary *config) {
             if (![value isKindOfClass:NSNumber.class]) return NO; clean[key] = @([value boolValue]); continue;
         }
         if (![value isKindOfClass:NSString.class]) return NO;
-        NSUInteger limit = [key hasSuffix:@"Avatar"] ? 2048 : [key isEqual:@"title"] ? 30 : [key hasSuffix:@"Date"] ? 10 : 20;
+        NSUInteger limit = [key hasSuffix:@"Avatar"] || [key isEqual:@"wallpaper"] ? 2048 : [key isEqual:@"title"] ? 30 : [key hasSuffix:@"Date"] ? 10 : 20;
         if ([value length] > limit || [value rangeOfCharacterFromSet:NSCharacterSet.controlCharacterSet].location != NSNotFound) return NO;
+        if ([key isEqual:@"glassStyle"] && ![@[@"clear", @"regular"] containsObject:value]) return NO;
+        if ([key isEqual:@"wallpaper"] && [value length]) {
+            BOOL directory = NO;
+            if (![value isAbsolutePath]) return NO;
+            // A vanished prior image already falls back to the default canvas;
+            // it must not block disabling the feature or editing other settings.
+            if (![value isEqual:previousWallpaper] &&
+                (![NSFileManager.defaultManager fileExistsAtPath:value isDirectory:&directory] || directory)) return NO;
+        }
         if ([key hasSuffix:@"Date"] && [value length] && !DKMessageStudioParseDate(value, NSTimeZone.localTimeZone)) return NO;
         clean[key] = value;
     }
@@ -56,6 +101,17 @@ static BOOL DKStudioMethod(Class cls, SEL selector, char result, const char *arg
     if (signature.methodReturnType[0] != result || signature.numberOfArguments != strlen(arguments) + 2) return NO;
     for (NSUInteger i = 0; arguments[i]; i++) if ([signature getArgumentTypeAtIndex:i + 2][0] != arguments[i]) return NO;
     return YES;
+}
+static UIUserInterfaceStyle DKStudioInterfaceStyle(UIView *view) {
+    // Douyin's in-app theme does not change UIKit's traits. Read the same
+    // theme that supplies the native conversation text, without plugin overrides.
+    Class manager = NSClassFromString(@"AWEUIThemeManager");
+    SEL selector = NSSelectorFromString(@"isLightTheme");
+    if (DKStudioMethod(object_getClass(manager), selector, 'B', "") || DKStudioMethod(object_getClass(manager), selector, 'c', "")) {
+        @try { return ((BOOL (*)(id, SEL))objc_msgSend)(manager, selector) ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark; }
+        @catch (__unused NSException *exception) {}
+    }
+    return view.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
 }
 static id DKStudioObject(id object, NSString *name) {
     SEL selector = NSSelectorFromString(name);
@@ -78,10 +134,13 @@ static NSNumber *DKStudioNumber(id object, NSString *name, BOOL boolean) {
 
 @interface DKStudioCellState : NSObject
 @property(nonatomic, strong) UIColor *background, *contentBackground;
-@property(nonatomic, strong) UIView *decoration;
+@property(nonatomic, strong) UIView *nativeBackground;
+@property(nonatomic) BOOL nativeBackgroundHidden;
+@property(nonatomic, strong) DKMessageStudioGlassView *decoration;
 @property(nonatomic, weak) id model;
 @property(nonatomic, weak) id ownerState;
 @property(nonatomic) BOOL originalHidden, appliedHidden;
+@property(nonatomic, strong) NSMutableArray<UIView *> *cleared;
 @end
 @implementation DKStudioCellState @end
 
@@ -96,17 +155,30 @@ static NSNumber *DKStudioNumber(id object, NSString *name, BOOL boolean) {
 @property(nonatomic, strong) UIView *originalBackground;
 @property(nonatomic, strong) UIColor *originalColor;
 @property(nonatomic, strong) UIView *background;
+@property(nonatomic, weak) UIView *host;
+@property(nonatomic, strong) NSHashTable<UIView *> *canvases;
 @property(nonatomic, strong) NSHashTable *cells;
 @property(nonatomic, strong) NSMapTable *verifiedRows;
 @property(nonatomic, copy) NSString *account;
 @property(nonatomic) NSInteger filter;
 @property(nonatomic) NSUInteger available;
-@property(nonatomic) BOOL attached, refreshing, queued, reloadQueued, verifying;
+@property(nonatomic) BOOL attached, refreshing, queued, reloadQueued, verifying, heightRouteVerified;
 @property(nonatomic, copy) NSArray *models;
 @property(nonatomic, copy) NSArray<NSNumber *> *matches, *counts;
 @property(nonatomic, copy) NSDictionary *appliedConfig;
 @end
 @implementation DKStudioNativeState @end
+
+static void DKStudioClearAround(DKStudioNativeState *state);
+static NSArray<UIView *> *DKStudioCellCanvases(UITableViewCell *cell);
+static void DKStudioMountBackground(DKStudioNativeState *state, UITableView *table);
+
+static void DKStudioApplyTheme(DKStudioNativeState *state) {
+    UIUserInterfaceStyle style = DKStudioInterfaceStyle(state.table);
+    // The wrapper also contains the native header; only override our own views.
+    if (state.background.overrideUserInterfaceStyle != style) state.background.overrideUserInterfaceStyle = style;
+    if (state.header.overrideUserInterfaceStyle != style) state.header.overrideUserInterfaceStyle = style;
+}
 
 static void DKStudioQueueReload(DKStudioNativeState *state);
 static void DKStudioDetach(DKStudioNativeState *state);
@@ -115,6 +187,7 @@ static DKStudioNativeState *DKStudioState(UIViewController *owner, BOOL create) 
     DKStudioNativeState *state = objc_getAssociatedObject(owner, &DKStudioStateKey);
     if (!state && create) {
         state = [DKStudioNativeState new]; state.owner = owner; state.cells = [NSHashTable weakObjectsHashTable];
+        state.canvases = [NSHashTable weakObjectsHashTable];
         state.verifiedRows = [NSMapTable strongToWeakObjectsMapTable]; state.available = 1;
         objc_setAssociatedObject(owner, &DKStudioStateKey, state, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         if (!DKStudioStates) DKStudioStates = [NSHashTable weakObjectsHashTable]; [DKStudioStates addObject:state];
@@ -125,11 +198,21 @@ static UITableView *DKStudioTable(UIViewController *owner) {
     id value = DKStudioObject(owner, @"tableView"); return [value isKindOfClass:UITableView.class] ? value : nil;
 }
 static NSArray *DKStudioModels(DKStudioNativeState *state) {
-    id value = DKStudioObject(state.owner, @"chatList");
-    if (![value isKindOfClass:NSArray.class] || [value count] > 20000 || state.table.dataSource != (id)state.owner || state.table.delegate != (id)state.owner) return nil;
-    @try { if (state.table.numberOfSections != 1 || [state.table numberOfRowsInSection:0] != [value count]) return nil; }
-    @catch (__unused NSException *exception) { return nil; }
-    return value;
+    // UITableView can ask its delegate for heights while rebuilding row metadata.
+    // Keep those callbacks on the native path, including during first attachment.
+    BOOL wasVerifying = state.verifying; state.verifying = YES;
+    @try {
+        id value = DKStudioObject(state.owner, @"chatList");
+        if (![value isKindOfClass:NSArray.class] || [value count] > 20000 || state.table.dataSource != (id)state.owner) return nil;
+        // Newer Douyin builds hand the table's delegate to an optimization proxy
+        // instead of the chat controller itself. The proxy is only trusted after
+        // our real height hook fired for this table: without that proof the
+        // height filter cannot be enforced and rows would stay native.
+        if (state.table.delegate != (id)state.owner && !state.heightRouteVerified) return nil;
+        if (state.table.numberOfSections != 1 || [state.table numberOfRowsInSection:0] != [value count]) return nil;
+        return value;
+    } @catch (__unused NSException *exception) { return nil; }
+    @finally { state.verifying = wasVerifying; }
 }
 static BOOL DKStudioGroup(id chat, BOOL *known) {
     NSNumber *group = DKStudioNumber(chat, @"isGroupChat", YES);
@@ -166,40 +249,49 @@ static BOOL DKStudioCollect(DKStudioNativeState *state) {
     unsigned available = DKMessageStudioAvailableFilters(models != nil && DKStudioFilterHooksReady,unreadKnown,pinnedKnown,groupsKnown);
     changed |= available != state.available || ![matches isEqual:state.matches];
     state.models = [models copy]; state.matches = matches; state.available = available;
-    state.counts = @[@(counts[0]),@(counts[1]),@(counts[2]),@(counts[3])];
+    // An unknown mapping is not an empty inbox. Missing counts omit the number.
+    state.counts = models ? @[@(counts[0]),@(counts[1]),@(counts[2]),@(counts[3])] : @[];
     if (!(available & (1u << state.filter))) state.filter = 0;
     return changed;
 }
 static BOOL DKStudioKeep(DKStudioNativeState *state, NSIndexPath *path) {
-    if (!state.attached || state.verifying || !DKStudioEnabled() || ![state.account isEqual:DY778CurrentAccountID()] || path.section != 0 || path.row < 0) return YES;
-    NSArray *models = DKStudioModels(state); NSUInteger row = (NSUInteger)path.row;
-    id model = row < models.count ? models[row] : nil;
-    BOOL exact = model && [state.verifiedRows objectForKey:@(row)] == model;
-    unsigned matches = row < state.matches.count ? state.matches[row].unsignedIntValue : 1;
-    // Native metadata can change on an existing model before setChatList/layout is called.
-    if (exact && state.filter == 1) {
-        NSNumber *unread = DKStudioNumber(model,@"unreadCount",NO); if (!unread || unread.longLongValue < 0) return YES;
-        matches = unread.longLongValue > 0 ? matches | 2u : matches & ~2u;
-    } else if (exact && state.filter == 2) {
-        NSNumber *pinned = DKStudioNumber(model,@"stickOnTop",YES); if (!pinned) return YES;
-        matches = pinned.boolValue ? matches | 4u : matches & ~4u;
-    } else if (exact && state.filter == 3) {
-        BOOL known = NO, group = DKStudioGroup(model,&known); if (!known) return YES;
-        matches = group ? matches | 8u : matches & ~8u;
-    }
-    return !DKMessageStudioRowHidden((unsigned)state.filter,(unsigned)state.available,matches,
-        state.table.dataSource == (id)state.owner,state.table.numberOfSections,[state.table numberOfRowsInSection:0],models.count,row,
-        DKStudioSameModels(models,state.models),exact);
+    if (!state.attached || !state.filter || state.refreshing || state.verifying || !DKStudioEnabled() || ![state.account isEqual:DY778CurrentAccountID()] || path.section != 0 || path.row < 0) return YES;
+    // Cover both the model validation and the final live row-count check below.
+    // A nested height callback must not start another metadata query.
+    state.verifying = YES;
+    @try {
+        NSArray *models = DKStudioModels(state); NSUInteger row = (NSUInteger)path.row;
+        id model = row < models.count ? models[row] : nil;
+        BOOL exact = model && [state.verifiedRows objectForKey:@(row)] == model;
+        unsigned matches = row < state.matches.count ? state.matches[row].unsignedIntValue : 1;
+        // Native metadata can change on an existing model before setChatList/layout is called.
+        if (exact && state.filter == 1) {
+            NSNumber *unread = DKStudioNumber(model,@"unreadCount",NO); if (!unread || unread.longLongValue < 0) return YES;
+            matches = unread.longLongValue > 0 ? matches | 2u : matches & ~2u;
+        } else if (exact && state.filter == 2) {
+            NSNumber *pinned = DKStudioNumber(model,@"stickOnTop",YES); if (!pinned) return YES;
+            matches = pinned.boolValue ? matches | 4u : matches & ~4u;
+        } else if (exact && state.filter == 3) {
+            BOOL known = NO, group = DKStudioGroup(model,&known); if (!known) return YES;
+            matches = group ? matches | 8u : matches & ~8u;
+        }
+        return !DKMessageStudioRowHidden((unsigned)state.filter,(unsigned)state.available,matches,
+            state.table.dataSource == (id)state.owner,state.table.numberOfSections,[state.table numberOfRowsInSection:0],models.count,row,
+            DKStudioSameModels(models,state.models),exact);
+    } @catch (__unused NSException *exception) { return YES; }
+    @finally { state.verifying = NO; }
 }
 static void DKStudioRestoreCell(UITableViewCell *cell) {
     DKStudioCellState *saved = objc_getAssociatedObject(cell,&DKStudioCellKey); if (!saved) return;
     if ([cell.backgroundColor isEqual:UIColor.clearColor]) cell.backgroundColor = saved.background;
     if ([cell.contentView.backgroundColor isEqual:UIColor.clearColor]) cell.contentView.backgroundColor = saved.contentBackground;
     if (cell.hidden == saved.appliedHidden) cell.hidden = saved.originalHidden;
+    if (saved.nativeBackground.hidden) saved.nativeBackground.hidden = saved.nativeBackgroundHidden;
+    for (UIView *canvas in saved.cleared) DKStudioRestoreCanvas(canvas); saved.cleared = nil;
     [saved.decoration removeFromSuperview]; objc_setAssociatedObject(cell,&DKStudioCellKey,nil,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 static BOOL DKStudioVerifyCell(DKStudioNativeState *state, UITableViewCell *cell, NSIndexPath *path) {
-    if (!state.attached || !DKStudioEnabled() || ![state.account isEqual:DY778CurrentAccountID()] || path.section != 0 || path.row < 0 || ![cell isKindOfClass:UITableViewCell.class]) return NO;
+    if (!state.attached || state.refreshing || state.verifying || !DKStudioEnabled() || ![state.account isEqual:DY778CurrentAccountID()] || path.section != 0 || path.row < 0 || ![cell isKindOfClass:UITableViewCell.class]) return NO;
     NSArray *models = DKStudioModels(state); NSUInteger row = (NSUInteger)path.row;
     id chat = DKStudioObject(DKStudioObject(cell,@"cellViewModel"),@"chat");
     if (!models || row >= models.count || !chat || chat != models[row] || !DKStudioSameModels(models,state.models)) return NO;
@@ -210,27 +302,54 @@ static BOOL DKStudioVerifyCell(DKStudioNativeState *state, UITableViewCell *cell
     return YES;
 }
 static void DKStudioStyleCell(DKStudioNativeState *state, UITableViewCell *cell, NSIndexPath *path) {
-    if (!DKStudioVerifyCell(state,cell,path)) {
+    BOOL verified = DKStudioVerifyCell(state,cell,path);
+    if (!verified) {
         if (path.section == 0 && path.row >= 0) [state.verifiedRows removeObjectForKey:@(path.row)];
+    }
+    // Styling a known native conversation cell needs no model-to-row mapping.
+    // Filtering still requires the exact identity checks in DKStudioKeep. The
+    // aggregate 互动消息 row uses its own chat-list cell class and can never
+    // pass that binding, so the whole known family receives the material while
+    // only verified conversation rows ever hide.
+    Class nativeCell = NSClassFromString(@"AWEIMChatListCommonCell");
+    BOOL nativeFamily = (nativeCell && [cell isKindOfClass:nativeCell]) ||
+        [NSStringFromClass(cell.class) containsString:@"ChatList"];
+    if (!state.attached || state.refreshing || state.verifying || !DKStudioEnabled() || ![state.account isEqual:DY778CurrentAccountID()] ||
+        ![cell isKindOfClass:UITableViewCell.class] || (!verified && !nativeFamily)) {
         DKStudioRestoreCell(cell); return;
     }
-    id model = state.models[(NSUInteger)path.row];
+    id model = verified ? state.models[(NSUInteger)path.row] : nil;
     DKStudioCellState *saved = objc_getAssociatedObject(cell,&DKStudioCellKey);
     if (saved && (saved.model != model || saved.ownerState != state)) { DKStudioRestoreCell(cell); saved = nil; }
     if (!saved) {
         saved = [DKStudioCellState new]; saved.background = cell.backgroundColor; saved.contentBackground = cell.contentView.backgroundColor;
         saved.originalHidden = saved.appliedHidden = cell.hidden; saved.model = model; saved.ownerState = state;
-        saved.decoration = [UIView new]; saved.decoration.userInteractionEnabled = NO; saved.decoration.accessibilityElementsHidden = YES;
-        saved.decoration.layer.cornerRadius = 20; saved.decoration.layer.cornerCurve = kCACornerCurveContinuous;
-        [cell insertSubview:saved.decoration atIndex:0]; objc_setAssociatedObject(cell,&DKStudioCellKey,saved,OBJC_ASSOCIATION_RETAIN_NONATOMIC); [state.cells addObject:cell];
+        saved.decoration = [DKMessageStudioGlassView new]; saved.decoration.userInteractionEnabled = NO; saved.decoration.accessibilityElementsHidden = YES;
+        saved.decoration.flexSourceView = cell;
+        [cell insertSubview:saved.decoration belowSubview:cell.contentView]; objc_setAssociatedObject(cell,&DKStudioCellKey,saved,OBJC_ASSOCIATION_RETAIN_NONATOMIC); [state.cells addObject:cell];
     }
+    // UITableViewCell's dedicated background can otherwise hide the wallpaper
+    // from the material. Keep the separate selected background for native taps.
+    if (saved.nativeBackground != cell.backgroundView) {
+        if (saved.nativeBackground.hidden) saved.nativeBackground.hidden = saved.nativeBackgroundHidden;
+        saved.nativeBackground = cell.backgroundView; saved.nativeBackgroundHidden = cell.backgroundView.hidden;
+    }
+    if (!saved.nativeBackground.hidden) saved.nativeBackgroundHidden = NO;
+    saved.nativeBackground.hidden = YES;
     cell.backgroundColor = cell.contentView.backgroundColor = UIColor.clearColor;
-    BOOL dark = cell.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
-    saved.decoration.backgroundColor = [UIColor colorWithWhite:dark ? .12 : 1 alpha:dark ? .80 : .64];
-    saved.decoration.layer.borderWidth = .5; saved.decoration.layer.borderColor = [UIColor colorWithWhite:dark ? 1 : 0 alpha:.07].CGColor;
+    // Some native rows paint their card on inner canvases instead of the cell
+    // background. Clear those too so the page wallpaper and glass reach them.
+    if (!saved.cleared) saved.cleared = [NSMutableArray array];
+    for (UIView *canvas in DKStudioCellCanvases(cell)) {
+        if ([saved.cleared containsObject:canvas]) continue;
+        DKStudioClearCanvas(canvas); [saved.cleared addObject:canvas];
+    }
+    BOOL dark = state.background.overrideUserInterfaceStyle == UIUserInterfaceStyleDark;
+    BOOL clear = ![state.appliedConfig[@"glassStyle"] isEqual:@"regular"];
     saved.decoration.frame = CGRectInset(cell.bounds,12,2);
+    [saved.decoration configureDark:dark clearStyle:clear cornerRadius:20 highlight:YES];
     if (cell.hidden != saved.appliedHidden) saved.originalHidden = cell.hidden;
-    saved.appliedHidden = saved.originalHidden || !DKStudioKeep(state,path); cell.hidden = saved.appliedHidden;
+    saved.appliedHidden = saved.originalHidden || (verified && !DKStudioKeep(state,path)); cell.hidden = saved.appliedHidden;
 }
 static void DKStudioRestoreHeader(DKStudioNativeState *state) {
     UIView *header = state.originalHeader; if (!header) return;
@@ -247,10 +366,12 @@ static void DKStudioDetach(DKStudioNativeState *state) {
     DKStudioRestoreHeader(state);
     if (state.table.tableHeaderView == state.wrapper) { [state.originalHeader removeFromSuperview]; state.table.tableHeaderView = state.originalHeader; }
     else if (state.originalHeader.superview == state.wrapper) [state.originalHeader removeFromSuperview];
-    if (state.table.backgroundView == state.background) state.table.backgroundView = state.originalBackground;
+    for (UIView *canvas in state.canvases) DKStudioRestoreCanvas(canvas); [state.canvases removeAllObjects];
+    if (state.table.backgroundView == state.background || state.table.backgroundView == nil) state.table.backgroundView = state.originalBackground;
     if ([state.table.backgroundColor isEqual:UIColor.clearColor]) state.table.backgroundColor = state.originalColor;
     state.header.filterChanged = nil; state.header.openSettings = nil;
-    [state.wrapper removeFromSuperview]; state.wrapper = nil; state.header = nil; state.background = nil;
+    [state.background removeFromSuperview];
+    [state.wrapper removeFromSuperview]; state.wrapper = nil; state.header = nil; state.background = nil; state.host = nil;
     state.originalHeader = nil; state.originalBackground = nil; state.appliedConfig = nil;
     state.filter = 0; state.models = nil; state.matches = nil; [state.verifiedRows removeAllObjects]; state.refreshing = NO;
     [state.table reloadData];
@@ -270,6 +391,52 @@ static void DKStudioLayout(DKStudioNativeState *state) {
     CGRect frame = CGRectMake(0,0,width,top+height);
     if (!CGRectEqualToRect(state.wrapper.frame,frame)) { state.wrapper.frame = frame; state.table.tableHeaderView = state.wrapper; }
 }
+static void DKStudioClearAround(DKStudioNativeState *state) {
+    // Clear only the page's own opaque containers above the table. Table cells
+    // are handled in the row styling pass; content views and plugin material
+    // keep their surfaces, and every cleared view is restored on detach.
+    UIView *host = state.host; if (!host || !state.background) return;
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:host];
+    for (NSUInteger index = 0; index < queue.count && index < 900; index++) {
+        UIView *view = queue[index];
+        if (view == state.background || [view isDescendantOfView:state.background]) continue;
+        if ([view isKindOfClass:UITableView.class]) continue;
+        if (DKStudioCanvas(view)) { DKStudioClearCanvas(view); [state.canvases addObject:view]; }
+        if ([view isKindOfClass:UIImageView.class] || [view isKindOfClass:UILabel.class] ||
+            [view isKindOfClass:UITextView.class] || [view isKindOfClass:UIVisualEffectView.class]) continue;
+        for (UIView *child in view.subviews) if (queue.count < 900) [queue addObject:child];
+    }
+}
+static NSArray<UIView *> *DKStudioCellCanvases(UITableViewCell *cell) {
+    NSMutableArray<UIView *> *found = [NSMutableArray array];
+    if (!cell.contentView) return found;
+    NSMutableArray<UIView *> *tree = [NSMutableArray arrayWithObject:cell.contentView];
+    for (NSUInteger index = 0; index < tree.count && index < 120; index++) {
+        UIView *view = tree[index];
+        if (view != cell.contentView && DKStudioCanvas(view)) [found addObject:view];
+        if ([view isKindOfClass:UIImageView.class] || [view isKindOfClass:UILabel.class] ||
+            [view isKindOfClass:UITextView.class] || [view isKindOfClass:UIControl.class]) continue;
+        for (UIView *child in view.subviews) if (tree.count < 120) [tree addObject:child];
+    }
+    return found;
+}
+static void DKStudioMountBackground(DKStudioNativeState *state, UITableView *table) {
+    // The page root carries one canvas for everything: navigation bar, stories
+    // strip and the list. Without a usable root the canvas falls back to the
+    // table alone, and a later pass can still upgrade to the page root.
+    UIView *root = state.owner.viewIfLoaded;
+    if (!([root isKindOfClass:UIView.class] && [table isDescendantOfView:root] && root.window)) {
+        if (table.backgroundView != state.background) { state.originalBackground = table.backgroundView; table.backgroundView = state.background; }
+        return;
+    }
+    if (state.host != root) {
+        state.host = root;
+        state.background.frame = root.bounds;
+        state.background.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        [root insertSubview:state.background atIndex:0];
+    }
+    if (table.backgroundView != nil) { state.originalBackground = table.backgroundView; table.backgroundView = nil; }
+}
 static void DKStudioUpdate(DKStudioNativeState *state, BOOL reload) {
     if (!state || state.refreshing || !NSThread.isMainThread) return;
     UITableView *table = DKStudioTable(state.owner); NSDictionary *config = DKMessageStudioConfig(); NSString *account = DY778CurrentAccountID();
@@ -280,7 +447,11 @@ static void DKStudioUpdate(DKStudioNativeState *state, BOOL reload) {
     if (!state.attached) {
         state.attached = YES; state.account = account; DKStudioCaptureHeader(state,table.tableHeaderView);
         state.originalBackground = table.backgroundView; state.originalColor = table.backgroundColor;
-        state.background = DKMessageStudioMakeBackgroundView(); table.backgroundView = state.background; table.backgroundColor = UIColor.clearColor;
+        state.background = DKMessageStudioMakeBackgroundView();
+        // One wallpaper canvas for the whole page: the page-root mount also
+        // reaches the navigation bar and the stories strip above the table.
+        DKStudioMountBackground(state, table);
+        table.backgroundColor = UIColor.clearColor;
         state.wrapper = [UIView new]; state.header = [DKMessageStudioHeaderView new];
         if (state.originalHeader) [state.wrapper addSubview:state.originalHeader]; [state.wrapper addSubview:state.header]; table.tableHeaderView = state.wrapper;
         __weak DKStudioNativeState *weakState = state;
@@ -303,12 +474,21 @@ static void DKStudioUpdate(DKStudioNativeState *state, BOOL reload) {
             DKStudioRestoreHeader(state); [state.originalHeader removeFromSuperview]; DKStudioCaptureHeader(state,table.tableHeaderView);
             if (state.originalHeader) [state.wrapper insertSubview:state.originalHeader atIndex:0]; table.tableHeaderView = state.wrapper;
         }
-        if (table.backgroundView != state.background) { state.originalBackground = table.backgroundView; table.backgroundView = state.background; }
+        DKStudioMountBackground(state, table);
         if (![table.backgroundColor isEqual:UIColor.clearColor]) { state.originalColor = table.backgroundColor; table.backgroundColor = UIColor.clearColor; }
     }
     // The table background is below cells; keep the wrapper itself clear so its header can reveal it.
     state.wrapper.backgroundColor = UIColor.clearColor;
+    DKStudioApplyTheme(state);
+    DKStudioClearAround(state);
     BOOL changed = DKStudioCollect(state);
+    DKRuntimeLogEventThrottled(@"message_studio", @"binding_status", @{
+        @"models_validated":@(state.models != nil), @"model_count":state.models ? @(state.models.count) : @(-1),
+        @"height_routed":@(state.heightRouteVerified),
+        @"available_filters":@(state.available), @"host_style":@(state.background.overrideUserInterfaceStyle),
+        @"glass_style":config[@"glassStyle"] ?: @"clear", @"wallpaper_configured":@([config[@"wallpaper"] isKindOfClass:NSString.class] && [config[@"wallpaper"] length] > 0),
+        @"data_source_class":state.table.dataSource ? NSStringFromClass([state.table.dataSource class]) : @"nil",
+        @"delegate_class":state.table.delegate ? NSStringFromClass([state.table.delegate class]) : @"nil"}, 30);
     // Keep native offscreen/reuse cells clean before UIKit configures them for another row.
     for (UITableViewCell *cell in state.cells.allObjects) {
         NSIndexPath *path = [table indexPathForCell:cell]; if (!path || ![table.indexPathsForVisibleRows containsObject:path]) DKStudioRestoreCell(cell);
@@ -372,9 +552,18 @@ void DKMessageStudioInstall(void) {
     for (NSString *heightName in @[@"tableView:heightForRowAtIndexPath:",@"tableView:estimatedHeightForRowAtIndexPath:"]) {
         SEL heightSelector = NSSelectorFromString(heightName); if ([installed containsObject:heightName] || !DKStudioMethod(cls,heightSelector,'d',"@@")) continue;
         IMP original = method_getImplementation(class_getInstanceMethod(cls,heightSelector));
+        BOOL realHeight = [heightName isEqualToString:@"tableView:heightForRowAtIndexPath:"];
         IMP replacement = imp_implementationWithBlock(^CGFloat(UIViewController *owner,UITableView *table,NSIndexPath *path) {
             DKStudioNativeState *state = DKStudioState(owner,NO);
-            if (state.table == table && !DKStudioKeep(state,path)) return 0;
+            if (state.table == table) {
+                // Only the real height callback proves that the delegate proxy
+                // routes enforced row heights back to the hooked controller.
+                if (realHeight && !state.heightRouteVerified) {
+                    state.heightRouteVerified = YES;
+                    if (!state.models) DKStudioSchedule(owner);
+                }
+                if (!DKStudioKeep(state,path)) return 0;
+            }
             return ((CGFloat (*)(id,SEL,id,id))original)(owner,heightSelector,table,path);
         });
         class_replaceMethod(cls,heightSelector,replacement,method_getTypeEncoding(class_getInstanceMethod(cls,heightSelector))); [installed addObject:heightName];
@@ -418,7 +607,7 @@ void DKMessageStudioInstall(void) {
     }
     static dispatch_once_t once; dispatch_once(&once, ^{
         for (NSNotificationName notification in @[UIApplicationDidBecomeActiveNotification,UIApplicationSignificantTimeChangeNotification,
-            NSSystemTimeZoneDidChangeNotification,UIContentSizeCategoryDidChangeNotification,DKLicenseChangedNotification])
+            NSSystemTimeZoneDidChangeNotification,UIContentSizeCategoryDidChangeNotification,DKLicenseChangedNotification,DY778PreferencesChangedNotification])
             [NSNotificationCenter.defaultCenter addObserverForName:notification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) { DKMessageStudioRefresh(); }];
         [NSTimer scheduledTimerWithTimeInterval:60 repeats:YES block:^(__unused NSTimer *timer) {
             if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;

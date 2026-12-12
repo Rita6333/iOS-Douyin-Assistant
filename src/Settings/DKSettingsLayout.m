@@ -203,6 +203,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                     DKRow(DKKeyChatRemoveCall, @"ic_phoneup_outlined"),
                     DKRow(DKKeyChatRemoveMenu, @"ic_hamburgernut_outlined_20"),
                     DKRow(DKKeyChatGroupZoneNoAutoExpand, @"ic_hamburgeruparrow_outlined_20"),
+                    DKRow(DKKeyChatLiquidBubble, @"ic_msg_outlined_20"),
                 ]),
             ]),
         ]),
@@ -639,6 +640,9 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
     DKSettingsPage *messages = DKPage(@"消息与聊天", @"ic_msgheart_outlined_20", @[
         DKSection(@"消息主页", @[
             DKRow(DKKeyMessageStudioSettings, @"ic_magic_outlined_20"),
+        ]),
+        DKSection(@"AI私信", @[
+            DKRow(DKKeyAIMessageSettings, @"ic_magic_outlined_20"),
         ]),
         DKSection(@"私信留存、雷达与火花", @[
             DKRow(DKKeyDY778Recall, @"ic_msg_outlined_20"),

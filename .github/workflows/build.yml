@@ -24,6 +24,8 @@ jobs:
     runs-on: macos-26-intel
     env:
       THEOS_LOGOS_REV: a62370066a97e36d59b200a9fa10c5091f5e8972
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
 
     steps:
       - uses: actions/checkout@v4
@@ -81,6 +83,20 @@ jobs:
           "$RUNNER_TEMP/message-studio-date-tests"
           clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/MessageStudio .github/tests/message-studio-row-tests.c -o "$RUNNER_TEMP/message-studio-row-tests"
           "$RUNNER_TEMP/message-studio-row-tests"
+          python3 .github/tests/message-studio-reentrancy-tests.py
+          python3 .github/tests/profile-studio-layout-tests.py
+          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/DY778 .github/tests/profile-studio-ai-message-tests.c -o "$RUNNER_TEMP/profile-studio-ai-message-tests"
+          "$RUNNER_TEMP/profile-studio-ai-message-tests"
+          python3 .github/tests/profile-studio-chrome-tests.py
+          python3 .github/tests/profile-studio-visual-tests.py
+          python3 .github/tests/profile-studio-scope-tests.py
+          python3 .github/tests/profile-studio-header-height-tests.py
+          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/ProfileStudio .github/tests/profile-studio-stack-geometry-tests.c -lm -o "$RUNNER_TEMP/profile-studio-stack-geometry-tests"
+          "$RUNNER_TEMP/profile-studio-stack-geometry-tests"
+          clang -std=c11 -Wall -Wextra -Werror -Isrc/Features/ProfileStudio .github/tests/profile-studio-row-geometry-tests.c -lm -o "$RUNNER_TEMP/profile-studio-row-geometry-tests"
+          "$RUNNER_TEMP/profile-studio-row-geometry-tests"
+          python3 .github/tests/profile-studio-stack-layout-tests.py
+          python3 .github/tests/profile-studio-placement-tests.py
 
       - name: Check initializer guards
         run: |

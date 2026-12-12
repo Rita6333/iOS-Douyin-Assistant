@@ -8,6 +8,7 @@
 #import "DY778DisplayStats.h"
 #import "DY778Spark.h"
 #import "DY778AutoSpark.h"
+#import "DY778AIMessage.h"
 #import "DY778ListClear.h"
 #import "DKMessageStudio.h"
 #import "DKProfileStudio.h"
@@ -70,6 +71,7 @@ void DY778ResetSettings(void) {
     DY778ResetDisplayStats();
     DY778ResetSpark();
     DY778ResetAutoSpark();
+    DY778AIMessageReset();
     DY778ResetListClear();
     DKMessageStudioReset();
     DKProfileStudioReset();
